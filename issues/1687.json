@@ -1,0 +1,142 @@
+{
+ "item": {
+  "url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687",
+  "repository_url": "https://api.github.com/repos/ezzz/HFRnow",
+  "labels_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687/labels{/name}",
+  "comments_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687/comments",
+  "events_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687/events",
+  "html_url": "https://github.com/ezzz/HFRnow/issues/1687",
+  "id": 6830933536,
+  "node_id": "I_kwDOCP8v9c8AAAABlyfGIA",
+  "number": 1687,
+  "title": "[SwiftHFR] Tester feedback 2026-12-06: checklist of every point",
+  "user": {
+   "login": "ezzz",
+   "id": 1983998,
+   "node_id": "MDQ6VXNlcjE5ODM5OTg=",
+   "avatar_url": "https://avatars.githubusercontent.com/u/1983998?v=4",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/ezzz",
+   "html_url": "https://github.com/ezzz",
+   "followers_url": "https://api.github.com/users/ezzz/followers",
+   "following_url": "https://api.github.com/users/ezzz/following{/other_user}",
+   "gists_url": "https://api.github.com/users/ezzz/gists{/gist_id}",
+   "starred_url": "https://api.github.com/users/ezzz/starred{/owner}{/repo}",
+   "subscriptions_url": "https://api.github.com/users/ezzz/subscriptions",
+   "organizations_url": "https://api.github.com/users/ezzz/orgs",
+   "repos_url": "https://api.github.com/users/ezzz/repos",
+   "events_url": "https://api.github.com/users/ezzz/events{/privacy}",
+   "received_events_url": "https://api.github.com/users/ezzz/received_events",
+   "type": "User",
+   "user_view_type": "public",
+   "site_admin": false
+  },
+  "labels": [
+   {
+    "id": 12850926908,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmVPA",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/type:%20roadmap",
+    "name": "type: roadmap",
+    "color": "5319e7",
+    "default": false,
+    "description": "Roadmap item / phase work",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850927369,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmXCQ",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/priority:%20medium",
+    "name": "priority: medium",
+    "color": "fbca04",
+    "default": false,
+    "description": "Do soon",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850928373,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fma9Q",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/area:%20app",
+    "name": "area: app",
+    "color": "ededed",
+    "default": false,
+    "description": "iOS app / UI",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12994916718,
+    "node_id": "LA_kwDOCP8v9c8AAAADBo6xbg",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/beta-test%20finding",
+    "name": "beta-test finding",
+    "color": "f9a825",
+    "default": false,
+    "description": "Reported during pre-beta or beta testing on a device; counted for stats",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 13011372178,
+    "node_id": "LA_kwDOCP8v9c8AAAADB4nIkg",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/origin:%20swift-feedback",
+    "name": "origin: swift-feedback",
+    "color": "99dede",
+    "default": false,
+    "description": "Found by testing SwiftHFR: operator device tests, beta testers, Mac checks, Bybifok on SwiftHFR",
+    "archived_at": null,
+    "archived_by": null
+   }
+  ],
+  "state": "open",
+  "locked": false,
+  "assignees": [],
+  "milestone": null,
+  "comments": 0,
+  "created_at": "2026-12-06T18:21:20Z",
+  "updated_at": "2026-12-09T20:56:10Z",
+  "closed_at": null,
+  "assignee": null,
+  "author_association": "OWNER",
+  "issue_field_values": [],
+  "type": null,
+  "status": {
+   "id": 2,
+   "name": "Backlog",
+   "category": "backlog"
+  },
+  "active_lock_reason": null,
+  "sub_issues_summary": {
+   "total": 0,
+   "completed": 0,
+   "percent_completed": 0
+  },
+  "issue_dependencies_summary": {
+   "blocked_by": 0,
+   "total_blocked_by": 0,
+   "blocking": 0,
+   "total_blocking": 0
+  },
+  "body": "### Summary\nChecklist of the tester feedback received on 2026-12-06 on the latest HFR Swift build, so each point can be checked later. Each line links the issue that carries it, or says it waits for an operator decision. Code checked at `dev-swift` @ `1ddb0c60`.\n\n### Lists, Favoris, navigation\n- [ ] Minimum iOS 27 → keep more backward compatibility (iOS 18 or so, as legacy, whose target is iOS 17) — #1688 (decision: iOS 26 minimum)\n- [ ] Favoris: margins too large for the reduced font; take legacy's fonts/sizes as the default — #1677\n- [ ] Favoris: a row tap flashes a strong selection colour before the push — #1679 (iPhone stack only; done in #1783)\n- [ ] Favoris: an opened row turns « Lu » in a lighter style (local to the app), on iPhone, iPad and the iPhone Duo inner screen — #1711 (commented 2026-12-08)\n- [ ] Haptics: one at the start of a list refresh and one when it succeeds, as legacy — #1790\n- [ ] Favoris: folded categories are hidden with no hint; group them at the bottom, header only — #1791 (2026-12-08)\n- [ ] Favoris row menu « Page numéro… »: an old alert; reuse the reader's page sheet (± 1, ± 10) — #949 (open, commented 2026-12-08)\n- [ ] Avatar button (every tab): no « Déconnexion » any more — #430 (open, commented)\n- [ ] Title capsule once scrolled: a tap shows only « Favoris » — #1693 (decision: remove the capsule, plain title; supersedes #1153)\n- [ ] Favoris row menu: « Filtrer les posts » should be there, not only in the topic — **operator checks it himself, nothing filed** (the code offers it in the Favoris row menu, `TopicListModel.menuOffersFilter`; not in other lists)\n- [ ] Favoris: « Lu » missing in the row menu and on the right swipe — #1685 (related #675)\n- [ ] Favoris left swipe: « Retirer des favoris » in red only, no super favourite — #1691 (decision: reverses #869)\n- [ ] Favoris: the button left of « … » should show the collapsed categories as legacy — **operator checks it himself, nothing filed** (that button is « Non lus / Tous », #1058; legacy's button became an « Options » menu item, GAP-1450 / #1450)\n\n### Reader\n- [ ] Message header tinted with the accent; legacy has none — #1680 → partial (1 % kept); follow-up #1829\n- [ ] Fonts, margins and spacing; take legacy's as the default — #1678\n- [ ] « Nouveau » line doubles the previous message's rule; chip more discreet, no tint — #1681\n- [ ] End of page: « Page suivante » / « Actualiser » no longer turn prominent as legacy — #1689 (decision: back to legacy, reverses #965) → #1689 cancelled 2026-12-07, reversed 2026-12-09: #1830\n- [ ] End of page: the page-choice bubble is too heavy, remove it? — #1690 (decision: removed, Expérimental option to bring it back) → page line + page choice in the reader title: #1831\n- [ ] A tap on a smiley opens the smiley sheet as legacy — #1682\n\n### Composer, smileys\n- [ ] Smiley sheet: grey cells; white cells on a distinct sheet background — #1683\n- [ ] Smiley search back at the bottom, as legacy — #1692 (decision: back to the bottom, reverses #600)\n- [ ] Smiley search: « Tous les mots clés » option — #1684\n\n### Plus, Réglages\n- [ ] Plus rows taller, as legacy — #825 (open, commented)\n- [ ] Réglages: « Thème » next to the display settings — #1686\n- [ ] Choosing a Thème setting goes back to the Plus root — #753 (open, commented; #1673 fixed the Legacy case)\n\n### Feedback of 2026-12-09 (captures `feedback/2026-12-09/`, SwiftHFR @ `a131468c`)\n- [ ] 02 Style Classique: port legacy's CSS strictly (one sheet, 8 variables for Classique / Moderne; classic header grey) — #1832\n- [ ] 03 Menu contextuel: no accent tint on the icons, as legacy — #897 (open, PR #1824; commented)\n- [ ] 04-05 Thème: too complicated; theme choice first, essential options below, exclusive blocks clear — #1833 (needs decision: mock-ups)\n- [ ] 06 Catégories masquées: the button next to « … » is « Non lus / Tous », not legacy's « show all categories » — #1834 (decision: legacy button back, « Non lus » into « … ») — related #1791 / PR #1801\n\nOperator decisions taken on 2026-12-06; points added on 2026-12-08; follow-ups #1829, #1830, #1831 on 2026-12-09.\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n\n\n\n\n\n\n",
+  "closed_by": null,
+  "reactions": {
+   "url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687/reactions",
+   "total_count": 0,
+   "+1": 0,
+   "-1": 0,
+   "laugh": 0,
+   "hooray": 0,
+   "confused": 0,
+   "heart": 0,
+   "rocket": 0,
+   "eyes": 0
+  },
+  "timeline_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1687/timeline",
+  "performed_via_github_app": null,
+  "state_reason": null,
+  "pinned_comment": null
+ },
+ "comments": [],
+ "reviews": [],
+ "review_comments": []
+}

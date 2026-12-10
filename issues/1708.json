@@ -1,0 +1,153 @@
+{
+ "item": {
+  "url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708",
+  "repository_url": "https://api.github.com/repos/ezzz/HFRnow",
+  "labels_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708/labels{/name}",
+  "comments_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708/comments",
+  "events_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708/events",
+  "html_url": "https://github.com/ezzz/HFRnow/issues/1708",
+  "id": 6841967028,
+  "node_id": "I_kwDOCP8v9c8AAAABl9AhtA",
+  "number": 1708,
+  "title": "[SwiftHFR] Composer image panel: tap an uploaded image to view it full screen, as legacy",
+  "user": {
+   "login": "francoisgn",
+   "id": 32835330,
+   "node_id": "MDQ6VXNlcjMyODM1MzMw",
+   "avatar_url": "https://avatars.githubusercontent.com/u/32835330?v=4",
+   "gravatar_id": "",
+   "url": "https://api.github.com/users/francoisgn",
+   "html_url": "https://github.com/francoisgn",
+   "followers_url": "https://api.github.com/users/francoisgn/followers",
+   "following_url": "https://api.github.com/users/francoisgn/following{/other_user}",
+   "gists_url": "https://api.github.com/users/francoisgn/gists{/gist_id}",
+   "starred_url": "https://api.github.com/users/francoisgn/starred{/owner}{/repo}",
+   "subscriptions_url": "https://api.github.com/users/francoisgn/subscriptions",
+   "organizations_url": "https://api.github.com/users/francoisgn/orgs",
+   "repos_url": "https://api.github.com/users/francoisgn/repos",
+   "events_url": "https://api.github.com/users/francoisgn/events{/privacy}",
+   "received_events_url": "https://api.github.com/users/francoisgn/received_events",
+   "type": "User",
+   "user_view_type": "public",
+   "site_admin": false
+  },
+  "labels": [
+   {
+    "id": 12850926699,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmUaw",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/type:%20feature",
+    "name": "type: feature",
+    "color": "a2eeef",
+    "default": false,
+    "description": "New capability or enhancement",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850927523,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmXow",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/priority:%20low",
+    "name": "priority: low",
+    "color": "0e8a16",
+    "default": false,
+    "description": "When possible",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850927647,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmYHw",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/difficulty:%20easy",
+    "name": "difficulty: easy",
+    "color": "bfdadc",
+    "default": false,
+    "description": "Well specified, low risk (Sonnet)",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850928373,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fma9Q",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/area:%20app",
+    "name": "area: app",
+    "color": "ededed",
+    "default": false,
+    "description": "iOS app / UI",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 12850928810,
+    "node_id": "LA_kwDOCP8v9c8AAAAC_fmcqg",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/status:%20ready",
+    "name": "status: ready",
+    "color": "0e8a16",
+    "default": false,
+    "description": "Specified and ready to be picked",
+    "archived_at": null,
+    "archived_by": null
+   },
+   {
+    "id": 13011372007,
+    "node_id": "LA_kwDOCP8v9c8AAAADB4nH5w",
+    "url": "https://api.github.com/repos/ezzz/HFRnow/labels/origin:%20parity",
+    "name": "origin: parity",
+    "color": "1fb3b3",
+    "default": false,
+    "description": "Parity gap with legacy @ 2440d79 found later (H.1 (a) rows, UXD (a) items, parity checks)",
+    "archived_at": null,
+    "archived_by": null
+   }
+  ],
+  "state": "open",
+  "locked": false,
+  "assignees": [],
+  "milestone": null,
+  "comments": 0,
+  "created_at": "2026-12-07T08:51:13Z",
+  "updated_at": "2026-12-07T08:51:13Z",
+  "closed_at": null,
+  "assignee": null,
+  "author_association": "COLLABORATOR",
+  "issue_field_values": [],
+  "type": null,
+  "status": {
+   "id": 2,
+   "name": "Backlog",
+   "category": "backlog"
+  },
+  "active_lock_reason": null,
+  "sub_issues_summary": {
+   "total": 0,
+   "completed": 0,
+   "percent_completed": 0
+  },
+  "issue_dependencies_summary": {
+   "blocked_by": 0,
+   "total_blocked_by": 0,
+   "blocking": 0,
+   "total_blocking": 0
+  },
+  "body": "### Summary\nAs a member who uploaded images, I want to tap an image of the upload history to see it full screen, as legacy allowed, so that I pick the right one before inserting it.\n\n### Legacy\n- `HFRswift/Swift/AnswerView.swift:2983-2996` @ 87fe0d1c (thumbnail tap sets `photoViewerDestination`) and `:2933-2935` (`FullScreenPhotoViewer`).\n\n### SwiftHFR today\n- `App/SwiftHFR/Composer/ImageUpload/ImageUploadView.swift` header: « no full-screen viewer of an uploaded image »; the thumbnail is not a button. No GAP row (GAP-090, GAP-091) records it.\n\n### Acceptance criteria\n- [ ] A tap on a history thumbnail opens the app's image viewer on that image (cookie-less, as the reader's viewer).\n- [ ] A test of the model action.\n\nFound by the LOT-164 parity gate (#254).\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n",
+  "closed_by": null,
+  "reactions": {
+   "url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708/reactions",
+   "total_count": 0,
+   "+1": 0,
+   "-1": 0,
+   "laugh": 0,
+   "hooray": 0,
+   "confused": 0,
+   "heart": 0,
+   "rocket": 0,
+   "eyes": 0
+  },
+  "timeline_url": "https://api.github.com/repos/ezzz/HFRnow/issues/1708/timeline",
+  "performed_via_github_app": null,
+  "state_reason": null,
+  "pinned_comment": null
+ },
+ "comments": [],
+ "reviews": [],
+ "review_comments": []
+}
