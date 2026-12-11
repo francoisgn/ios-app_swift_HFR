@@ -17,17 +17,19 @@
     ".harness/scripts/merge-gate.py"
   ],
   "protected_branches": [
-    "master",
-    "dev-swift"
+    "dev-swift",
+    "beta",
+    "master"
   ],
   "integration_branch": "dev-swift",
-  "branch_model": "B",
+  "branch_model": "A",
   "branch_types": [
     "lot",
     "fix",
     "feat",
     "chore",
-    "docs"
+    "docs",
+    "hotfix"
   ],
   "labels": {
     "model_prefixes": [],

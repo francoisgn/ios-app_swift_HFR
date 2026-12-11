@@ -1,5 +1,7 @@
 # Cutover runbook — SwiftHFR to ezzz/HFRnow `dev-swift`
 
+> **Historical** (2026-12-11, #1007): SwiftHFR left ezzz/HFRnow ([ADR 0016](../adr/0016-independent-repository-branch-model-a.md)); this runbook records the 2026-10-27 move only. Do not run it.
+
 Decision: [ADR 0010](../adr/0010-hosting-on-ezzz-hfrnow-dev-swift.md). Executed **once**, from the maintainer's Mac (Claude Code CLI or by hand) with the maintainer's own `git` and `gh` credentials.
 Stop at the first unexpected result and report it. Never push to `master` of ezzz/HFRnow.
 

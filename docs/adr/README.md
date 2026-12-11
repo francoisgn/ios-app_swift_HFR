@@ -14,9 +14,10 @@ Format: Context → Decision → Consequences. Never rewrite an accepted ADR; su
 | [0007](0007-third-party-api-keys.md) | Third-party API keys are injected, never committed | Accepted |
 | [0008](0008-hfrclient-orchestration-module.md) | HFRClient: a module for multi-step forum flows | Accepted |
 | [0009](0009-open-protocol-docs-license.md) | Protocol documentation and fixtures under CC BY 4.0 | Accepted |
-| [0010](0010-hosting-on-ezzz-hfrnow-dev-swift.md) | Hosting on ezzz/HFRnow, branch `dev-swift` | Proposed |
+| [0010](0010-hosting-on-ezzz-hfrnow-dev-swift.md) | Hosting on ezzz/HFRnow, branch `dev-swift` | Superseded by 0016 |
 | [0011](0011-contribution-model-and-feature-intake.md) | Contribution model, feature intake and legacy archive | Proposed |
 | [0012](0012-app-project-file-strategy.md) | App project file: plain Xcode project with folder-synchronized groups | Accepted |
 | [0013](0013-storage-tiers.md) | Where persisted data lives: MPStorage, iCloud key-value store, or the device (with the matrix of persisted items) | Accepted |
 | [0014](0014-bbcode-preview-renderer.md) | BBCode preview renderer: HFR's own rendering model in `HFRParsing`, output through the LOT-034 normalizer; O-1 = (b): plus an on-demand `/apercu.php` preview (LOT-184) | Accepted |
 | [0015](0015-third-party-source-as-protocol-source.md) | Third-party open-source code as a protocol source: a secondary source, facts only, captures stay the oracle | Accepted |
+| [0016](0016-independent-repository-branch-model-a.md) | Independent repository `francoisgn/ios-app_swift_HFR`, branch model A (`dev-swift` → `beta` → `master`) | Accepted |

@@ -1,7 +1,7 @@
 # Migration lots
 
 The **plan** of the migration: scope, module, dependencies, model routing and priority of every lot, each linked to its issue on ezzz/HFRnow. Rules: [AGENTS.md §5](../AGENTS.md#5-the-migration-loop-one-lot).
-Live state (claim, owner, status, PRs, blockers) is on the issues, never here ([ORCHESTRATION](agents/ORCHESTRATION.md#claims)): [open lot issues](https://github.com/ezzz/HFRnow/issues?q=is%3Aissue+is%3Aopen+label%3A%22type%3A+lot%22). The issues of `francoisgn/ios-app_SwiftHFR` (the mirror) are **frozen history**, linked from each lot issue; never claim, comment on or close them.
+Live state (claim, owner, status, PRs, blockers) is on the issues, never here ([ORCHESTRATION](agents/ORCHESTRATION.md#claims)): [open lot issues](https://github.com/francoisgn/ios-app_swift_HFR/issues?q=is%3Aissue+is%3Aopen+label%3A%22type%3A+lot%22). The issue links of the table below are ezzz/HFRnow numbers (SwiftHFR's tracker up to 2026-12-10; their copies here: `issue-map.json` on the `tracker-archive` branch); the issues of `francoisgn/ios-app_SwiftHFR` are **frozen history**, linked from each lot issue; never claim, comment on or close them.
 Lots come from the [Phase 1 audit](audit/README.md); the "Audit" column maps each lot to the audit proposals it merges.
 
 - **Claim** a lot with a `/claim <session-id>` comment on its issue, **before** writing code (an orchestrator claims for the sessions it launches). Check first that the issue is `status: ready` and not `status: claimed`, `status: blocked`, `status: on-hold` or `status: needs-decision`. The PR that does the work says `LOT-XXX`, `Closes #N` (a partial PR: `Refs #N` and what is left) and, on its own line, `Claim: <session-id>` ([AGENTS.md §8](../AGENTS.md#8-git-and-pr-workflow)).

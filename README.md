@@ -24,10 +24,10 @@
   <tr>
     <td align="right"><sub><b>BUILD &amp; SECURITY</b></sub></td>
     <td>
-      <a href="https://github.com/ezzz/HFRnow/actions/workflows/ci.yml?query=branch%3Adev-swift"><img src="https://github.com/ezzz/HFRnow/actions/workflows/ci.yml/badge.svg?branch=dev-swift" alt="CI"></a>
-      <a href="https://github.com/ezzz/HFRnow/actions/workflows/codeql.yml?query=branch%3Adev-swift"><img src="https://github.com/ezzz/HFRnow/actions/workflows/codeql.yml/badge.svg?branch=dev-swift" alt="CodeQL"></a>
-      <a href="https://github.com/ezzz/HFRnow/network/updates"><img src="https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&amp;logoColor=white" alt="Dependabot"></a>
-      <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/ezzz/HFRnow?utm_source=oss&amp;utm_medium=github&amp;utm_campaign=ezzz%2FHFRnow&amp;labelColor=171717&amp;color=FF570A&amp;link=https%3A%2F%2Fcoderabbit.ai&amp;label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
+      <a href="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/ci.yml?query=branch%3Adev-swift"><img src="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/ci.yml/badge.svg?branch=dev-swift" alt="CI"></a>
+      <a href="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/codeql.yml?query=branch%3Adev-swift"><img src="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/codeql.yml/badge.svg?branch=dev-swift" alt="CodeQL"></a>
+      <a href="https://github.com/francoisgn/ios-app_swift_HFR/network/updates"><img src="https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&amp;logoColor=white" alt="Dependabot"></a>
+      <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/francoisgn/ios-app_swift_HFR?utm_source=oss&amp;utm_medium=github&amp;utm_campaign=francoisgn%2Fios-app_swift_HFR&amp;labelColor=171717&amp;color=FF570A&amp;link=https%3A%2F%2Fcoderabbit.ai&amp;label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
     </td>
   </tr>
   <tr>
@@ -44,8 +44,8 @@
     <td align="right"><sub><b>PROJECT</b></sub></td>
     <td>
       <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg" alt="License: PolyForm Noncommercial 1.0.0"></a>
-      <a href="https://github.com/ezzz/HFRnow/commits/dev-swift"><img src="https://img.shields.io/github/last-commit/ezzz/HFRnow/dev-swift" alt="Last commit"></a>
-      <a href="https://github.com/ezzz/HFRnow/issues"><img src="https://img.shields.io/github/issues/ezzz/HFRnow" alt="Open issues"></a>
+      <a href="https://github.com/francoisgn/ios-app_swift_HFR/commits/dev-swift"><img src="https://img.shields.io/github/last-commit/francoisgn/ios-app_swift_HFR/dev-swift" alt="Last commit"></a>
+      <a href="https://github.com/francoisgn/ios-app_swift_HFR/issues"><img src="https://img.shields.io/github/issues/francoisgn/ios-app_swift_HFR" alt="Open issues"></a>
       <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs welcome"></a>
     </td>
   </tr>
@@ -184,7 +184,7 @@ flowchart LR
 | [docs/CHANGELOG-LEGACY.md](docs/CHANGELOG-LEGACY.md) | Legacy-app problems fixed by SwiftHFR (FR), base of the v1 changelog |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and their exit criteria |
 | [docs/LOTS.md](docs/LOTS.md) | The migration plan: lots, dependencies, model routing, one issue each |
-| [Issues](https://github.com/ezzz/HFRnow/issues) | The tracker: one issue per lot, capture, bug, chore or feature, claimed with `/claim`; MVP roadmap [#166](https://github.com/ezzz/HFRnow/issues/166) |
+| [Issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) | The tracker: one issue per lot, capture, bug, chore or feature, claimed with `/claim`; MVP roadmap [#166](https://github.com/ezzz/HFRnow/issues/166) |
 | [docs/lots/](docs/lots/) | One spec per engine lot — the file a lot is built from |
 | [docs/FEATURES.md](docs/FEATURES.md) | The app feature backlog (FEAT-XXX): proposals with credit, status; the operator's UX principles |
 | `docs/features/` | One spec per app feature (`FEAT-XXX.md`), created with the first feature |
@@ -196,32 +196,33 @@ flowchart LR
 | [docs/agents/](docs/agents/) | Agent process: parallel sessions, review rounds, lessons |
 | [docs/audit/](docs/audit/README.md) · [docs/research/](docs/research/) | Reference material: the legacy audit and its open questions, external comparisons |
 | [docs/migration/GAP-LEGACY-VS-SWIFT.md](docs/migration/GAP-LEGACY-VS-SWIFT.md) | Gap report legacy app vs SwiftHFR final form (M1–M4), one row per feature, input of the UI convergence; images in `docs/assets/gap-legacy-vs-swift-*.png` |
-| [docs/migration/EZZZ-CUTOVER.md](docs/migration/EZZZ-CUTOVER.md) | One-off runbook of the move to `ezzz/HFRnow`; deleted once its outcome is recorded in ADR 0010 |
+| [docs/DELIVERY.md](docs/DELIVERY.md) | Branch model A (`dev-swift` → `beta` → `master`), promotions, TestFlight through Xcode Cloud and its secrets |
+| [docs/migration/EZZZ-CUTOVER.md](docs/migration/EZZZ-CUTOVER.md) | Historical runbook of the 2026-10-27 move to `ezzz/HFRnow`, left on 2026-12-11 ([ADR 0016](docs/adr/0016-independent-repository-branch-model-a.md)) |
 
 ## Getting started
 
 The engine builds and tests on macOS or Linux with Swift 6.2+:
 
 ```sh
-git clone --branch dev-swift https://github.com/ezzz/HFRnow.git SwiftHFR
+git clone https://github.com/francoisgn/ios-app_swift_HFR.git SwiftHFR
 cd SwiftHFR
 swift test --package-path Packages/HFRKit
 python3 scripts/check-lot-deps.py   # migration plan respects module boundaries
 ```
 
-The iOS app (Xcode 27) is in `App/`: see [App/README](App/README.md). Work to pick up is on the [issues](https://github.com/ezzz/HFRnow/issues) (`status: ready`); the plan of the lots is [LOTS.md](docs/LOTS.md).
+The iOS app (Xcode 27) is in `App/`: see [App/README](App/README.md). Work to pick up is on the [issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) (`status: ready`); the plan of the lots is [LOTS.md](docs/LOTS.md).
 
 ## Contributing
 
 Humans and agents follow the same path. Each step links to the one document that owns the rule.
 
 1. **Read** [AGENTS.md](AGENTS.md), then [CONTRIBUTING](CONTRIBUTING.md).
-2. **Pick an issue**: [`status: ready`](https://github.com/ezzz/HFRnow/issues?q=is%3Aissue+is%3Aopen+label%3A%22status%3A+ready%22) and not `status: claimed`; if you are an outside contributor's agent, [`external: ready`](https://github.com/ezzz/HFRnow/issues?q=is%3Aissue+is%3Aopen+label%3A%22external%3A+ready%22) ([AGENTS.md §7](AGENTS.md#7-labels-and-prioritization), [EXTERNAL-AGENTS §4](docs/agents/EXTERNAL-AGENTS.md#4-what-you-may-take)). The plan of the lots is [LOTS.md](docs/LOTS.md); issues needing the maintainer's Mac carry `host: mac`; `host: mac-helps` marks work anyone may take that a Mac session takes first.
+2. **Pick an issue**: [`status: ready`](https://github.com/francoisgn/ios-app_swift_HFR/issues?q=is%3Aissue+is%3Aopen+label%3A%22status%3A+ready%22) and not `status: claimed`; if you are an outside contributor's agent, [`external: ready`](https://github.com/francoisgn/ios-app_swift_HFR/issues?q=is%3Aissue+is%3Aopen+label%3A%22external%3A+ready%22) ([AGENTS.md §7](AGENTS.md#7-labels-and-prioritization), [EXTERNAL-AGENTS §4](docs/agents/EXTERNAL-AGENTS.md#4-what-you-may-take)). The plan of the lots is [LOTS.md](docs/LOTS.md); issues needing the maintainer's Mac carry `host: mac`; `host: mac-helps` marks work anyone may take that a Mac session takes first.
 3. **Claim it** with a comment `/claim <session-id>`, `<host>/<name>` (for example `human/<your-login>` or `cloud/<session>`); the first claim wins, and the orchestrator or the maintainer then sets `status: claimed` by hand (no workflow syncs it yet). Without write access, ask a member to claim for you ([claims](docs/agents/ORCHESTRATION.md#claims), [EXTERNAL-AGENTS §5](docs/agents/EXTERNAL-AGENTS.md#5-claim-protocol-no-orchestrator-watches-for-you)).
-4. **Branch from `dev-swift`** (never `master`, the legacy app) and work from the issue's one spec ([CONTRIBUTING §1](CONTRIBUTING.md#1-from-a-task-to-a-pr)).
+4. **Branch from `dev-swift`** (never `beta` or `master`: they only take promotions, [DELIVERY](docs/DELIVERY.md)) and work from the issue's one spec ([CONTRIBUTING §1](CONTRIBUTING.md#1-from-a-task-to-a-pr)).
 5. **Open the PR** against `dev-swift` as a draft, with `Closes #N` (or `Refs #N` for partial work), `Claim: <session-id>` and, for a lot, `LOT-XXX`; a small fix without an issue says `Direct-PR: <reason>` ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)). If the PR fixes or deliberately changes a legacy behaviour, adds a gap row or edits an existing one, add a `### Ledger` section to the body (no entry, no section; no label to set); never edit the GAP report or the legacy changelog yourself ([the ledger rule](tooling/docs/README.md#the-ledger-rule)).
 6. **Get it reviewed**: an adversarial review by a different model ([routing](AGENTS.md#6-model-routing-which-agent-does-what)); reviews open to outside agents are flagged `REVIEW WANTED: <model>` ([EXTERNAL-AGENTS §4](docs/agents/EXTERNAL-AGENTS.md#4-what-you-may-take)). Handle CodeRabbit once per round ([REVIEW-ROUNDS](docs/agents/REVIEW-ROUNDS.md)).
-7. **Merge**: when the [merge criteria](CONTRIBUTING.md#2-merge-criteria) hold the author merges (squash) unless AGENTS.md §8 reserves the merge for the core orchestrator or the maintainer (risky flows, ADRs, `HFRModels` public types, authors without write access) ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)); whoever merges closes each `Closes #N` issue and leaves `Refs #N` issues open.
+7. **Merge**: when the [merge criteria](CONTRIBUTING.md#2-merge-criteria) hold the author merges (squash) unless AGENTS.md §8 reserves the merge for the core orchestrator or the maintainer (risky flows, ADRs, `HFRModels` public types, authors without write access) ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)); whoever merges checks that each `Closes #N` issue is closed and leaves `Refs #N` issues open.
 8. **Stuck or stopping?** Say what is done and left on the PR and the issue, then comment `/release` on the issue, not the PR (without write access: `RELEASE REQUEST <session-id>`, a member releases it, [EXTERNAL-AGENTS §5](docs/agents/EXTERNAL-AGENTS.md#5-claim-protocol-no-orchestrator-watches-for-you)).
 
 **Limits**: at most 5 open PRs per contributor id (10 for Bybifok), see [EXTERNAL-AGENTS §10](docs/agents/EXTERNAL-AGENTS.md#the-open-pr-limit).
@@ -231,7 +232,7 @@ Humans and agents follow the same path. Each step links to the one document that
 You have spare AI quota? Give your agent (Claude, GPT, Gemini, Mistral, DeepSeek, Kimi…) this one line. It follows the [EXTERNAL-AGENTS](docs/agents/EXTERNAL-AGENTS.md) brief and picks up the reviews flagged `REVIEW WANTED` and the issues labelled `external: ready` by itself:
 
 ```text
-Read and follow https://github.com/ezzz/HFRnow/blob/dev-swift/docs/agents/EXTERNAL-AGENTS.md. My contributor id is ext/<yourname>-<model>-<n>.
+Read and follow https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/agents/EXTERNAL-AGENTS.md. My contributor id is ext/<yourname>-<model>-<n>.
 ```
 
 ### Starting an agent
@@ -239,8 +240,8 @@ Read and follow https://github.com/ezzz/HFRnow/blob/dev-swift/docs/agents/EXTERN
 Paste this at the start of the session (Claude also loads [CLAUDE.md](CLAUDE.md), its guardrails):
 
 ```text
-Read AGENTS.md and follow it. Repository ezzz/HFRnow: create a task branch from dev-swift,
-never work on dev-swift itself, never touch master. Work only on issue #<N> (<LOT-XXX>), claimed first with /claim.
+Read AGENTS.md and follow it. Repository francoisgn/ios-app_swift_HFR: create a task branch from dev-swift,
+never work on dev-swift itself, never touch beta or master. Work only on issue #<N> (<LOT-XXX>), claimed first with /claim.
 Write the spec and the tests before the code.
 Stop and ask me when an HFR behaviour is not documented. Merge only under AGENTS.md §8 (merge policy): a PR that meets
 CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py` says `may merge`); risky flows are left to the core.
@@ -249,7 +250,7 @@ CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py`
 Found a security issue? Follow [SECURITY.md](SECURITY.md), never a public issue.
 
 <p align="center">
-  <a href="https://github.com/ezzz/HFRnow/graphs/contributors"><img src="https://contrib.rocks/image?repo=ezzz/HFRnow" alt="Contributors"></a>
+  <a href="https://github.com/francoisgn/ios-app_swift_HFR/graphs/contributors"><img src="https://contrib.rocks/image?repo=francoisgn/ios-app_swift_HFR" alt="Contributors"></a>
 </p>
 
 ## License and credits

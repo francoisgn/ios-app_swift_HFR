@@ -3,7 +3,7 @@
 The maintainer's Mac is the only machine that can capture HFR pages, run the legacy oracle and check the app by hand.
 It is the project's bottleneck, so a Mac session works **unattended**: it never waits for an answer and moves on.
 The core orchestrator (`cloud/orch`, [#368](https://github.com/ezzz/HFRnow/issues/368)) keeps these prompts current.
-Paste one into `claude` (Claude Code CLI) started at the root of a `dev-swift` checkout of ezzz/HFRnow.
+Paste one into `claude` (Claude Code CLI) started at the root of a `dev-swift` checkout of francoisgn/ios-app_swift_HFR.
 
 | Prompt | Session id | Purpose |
 |---|---|---|
@@ -24,7 +24,7 @@ Both start with the same autonomy contract (§0 below, already included in each 
 ## 1. Capture batch (`mac/capture-batch`)
 
 ```text
-You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo ezzz/HFRnow, branch dev-swift only; master is the legacy app: never branch from it or target it).
+You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo francoisgn/ios-app_swift_HFR, branch dev-swift only; never branch from or target beta or master: they only take promotions).
 
 ## 0. Autonomy contract (read first, applies all session long)
 - The operator is NOT watching. Never stop to ask a question. When something needs the operator's decision, post the question on the issue concerned (one short comment ending with "Decision needed (operator)"), skip that item and take the next one. List every skipped item in your final report.
@@ -90,7 +90,7 @@ Then print the same report in the terminal.
 ## 2. Verify merges (`mac/verify-merges`)
 
 ```text
-You are `mac/verify-merges`, an unattended Mac session for SwiftHFR (repo ezzz/HFRnow, branch dev-swift only; master is the legacy app).
+You are `mac/verify-merges`, an unattended Mac session for SwiftHFR (repo francoisgn/ios-app_swift_HFR, branch dev-swift only; beta and master only take promotions).
 Goal: quickly prove that what cloud sessions merged without a Mac check is not faulty, and close those checks. Speed matters: these merges were accepted to go faster, and each one must be confirmed or reverted soon.
 
 ## 0. Autonomy contract
