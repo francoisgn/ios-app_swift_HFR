@@ -2,10 +2,11 @@ name: CI
 
 # The ready-PR verification (branch model A, docs/DELIVERY.md; #1010). It runs once per change: on a PR into
 # dev-swift that is ready for review, and on a hotfix/* PR into beta or master (it never went through dev-swift).
-# Nothing runs on a draft, on a push (a merge into dev-swift re-runs nothing: its PR was verified; CodeQL alone analyzes
-# dev-swift, codeql.yml), on a promotion dev-swift → beta → master (branch-flow.yml is its only check), or on a feature
-# branch push. The `CI scope` job decides from the PR's live state (scripts/ci_scope.py); every other job skips when
-# it says no, which satisfies the required checks of the rulesets, and runs when it fails (fail open, never waved through).
+# Nothing is verified on a draft, on a push (a merge into dev-swift re-runs nothing: its PR was verified; CodeQL alone
+# analyzes dev-swift, codeql.yml), on a promotion dev-swift → beta → master (branch-flow.yml guards the pair), or on a
+# feature-branch push. The `CI scope` job decides from the PR's live state (scripts/ci_scope.py); every other job skips
+# when it says no and runs when it fails (fail open). A skipped check counts as passed in a ruleset, so the `CI verdict`
+# job, never skipped and required, says whether the commit was verified (it fails on a draft).
 on:
   pull_request:
     branches: [dev-swift, beta, master]
@@ -443,9 +444,20 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           KIND: ${{ needs.scope.outputs.kind }}
+          CANCELLED: ${{ cancelled() }}
+          # Jobs with no path condition: on a verified run they must have run and passed, not been skipped (a run
+          # cancelled between the scope and them would otherwise leave them skipped).
+          MUST_FULL: "lint docs pre-commit fixture-tooling engine-linux mac-ci-flag app-changes gitleaks dependency-review"
+          MUST_EVENT: "lint docs pre-commit fixture-tooling engine-linux mac-ci-flag app-changes gitleaks"
         run: |
           set -euo pipefail
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if [ "$CANCELLED" = true ]; then echo "::error title=CI verdict::the run was cancelled."; exit 1; fi
+          case "$KIND" in full|"") must="$MUST_FULL" ;; event) must="$MUST_EVENT" ;; *) must="" ;; esac
+          for job in $must; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
+            if [ "$result" != success ]; then echo "::error title=CI verdict::$job did not run and pass ($result)."; exit 1; fi
+          done
           bad=$(jq -r 'to_entries[] | select(.value.result == "cancelled" or (.key != "scope" and .value.result == "failure")) | .key' <<< "$NEEDS")
           if [ -n "$bad" ]; then echo "::error title=CI verdict::failed or cancelled: $(tr "\n" " " <<< "$bad")"; exit 1; fi
           case "$KIND" in

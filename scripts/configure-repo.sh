@@ -73,8 +73,8 @@ echo "› Rulesets (branch model A: dev-swift → beta → master; release tags)
 # dev-swift: PR, squash only, the ready-PR checks of ci.yml and codeql.yml. Check names must match the job names in
 # .github/workflows (update the JSON if a job is renamed), pinned to the GitHub Actions app (integration_id 15368) so a
 # commit status of the same name set by anything else never satisfies them. beta and master: PR with a merge commit (a
-# promotion keeps the histories identical), the branch-flow guard (branch-flow.yml) plus the same ready-PR checks: on a
-# promotion they are all skipped (scripts/ci_scope.py), which passes; on a hotfix/* PR they run and must pass.
+# promotion keeps the histories identical), the branch-flow guard (branch-flow.yml) plus « CI verdict » and « CodeQL
+# verdict »: a promotion passes them without running anything (scripts/ci_scope.py); a hotfix/* PR must pass the full run.
 # Admins bypass only through a PR (never a direct push). Tags v*: never moved nor deleted, no bypass.
 apply_ruleset "$RULESETS/dev-swift.json"
 apply_ruleset "$RULESETS/beta.json"
