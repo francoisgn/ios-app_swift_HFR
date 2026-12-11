@@ -57,7 +57,7 @@ Console: `[ok]` green, `[warn]` yellow, `[ko]` red, off without a TTY or with `N
 | `HFR_SIGNING_CERTIFICATE` | certificate for manual signing; empty lets Xcode pick a valid distribution certificate (legacy used "iPhone Distribution") | export (optional) |
 | `HFR_PROFILE_NAME` | name of the App Store provisioning profile for `hfrplus.red.super` (manual), installed in Xcode; its distribution certificate and private key are in the login keychain (see `HFR_SIGNING_CERTIFICATE`) | export |
 | `HFR_TEAM_ID` | team id, when the archive's team is not the one to export with | export (optional) |
-| `HFR_ALLOW_PROVISIONING_UPDATES` | `1` lets xcodebuild create or update profiles with the API key (`-allowProvisioningUpdates`, needed by `automatic`), on archive and export, so a signed dry run then contacts Apple too (signing only, no upload). Operator opt-in only: agents and CI never set it (AGENTS.md §11, LOT-080) | export (automatic) |
+| `HFR_ALLOW_PROVISIONING_UPDATES` | `1` lets xcodebuild create or update profiles with the API key (`-allowProvisioningUpdates`, needed by `automatic`), on archive and export, so a signed dry run then contacts Apple too (signing only, no upload). Opt-in: the operator, or an agent on the operator's Mac for team `6CG7VUW5Q9` (AGENTS.md §12, #1005); CI never sets it | export (automatic) |
 | `HFR_INTERNAL_ONLY` | `1` marks the build "TestFlight internal testing only" | optional |
 
 The archive itself signs with the project's settings (automatic, team of `App/README.md`); the export re-signs for distribution.
@@ -94,8 +94,8 @@ et stabilité, Recherche/favoris/messages, À tester en priorité), filled by th
 | Action | Who |
 |---|---|
 | Dry run, unsigned (`--dry-run --unsigned`) | anyone, agents included |
-| Dry run, signed (uses the keychain identity and installed profiles; contacts Apple only with `HFR_ALLOW_PROVISIONING_UPDATES=1`) | operator |
-| `HFR_ALLOW_PROVISIONING_UPDATES=1` | operator |
+| Dry run, signed (uses the keychain identity and installed profiles; contacts Apple only with `HFR_ALLOW_PROVISIONING_UPDATES=1`) | operator, or an agent on the operator's Mac (#1005) |
+| `HFR_ALLOW_PROVISIONING_UPDATES=1` | operator, or an agent on the operator's Mac (team `6CG7VUW5Q9` only, #1005) |
 | Upload (`--upload` + typed confirmation) | operator only (AGENTS.md §0) |
 | Tag push, recording the build | operator-confirmed |
 
@@ -173,7 +173,9 @@ tester; create the internal testing group with ezzz and the operator. The operat
    `HFR_SIGNING_STYLE=automatic` + `HFR_ALLOW_PROVISIONING_UPDATES=1`. That opt-in lets xcodebuild act on the developer
    portal with the API key: besides creating profiles, it may **register the App ID `com.francois-g.hfrbeta` on the team**
    (Xcode's automatic signing does so for an unknown bundle id; not verified here), **in a dry run too**. Use it only once
-   the operator has created the App ID. Agents never pass `-allowProvisioningUpdates`.
+   the operator has created the App ID, or to register it. On this repository an agent on the operator's Mac may pass `-allowProvisioningUpdates` (or set
+   `HFR_ALLOW_PROVISIONING_UPDATES=1`) for the operator's team `6CG7VUW5Q9` (operator decision of 2026-12-11, #1005):
+   it registers App IDs and creates profiles on that team only. CI never passes it; nobody passes it for `QMG83DG7YP`.
 4. `App/Config/Secrets.xcconfig` filled on that Mac, or the beta ships with image upload and the GIF picker off.
 
 ### Dry-run procedure
@@ -234,5 +236,5 @@ missing API key settings; nothing sent to Apple. Not run: signed archive, export
 
 ## Learnings
 - `xcodebuild -exportArchive` re-signs an automatically signed archive with cloud-managed certificates only with
-  `-allowProvisioningUpdates`, which agents never pass: manual export signing (distribution certificate + App Store profile) is the
+  `-allowProvisioningUpdates` (CI never passes it; agents only on the operator's Mac for team `6CG7VUW5Q9`, #1005): manual export signing (distribution certificate + App Store profile) is the
   default so the script does not need it.

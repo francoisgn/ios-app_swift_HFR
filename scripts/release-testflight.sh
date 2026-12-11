@@ -99,7 +99,7 @@ Options:
 Settings (environment variables win over the config file; see scripts/release.env.example):
   HFR_ASC_KEY_ID, HFR_ASC_ISSUER_ID, HFR_ASC_KEY_PATH   App Store Connect API key (upload; path outside the repo)
   HFR_SIGNING_STYLE (manual|automatic), HFR_PROFILE_NAME, HFR_SIGNING_CERTIFICATE, HFR_TEAM_ID   export signing
-  HFR_ALLOW_PROVISIONING_UPDATES (0|1)  operator opt-in for automatic export signing; agents and CI never set it
+  HFR_ALLOW_PROVISIONING_UPDATES (0|1)  opt-in for automatic export signing: operator, or an agent on the operator's Mac for team 6CG7VUW5Q9 (#1005); CI never sets it
   HFR_INTERNAL_ONLY (0|1)               mark the build "TestFlight internal testing only"
 EOF
 }
