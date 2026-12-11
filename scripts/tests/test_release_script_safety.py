@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 SCRIPT = ROOT / "scripts/release-testflight.sh"
 TEMPLATE = ROOT / "scripts/release-notes.template.md"
-BETA_ID = "hfrplus-swift.red.super"
+BETA_ID = "com.francois-g.hfrbeta"
 STORE_ID = "hfrplus.red.super"
 ON_MAC = sys.platform == "darwin" and Path("/usr/libexec/PlistBuddy").exists() and Path("/usr/bin/plutil").exists()
 
@@ -40,7 +40,7 @@ case "$1" in
       esac
     done
     if [ -n "${STUB_BUNDLE_ID:-}" ]; then id="$STUB_BUNDLE_ID"
-    elif [ "$scheme" = "SwiftHFR Beta" ]; then id=hfrplus-swift.red.super
+    elif [ "$scheme" = "SwiftHFR Beta" ]; then id=com.francois-g.hfrbeta
     else id=hfrplus.red.super; fi
     app="$ap/Products/Applications/SwiftHFR.app"
     mkdir -p "$app" && touch "$app/PrivacyInfo.xcprivacy"

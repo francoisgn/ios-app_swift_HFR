@@ -1,4 +1,5 @@
-// The internal-TestFlight variant of the app (LOT-161 step 1, operator decision of 2026-11-27 on #251): configuration `Beta`,
+// The internal-TestFlight variant of the app (LOT-161 step 1, operator decision of 2026-11-27 on #251; identity moved to
+// com.francois-g.hfrbeta on the operator's team 6CG7VUW5Q9 by the operator decision of 2026-12-11, #1005): configuration `Beta`,
 // scheme `SwiftHFR Beta`. Its own App ID and App Store Connect record, so a beta never replaces nor shares data with
 // `hfrplus.red.super` (Debug and Release keep that id). Same pattern as legacy's separate `hfrplus-legacy.red.super`
 // (SuperHFRplus.xcodeproj/project.pbxproj:6345,6410 @ 87fe0d1c).
@@ -7,7 +8,7 @@
 // scripts/release-testflight.sh --beta as build-time overrides.
 #include "Shared.xcconfig"
 
-PRODUCT_BUNDLE_IDENTIFIER = hfrplus-swift.red.super
+PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta
 INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β
-DEVELOPMENT_TEAM = QMG83DG7YP
+DEVELOPMENT_TEAM = 6CG7VUW5Q9
 CODE_SIGN_STYLE = Automatic

@@ -57,7 +57,7 @@ Console: `[ok]` green, `[warn]` yellow, `[ko]` red, off without a TTY or with `N
 | `HFR_SIGNING_CERTIFICATE` | certificate for manual signing; empty lets Xcode pick a valid distribution certificate (legacy used "iPhone Distribution") | export (optional) |
 | `HFR_PROFILE_NAME` | name of the App Store provisioning profile for `hfrplus.red.super` (manual), installed in Xcode; its distribution certificate and private key are in the login keychain (see `HFR_SIGNING_CERTIFICATE`) | export |
 | `HFR_TEAM_ID` | team id, when the archive's team is not the one to export with | export (optional) |
-| `HFR_ALLOW_PROVISIONING_UPDATES` | `1` lets xcodebuild create or update profiles with the API key (`-allowProvisioningUpdates`, needed by `automatic`), on archive and export, so a signed dry run then contacts Apple too (signing only, no upload). Operator opt-in only: agents and CI never set it (AGENTS.md §11, LOT-080) | export (automatic) |
+| `HFR_ALLOW_PROVISIONING_UPDATES` | `1` lets xcodebuild create or update profiles with the API key (`-allowProvisioningUpdates`, needed by `automatic`), on archive and export, so a signed dry run then contacts Apple too (signing only, no upload). Opt-in: the operator, or an agent on the operator's Mac for team `6CG7VUW5Q9` (AGENTS.md §12, #1005); CI never sets it | export (automatic) |
 | `HFR_INTERNAL_ONLY` | `1` marks the build "TestFlight internal testing only" | optional |
 
 The archive itself signs with the project's settings (automatic, team of `App/README.md`); the export re-signs for distribution.
@@ -94,8 +94,8 @@ et stabilité, Recherche/favoris/messages, À tester en priorité), filled by th
 | Action | Who |
 |---|---|
 | Dry run, unsigned (`--dry-run --unsigned`) | anyone, agents included |
-| Dry run, signed (uses the keychain identity and installed profiles; contacts Apple only with `HFR_ALLOW_PROVISIONING_UPDATES=1`) | operator |
-| `HFR_ALLOW_PROVISIONING_UPDATES=1` | operator |
+| Dry run, signed (uses the keychain identity and installed profiles; contacts Apple only with `HFR_ALLOW_PROVISIONING_UPDATES=1`) | operator, or an agent on the operator's Mac (#1005) |
+| `HFR_ALLOW_PROVISIONING_UPDATES=1` | operator, or an agent on the operator's Mac (team `6CG7VUW5Q9` only, #1005) |
 | Upload (`--upload` + typed confirmation) | operator only (AGENTS.md §0) |
 | Tag push, recording the build | operator-confirmed |
 
@@ -104,12 +104,17 @@ Operator decision of 2026-11-27 on #251: a minimal internal TestFlight now, befo
 `hfrplus.red.super` (which stays the final release: ADR 0011 Q-1, ADR 0013 §5). Testers: ezzz and the operator, App Store
 Connect users in an internal group (internal testing needs no Beta App Review).
 
+**Identity changed by the operator decision of 2026-12-11 (#1005):** the beta is `com.francois-g.hfrbeta` on the
+operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») in the operator's account, instead of
+`hfrplus-swift.red.super` on `QMG83DG7YP`. The App ID and the record are created by the operator, no longer by ezzz
+(ezzz/HFRnow#1134 stays about the store app). The verification notes further down keep the old id: they record what was run then.
+
 ### Configuration and scheme
 - Build configuration **`Beta`** (a copy of `Release`, project and both targets) and shared scheme **`SwiftHFR Beta`**
   (run, profile and archive in `Beta`; test stays `Debug`, like `SwiftHFR`). `SwiftHFR` and its Debug/Release are unchanged.
 - The beta's identity lives in `App/Config/Beta.xcconfig`, which includes `Shared.xcconfig` (so the API keys of
-  `Secrets.xcconfig` reach the beta too): `PRODUCT_BUNDLE_IDENTIFIER = hfrplus-swift.red.super`,
-  `INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β`, `DEVELOPMENT_TEAM = QMG83DG7YP`, `CODE_SIGN_STYLE = Automatic`. The
+  `Secrets.xcconfig` reach the beta too): `PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta`,
+  `INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β`, `DEVELOPMENT_TEAM = 6CG7VUW5Q9`, `CODE_SIGN_STYLE = Automatic`. The
   target's `Beta` configuration does **not** set the bundle id nor the display name: a target setting would win over the
   xcconfig. `scripts/tests/test_beta_configuration.py` guards this, and that Debug/Release keep `hfrplus.red.super`.
 - Same pattern as legacy's separate `hfrplus-legacy.red.super` (`SuperHFRplus.xcodeproj/project.pbxproj:6345,6410`
@@ -122,7 +127,7 @@ All derive from `Bundle.main.bundleIdentifier`, so the beta follows without code
 case added for the beta id). No app group, no notification category or background task identifier is derived from it
 (`com.hfrplus.refresh_mp` is a fixed per-app identifier).
 
-### Capabilities of the beta App ID (ezzz, #1134)
+### Capabilities of the beta App ID (operator, #1005)
 There is no entitlements file in the repository today: the iCloud key-value wiring (#447) is not merged, the keychain uses
 the default access group (LOT-173: no capability), local notifications need no capability, and background refresh is
 Info.plist only (`UIBackgroundModes` `fetch`, `BGTaskSchedulerPermittedIdentifiers`). So the first beta needs **no
@@ -146,7 +151,7 @@ by itself. Not wanted: Push Notifications, Associated Domains (out of scope abov
 - Tags: `swifthfr-beta-<version>-<build>`; the release notes list the changes since the last `swifthfr-beta-*` tag.
 
 ### What `--beta` changes in the script
-Scheme `SwiftHFR Beta`, configuration `Beta`; the archived bundle id must be `hfrplus-swift.red.super` (and
+Scheme `SwiftHFR Beta`, configuration `Beta`; the archived bundle id must be `com.francois-g.hfrbeta` (and
 `hfrplus.red.super` without `--beta`: both runs now check it); default settings file `~/.config/swifthfr/release-beta.env`
 (same keys, `HFR_PROFILE_NAME` names the profile of the beta id; `HFR_BETA_RELEASE_CONFIG` overrides it, `HFR_RELEASE_CONFIG`
 is the store run's only; a file holding `HFR_CHANNEL=beta` is refused without `--beta` and `HFR_CHANNEL=store` with it); `HFR_INTERNAL_ONLY` forced to 1
@@ -154,22 +159,23 @@ is the store run's only; a file holding `HFR_CHANNEL=beta` is refused without `-
 scheme, version, build, commit, package and size, tester scope and API key id, then asks for the typed confirmation.
 
 ### Before the first upload
-**ezzz** (#1134): create the explicit App ID `hfrplus-swift.red.super` on team `QMG83DG7YP` (iCloud KV storage enabled, see
-above); create the App Store Connect app record on it (a unique name, e.g. « SwiftHFR β », primary language French, any
-SKU); add the operator as a user (App Manager can upload with an API key; creating distribution profiles needs Admin,
-#1134); create the internal testing group with ezzz and the operator. Then either he uploads from his Mac or the operator does.
+**Operator** (#1005): create the explicit App ID `com.francois-g.hfrbeta` on team `6CG7VUW5Q9` (iCloud KV storage enabled,
+see above); create the App Store Connect app record on it (« HFR β », primary language French, any SKU); invite ezzz as a
+tester; create the internal testing group with ezzz and the operator. The operator uploads from his Mac.
 
 **Operator** (or whoever uploads):
 1. App Store Connect API key (Users and Access → Integrations, role App Manager or higher), saved as
    `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, `chmod 600`; never in the repository.
 2. `cp scripts/release.env.example ~/.config/swifthfr/release-beta.env`, `chmod 600`, fill the key id, issuer and path.
-3. Signing: an Apple Distribution certificate in the login keychain and an App Store profile for `hfrplus-swift.red.super`
+3. Signing: an Apple Distribution certificate in the login keychain and an App Store profile for `com.francois-g.hfrbeta`
    (`HFR_SIGNING_STYLE=manual`, `HFR_PROFILE_NAME`), plus a development profile for the archive's automatic signing (open
    the project once in Xcode with the team's account and the `SwiftHFR Beta` scheme); or the operator's opt-in
    `HFR_SIGNING_STYLE=automatic` + `HFR_ALLOW_PROVISIONING_UPDATES=1`. That opt-in lets xcodebuild act on the developer
-   portal with the API key: besides creating profiles, it may **register the App ID `hfrplus-swift.red.super` on the team**
+   portal with the API key: besides creating profiles, it may **register the App ID `com.francois-g.hfrbeta` on the team**
    (Xcode's automatic signing does so for an unknown bundle id; not verified here), **in a dry run too**. Use it only once
-   ezzz has created the App ID, or with his agreement. Agents never pass `-allowProvisioningUpdates`.
+   the operator has created the App ID, or to register it. On this repository an agent on the operator's Mac may pass `-allowProvisioningUpdates` (or set
+   `HFR_ALLOW_PROVISIONING_UPDATES=1`) for the operator's team `6CG7VUW5Q9` (operator decision of 2026-12-11, #1005):
+   it registers App IDs and creates profiles on that team only. CI never passes it; nobody passes it for `QMG83DG7YP`.
 4. `App/Config/Secrets.xcconfig` filled on that Mac, or the beta ships with image upload and the GIF picker off.
 
 ### Dry-run procedure
@@ -177,7 +183,7 @@ SKU); add the operator as a user (App Manager can upload with an API key; creati
    and bundle-id checks, `ExportOptions.plist`, notes; nothing sent to Apple).
 2. Operator: `scripts/release-testflight.sh --beta --version 5.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
    (signed archive and export; nothing uploaded, counter untouched).
-3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload hfrplus-swift.red.super 5.0 (N)`. Then
+3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload com.francois-g.hfrbeta 5.0 (N)`. Then
    record the build on #251, add the build to the internal group if it is not automatic, paste the notes in "What to
    Test", tag `swifthfr-beta-5.0-N` (operator-confirmed push).
 
@@ -230,5 +236,5 @@ missing API key settings; nothing sent to Apple. Not run: signed archive, export
 
 ## Learnings
 - `xcodebuild -exportArchive` re-signs an automatically signed archive with cloud-managed certificates only with
-  `-allowProvisioningUpdates`, which agents never pass: manual export signing (distribution certificate + App Store profile) is the
+  `-allowProvisioningUpdates` (CI never passes it; agents only on the operator's Mac for team `6CG7VUW5Q9`, #1005): manual export signing (distribution certificate + App Store profile) is the
   default so the script does not need it.
