@@ -1,6 +1,6 @@
 # Replayed in CI by the "Pre-commit" job (.github/workflows/ci.yml): `pre-commit run --all-files`.
 # Versions are frozen to commit SHAs; Dependabot does not bump them, update by hand (CONTRIBUTING.md §4).
-# Syntax, secrets and shell lint only: no formatting hook, so captured fixtures are never rewritten.
+# Syntax, secrets (private keys, gitleaks) and shell lint only: no formatting hook, so captured fixtures are never rewritten.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
@@ -17,3 +17,9 @@ repos:
     hooks:
       # Covers *.sh and executable files with a sh/bash/ksh shebang (pre-commit reads shebangs of executable files only).
       - id: shellcheck
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
+    hooks:
+      # Blocks a secret in the staged changes at commit time (#1010). In CI, `--all-files` stages nothing: the PR's
+      # commits are scanned by the `gitleaks` job of ci.yml instead, and GitHub push protection guards every push.
+      - id: gitleaks

@@ -1,0 +1,48 @@
+name: CodeRabbit trigger
+
+# CodeRabbit's free tier does not review this repository automatically (it says so on every PR: fewer than 10 stars),
+# so this workflow asks for the review with the comment `@coderabbitai review` once, when a PR becomes reviewable
+# (#1010): a ready PR into dev-swift, or a hotfix/* PR into beta or master, when it is opened ready, marked ready for
+# review or reopened. Not on each push (the free tier's review quota, owner decision 2026-12-11): ask again by hand with
+# the same comment after a fix round if needed. Never on a draft, a promotion (dev-swift → beta → master: already
+# reviewed), a Dependabot PR or a fork's PR. Not a check: it never blocks.
+# CodeRabbit ignores comments from github-actions[bot], so the comment is posted with the repository secret
+# CODERABBIT_TRIGGER_TOKEN (a fine-grained token of the owner, this repository only, Pull requests: read and write);
+# without it the job only leaves a notice (docs/DELIVERY.md §4).
+# pull_request_target, not pull_request: the workflow and its condition come from the default branch, so a PR cannot
+# edit them to print the owner's token; nothing of the PR is checked out or run. GitHub blocks pull_request_target in
+# public repositories unless an Actions event policy allows it: .github/actions-policies/pull-request-target.json.
+on:
+  pull_request_target:
+    branches: [dev-swift, beta, master]
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coderabbit-trigger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  request:
+    name: Request a CodeRabbit review
+    if: >-
+      ${{ github.event.pull_request.draft == false
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+      && (github.base_ref == 'dev-swift' || startsWith(github.head_ref, 'hotfix/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment `@coderabbitai review` as the owner
+        env:
+          GH_TOKEN: ${{ secrets.CODERABBIT_TRIGGER_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice title=CodeRabbit::secret CODERABBIT_TRIGGER_TOKEN not set: no review requested (comment @coderabbitai review by hand)."
+            exit 0
+          fi
+          gh pr comment "$PR_NUMBER" --repo "$REPO" --body "@coderabbitai review"

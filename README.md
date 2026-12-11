@@ -24,8 +24,8 @@
   <tr>
     <td align="right"><sub><b>BUILD &amp; SECURITY</b></sub></td>
     <td>
-      <a href="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/ci.yml?query=branch%3Adev-swift"><img src="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/ci.yml/badge.svg?branch=dev-swift" alt="CI"></a>
       <a href="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/codeql.yml?query=branch%3Adev-swift"><img src="https://github.com/francoisgn/ios-app_swift_HFR/actions/workflows/codeql.yml/badge.svg?branch=dev-swift" alt="CodeQL"></a>
+      <a href="https://scorecard.dev/viewer/?uri=github.com/francoisgn/ios-app_swift_HFR"><img src="https://api.scorecard.dev/projects/github.com/francoisgn/ios-app_swift_HFR/badge" alt="OpenSSF Scorecard"></a>
       <a href="https://github.com/francoisgn/ios-app_swift_HFR/network/updates"><img src="https://img.shields.io/badge/Dependabot-enabled-025E8C?logo=dependabot&amp;logoColor=white" alt="Dependabot"></a>
       <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/francoisgn/ios-app_swift_HFR?utm_source=oss&amp;utm_medium=github&amp;utm_campaign=francoisgn%2Fios-app_swift_HFR&amp;labelColor=171717&amp;color=FF570A&amp;link=https%3A%2F%2Fcoderabbit.ai&amp;label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
     </td>
@@ -165,8 +165,8 @@ flowchart LR
 - **Orchestrator and child sessions**: an orchestrator session claims each issue it hands out and passes that id to the child session working it ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [child sessions](docs/agents/ORCHESTRATION.md#child-sessions-cloud)).
 - **One issue, one claim, one PR**: work starts with a `/claim <session-id>` comment on the issue, and the PR names the issue and the claim ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)).
 - **Different models for different jobs, and an adversarial review**: well-specified ports go to fast models, design and risky flows to stronger ones, and the reviewer is never the author ([routing](AGENTS.md#6-model-routing-which-agent-does-what)).
-- **CodeRabbit** reviews every PR; its threads are handled in one commit per round ([REVIEW-ROUNDS](docs/agents/REVIEW-ROUNDS.md)).
-- **macOS runners are the bottleneck**: a PR iterates as a draft and is marked ready for the final run; docs-only PRs skip the macOS jobs, and CodeQL Swift runs only on PRs labelled `codeql` ([#477](https://github.com/ezzz/HFRnow/issues/477), [CONTRIBUTING §2](CONTRIBUTING.md#2-merge-criteria)).
+- **CodeRabbit** reviews every ready PR (asked once by a workflow, again by hand after a fix round); its threads are handled in one commit per round ([REVIEW-ROUNDS](docs/agents/REVIEW-ROUNDS.md)).
+- **CI runs once, when it counts**: a PR iterates as a draft (nothing runs) and is marked ready for the final run; docs-only PRs skip the macOS jobs; a merge re-runs only CodeQL, and a promotion to `beta` or `master` only the branch-flow guard ([CONTRIBUTING §2](CONTRIBUTING.md#2-merge-criteria), [DELIVERY](docs/DELIVERY.md)).
 - **Mac sessions** run what the cloud cannot: live HFR captures, Xcode builds and checks on a device ([MAC-SESSIONS](docs/agents/MAC-SESSIONS.md)).
 - **Ledger rule**: a feature PR does not edit the GAP report or the legacy changelog; its entries go in a `### Ledger` section of the PR body (no label to set), and a steward folds them into the docs after the merge ([rule](tooling/docs/README.md#the-ledger-rule), [AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)).
 - **Merge policy**: the author merges (squash) once the [merge criteria](CONTRIBUTING.md#2-merge-criteria) hold and a different model approved the head; risky flows and PRs from authors without write access are merged by the core orchestrator or the maintainer ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)).

@@ -8,15 +8,21 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
-    # SwiftHFR lives on dev-swift of ezzz/HFRnow, whose default branch (master) is the legacy app (ADR 0010).
-    # CodeRabbit only auto-reviews PRs into the default branch unless the base is listed here.
+    # dev-swift is the default branch since #1007, reviewed by default; listed so the rule reads the same as the CI.
+    # beta and master are left out on purpose: a promotion is code already reviewed on dev-swift. A hotfix/* PR into
+    # them is reviewed on request (`@coderabbitai review`), which coderabbit-trigger.yml posts (#1010).
+    # CodeRabbit's free tier skips the automatic review on this repository (under 10 stars): that workflow posts the
+    # same comment once when a PR into dev-swift becomes ready, so these settings apply to those reviews too.
     base_branches:
       - "^dev-swift$"
-  # The vendored Belayline harness is reviewed upstream, not here (harness 0.7.0 action, #1814).
+  # The vendored Belayline harness is reviewed upstream, not here (harness 0.7.0 action, #1814); images and diagram
+  # sources carry no reviewable logic.
   path_filters:
     - "!.harness/**"
     - "!.claude/skills/**"
     - "!.claude/agents/**"
+    - "!docs/assets/**"
+    - "!**/*.xcassets/**"
   path_instructions:
     - path: "Packages/HFRKit/Sources/**"
       instructions: >-

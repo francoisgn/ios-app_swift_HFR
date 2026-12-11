@@ -7,6 +7,9 @@ name: Issue and claim
 # pull_request_target runs this workflow and the script from the DEFAULT branch (GitHub, since 2025-11), so a PR cannot
 # weaken its own check. The default branch is dev-swift (#1007), so it runs (once GitHub Actions are enabled); it is not
 # yet a required check of the dev-swift ruleset.
+# Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an Actions event policy allows it
+# (startup_failure otherwise, #1010): .github/actions-policies/pull-request-target.json allows it for this workflow and coderabbit-trigger.yml only, applied by
+# scripts/configure-repo.sh --repo-wide.
 # The PR's code is never checked out; the token can only read, and write labels (issues: write) for `direct-pr`.
 on:
   pull_request_target:

@@ -25,7 +25,7 @@ def rules(name):
 
 class RulesetTests(unittest.TestCase):
     def test_one_ruleset_per_protected_branch_and_nothing_else(self):
-        self.assertEqual(sorted(p.stem for p in RULESETS.glob("*.json")), ["beta", "dev-swift", "master"])
+        self.assertEqual(sorted(p.stem for p in RULESETS.glob("*.json")), ["beta", "dev-swift", "master", "tags"])
         for name in ("beta", "dev-swift", "master"):
             data, _ = rules(name)
             self.assertEqual(data["conditions"]["ref_name"]["include"], [f"refs/heads/{name}"], name)
@@ -54,14 +54,38 @@ class RulesetTests(unittest.TestCase):
             for check in rules(name)[1]["required_status_checks"]["required_status_checks"]:
                 self.assertIn(check["context"], names, f"{name}: {check['context']}")
 
-    def test_promotions_require_the_branch_flow_check(self):
+    def test_promotions_require_the_branch_flow_check_and_the_verdicts(self):
+        # A promotion passes the verdicts without re-running anything; a hotfix/* PR must pass the full run (#1010).
         for name in ("beta", "master"):
             contexts = [c["context"] for c in rules(name)[1]["required_status_checks"]["required_status_checks"]]
-            self.assertEqual(contexts, ["Allowed source branch"], name)
+            self.assertEqual(contexts, ["Allowed source branch", "CI verdict", "CodeQL verdict"], name)
+
+    def test_required_checks_come_from_github_actions(self):
+        for name in ("beta", "dev-swift", "master"):
+            for check in rules(name)[1]["required_status_checks"]["required_status_checks"]:
+                self.assertEqual(check.get("integration_id"), 15368, f"{name}: {check['context']}")
+
+    def test_the_ready_pr_checks_are_required_on_dev_swift(self):
+        contexts = {c["context"] for c in rules("dev-swift")[1]["required_status_checks"]["required_status_checks"]}
+        for check in ("SwiftLint", "Pre-commit", "App build + tests (iOS 27 simulator)", "gitleaks", "Dependency review",
+                      "Analyze (actions)", "Analyze (swift)", "CI verdict", "CodeQL verdict"):
+            self.assertIn(check, contexts)
+
+    def test_admins_bypass_only_through_a_pr(self):
+        for name in ("beta", "dev-swift", "master"):
+            data, _ = rules(name)
+            self.assertEqual({a["bypass_mode"] for a in data["bypass_actors"]}, {"pull_request"}, name)
+
+    def test_release_tags_are_immutable(self):
+        data = json.loads((RULESETS / "tags.json").read_text())
+        self.assertEqual(data["target"], "tag")
+        self.assertEqual(data["conditions"]["ref_name"]["include"], ["refs/tags/v*"])
+        self.assertEqual({r["type"] for r in data["rules"]}, {"deletion", "update", "non_fast_forward"})
+        self.assertEqual(data["bypass_actors"], [])
 
     def test_configure_repo_applies_every_ruleset_file(self):
         script = (ROOT / "scripts/configure-repo.sh").read_text()
-        for name in ("beta", "dev-swift", "master"):
+        for name in ("beta", "dev-swift", "master", "tags"):
             self.assertIn(f'"$RULESETS/{name}.json"', script, name)
 
 

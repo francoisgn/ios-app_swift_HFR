@@ -3,7 +3,7 @@
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["refs/heads/dev-swift"], "exclude": [] } },
-  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" } ],
+  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" } ],
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
@@ -24,15 +24,19 @@
       "parameters": {
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
-          { "context": "SwiftLint" },
-          { "context": "HFRKit tests (Linux)" },
-          { "context": "HFRKit tests (macOS) + iOS 27 build" },
-          { "context": "Docs consistency" },
-          { "context": "Fixture tooling tests" },
-          { "context": "gitleaks" },
-          { "context": "App build + tests (iOS 27 simulator)" },
-          { "context": "Analyze (actions)" },
-          { "context": "review" }
+          { "context": "SwiftLint", "integration_id": 15368 },
+          { "context": "Pre-commit", "integration_id": 15368 },
+          { "context": "Docs consistency", "integration_id": 15368 },
+          { "context": "Fixture tooling tests", "integration_id": 15368 },
+          { "context": "HFRKit tests (Linux)", "integration_id": 15368 },
+          { "context": "HFRKit tests (macOS) + iOS 27 build", "integration_id": 15368 },
+          { "context": "App build + tests (iOS 27 simulator)", "integration_id": 15368 },
+          { "context": "gitleaks", "integration_id": 15368 },
+          { "context": "Dependency review", "integration_id": 15368 },
+          { "context": "Analyze (actions)", "integration_id": 15368 },
+          { "context": "Analyze (swift)", "integration_id": 15368 },
+          { "context": "CI verdict", "integration_id": 15368 },
+          { "context": "CodeQL verdict", "integration_id": 15368 }
         ]
       }
     }

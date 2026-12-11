@@ -3,7 +3,7 @@
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["refs/heads/beta"], "exclude": [] } },
-  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" } ],
+  "bypass_actors": [ { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" } ],
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
@@ -23,7 +23,9 @@
       "parameters": {
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
-          { "context": "Allowed source branch" }
+          { "context": "Allowed source branch", "integration_id": 15368 },
+          { "context": "CI verdict", "integration_id": 15368 },
+          { "context": "CodeQL verdict", "integration_id": 15368 }
         ]
       }
     }

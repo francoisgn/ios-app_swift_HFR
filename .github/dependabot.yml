@@ -1,5 +1,7 @@
 # Dependabot reads this file from the default branch (dev-swift). Every entry targets dev-swift, the integration
-# branch: beta and master only receive promotions (branch model A, docs/DELIVERY.md).
+# branch: beta and master only receive promotions (branch model A, docs/DELIVERY.md). Security updates (on, #1010)
+# also open against the default branch, grouped per ecosystem. Weekly, minor and patch bumps grouped, few open PRs.
+# The app's remote packages (App/SwiftHFR.xcodeproj, Package.resolved) are not read by Dependabot (Package.swift only).
 version: 2
 updates:
   - package-ecosystem: swift
@@ -8,11 +10,39 @@ updates:
     schedule: { interval: weekly }
     labels: ["dependencies", "area: ci"]
     open-pull-requests-limit: 5
+    groups:
+      swift-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+      swift-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev-swift
     schedule: { interval: weekly }
     labels: ["dependencies", "area: ci"]
+    open-pull-requests-limit: 3
     groups:
       actions:
         patterns: ["*"]
+  # UX survey server (tooling/ux-survey): Go modules and the Docker base images.
+  - package-ecosystem: gomod
+    directory: /tooling/ux-survey
+    target-branch: dev-swift
+    schedule: { interval: weekly }
+    labels: ["dependencies", "area: tooling"]
+    open-pull-requests-limit: 3
+    groups:
+      go-minor-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+      go-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /tooling/ux-survey/deploy
+    target-branch: dev-swift
+    schedule: { interval: weekly }
+    labels: ["dependencies", "area: tooling"]
+    open-pull-requests-limit: 2

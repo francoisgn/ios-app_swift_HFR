@@ -18,13 +18,13 @@ hotfix/* (from master) ──PR──▶ master, then carried over master → be
 | Branch | Role | Receives | Ruleset (`.github/rulesets/`) |
 |---|---|---|---|
 | `dev-swift` | Integration, default branch: PRs, Dependabot, scheduled workflows | work branches, by PR, squash only | `dev-swift.json`: PR, required CI checks, conversations resolved, linear history, no force-push or deletion |
-| `beta` | TestFlight candidate | `dev-swift` (promotion) or `hotfix/*`, merge commit only | `beta.json`: PR, check « Allowed source branch », no force-push or deletion |
+| `beta` | TestFlight candidate | `dev-swift` (promotion) or `hotfix/*`, merge commit only | `beta.json`: PR, checks « Allowed source branch », « CI verdict », « CodeQL verdict » (a promotion passes them without re-running, a hotfix must pass the full run), no force-push or deletion |
 | `master` | App Store production | `beta` (promotion) or `hotfix/*`, merge commit only | `master.json`: same as `beta` |
 
 - **Promotion** = a PR whose head is the branch itself (`dev-swift` into `beta`, `beta` into `master`), merged with a **merge commit**, never a squash: the histories stay identical from one branch to the next.
 - `branch-flow.yml` (check « Allowed source branch ») refuses any other pair: flow `beta:dev-swift beta:hotfix/* master:beta master:hotfix/*`. Towards `dev-swift`, nothing is enforced by that check.
 - **Hotfix**: `hotfix/<subject>` from `master`, PR to `master` (merge commit); then the same `hotfix/<subject>` branch in a PR to `beta` (the flow allows `beta:hotfix/*`, not `beta:master`) and one to `dev-swift` (squash, or a cherry-pick), so the fix is not lost.
-- `scripts/configure-repo.sh` applies the three rulesets (admin). While GitHub Actions are disabled on the repository, no check reports, so the rulesets are applied without their required checks; re-run the script once Actions are enabled.
+- `scripts/configure-repo.sh` applies the rulesets (admin): the three branches and the immutable `v*` tags (`tags.json`: no bypass, so a mistaken `v*` tag, `vendor` included, can only go by disabling that ruleset first); admins bypass a branch ruleset only through a PR, never by a direct push. `--repo-wide` sets the security, merge and Actions settings (§4). While GitHub Actions are disabled on the repository, no check reports, so the rulesets are applied without their required checks; re-run the script once Actions are enabled.
 - The version (`MARKETING_VERSION`) and the release notes are not changed by work PRs: a « Version » PR on `dev-swift` sets them before a promotion (BRANCHING-RELEASE §Versions and tags). The build number comes from Xcode Cloud.
 
 ### First promotion to `beta` (orphan branch)
@@ -80,3 +80,21 @@ The names are the keys of [`App/Config/Secrets.xcconfig.example`](../App/Config/
 ## 3. App Store (`master`)
 
 Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. Until then a merge into `master` delivers nothing by itself. When it is set up, this section gets the same table as §2.1 (workflow on `master`, scheme `SwiftHFR`, configuration Release) and the submission steps; the tag `vX.Y.Z` is set by the operator after the merge.
+
+## 4. CI, reviews and scanning (model A: verified once, promoted without re-running)
+
+| Event | What runs on GitHub |
+|---|---|
+| Push to a work branch, draft PR | nothing verified: on a draft only the two scope jobs and the verdicts, which fail (a draft may opt in to the macOS compile check with the `compile-check` label, or the iOS 26 smoke with `ios26`) |
+| Ready PR into `dev-swift` (opened, ready for review, new push, reopened) | `ci.yml` (lint, pre-commit, docs, tooling and engine tests, macOS engine and app builds and tests, gitleaks, dependency review), `codeql.yml` (actions, Swift), « CI verdict » and « CodeQL verdict », « Issue and claim », the CodeRabbit request (not on a new push); the macOS jobs and the Swift analysis skip a change that does not need them |
+| Merge into `dev-swift` | CodeQL only (the baseline PR alerts are compared with), Swift only if Swift changed; « Sync labels » when `.github/labels.yml` changed |
+| PR `dev-swift` → `beta`, `beta` → `master` (promotion) | « Allowed source branch »; the verdicts pass without running anything |
+| PR `hotfix/*` → `master` or `beta` | everything a ready PR into `dev-swift` gets, plus « Allowed source branch » |
+| Push to `beta`, `master` | nothing on GitHub (Xcode Cloud builds `beta`, §2) |
+| Weekly | CodeQL, OpenSSF Scorecard, Dependabot |
+
+The rule lives in `scripts/ci_scope.py` (tests: `scripts/tests/test_ci_scope.py`), called by `ci-scope.yml` from `ci.yml` and `codeql.yml`. A job the scope skips reports « skipped », which a ruleset counts as passed; so the verdict jobs (`CI verdict`, `CodeQL verdict`), required on every protected branch and never skipped, decide: they fail on any failed or cancelled job, on a draft and on a wrong pair, and pass a run where nothing ran only for a promotion. A failed scope runs everything. Retargeting a PR runs nothing: push or close and reopen it.
+
+**CodeRabbit.** The app is installed, but its free tier does not review this repository automatically (fewer than 10 stars). `coderabbit-trigger.yml` posts `@coderabbitai review` once per PR, when it becomes reviewable: a ready PR into `dev-swift` or a `hotfix/*` PR into `beta`/`master`, opened ready, marked ready for review or reopened; not on each push (the free tier's quota: ask again by hand with the same comment after a fix round), never on a draft, a promotion, a Dependabot or fork PR. CodeRabbit ignores comments from `github-actions[bot]`, so the workflow posts with the repository secret `CODERABBIT_TRIGGER_TOKEN` (a fine-grained token of the owner, this repository only, permission Pull requests: read and write, created by the owner); without it the job only leaves a notice. The workflow runs on `pull_request_target` (from the default branch, nothing of the PR checked out), so a PR cannot edit it to read the token; GitHub blocks that event in public repositories unless an Actions event policy allows it (`.github/actions-policies/pull-request-target.json`, for this workflow and `pr-issue.yml` only, applied by `configure-repo.sh --repo-wide`). `.coderabbit.yaml` sets the review itself (no drafts, `dev-swift`, path filters).
+
+**Repository settings** (`scripts/configure-repo.sh --repo-wide`, admin): Dependabot alerts and security updates, private vulnerability reporting, secret scanning with push protection, code scanning default setup off (advanced `codeql.yml`), immutable releases, Discussions on, squash and merge commits (no rebase), auto-merge, head branches deleted after merge, update-branch suggested, no wiki, workflow token read-only and unable to approve PRs, actions pinned by SHA, first-time contributors' PRs approved before their workflows run.
