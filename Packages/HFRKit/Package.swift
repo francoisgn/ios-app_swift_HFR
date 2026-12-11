@@ -24,7 +24,7 @@ let package = Package(
     ],
     dependencies: [
         // ADR 0002: SwiftSoup is the only HTML parser, used exclusively inside HFRParsing.
-        .package(url: "https://github.com/scinfu/SwiftSoup.git", exact: "2.14.3")
+        .package(url: "https://github.com/scinfu/SwiftSoup.git", exact: "2.14.8")
     ],
     targets: [
         .target(name: "HFRModels", resources: [.process("Resources")]),
