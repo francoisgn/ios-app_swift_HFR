@@ -439,12 +439,17 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
+      # Status functions such as cancelled() are only valid in `if:`: this step fails the verdict of a cancelled run.
+      - name: The run was cancelled
+        if: ${{ cancelled() }}
+        run: |
+          echo "::error title=CI verdict::the run was cancelled."
+          exit 1
       - name: Every CI job verified, or a promotion
         shell: bash
         env:
           NEEDS: ${{ toJSON(needs) }}
           KIND: ${{ needs.scope.outputs.kind }}
-          CANCELLED: ${{ cancelled() }}
           # Jobs with no path condition: on a verified run they must have run and passed, not been skipped (a run
           # cancelled between the scope and them would otherwise leave them skipped).
           MUST_FULL: "lint docs pre-commit fixture-tooling engine-linux mac-ci-flag app-changes gitleaks dependency-review"
@@ -452,7 +457,6 @@ jobs:
         run: |
           set -euo pipefail
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          if [ "$CANCELLED" = true ]; then echo "::error title=CI verdict::the run was cancelled."; exit 1; fi
           case "$KIND" in full|"") must="$MUST_FULL" ;; event) must="$MUST_EVENT" ;; *) must="" ;; esac
           for job in $must; do
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
