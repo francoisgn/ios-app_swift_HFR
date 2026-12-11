@@ -60,9 +60,9 @@ class BetaConfigurationTests(unittest.TestCase):
         self.assertIn("path = Config/Beta.xcconfig;", self.project)
         text = BETA_XCCONFIG.read_text(encoding="utf-8")
         self.assertIn('#include "Shared.xcconfig"', text)
-        self.assertEqual(xcconfig_value(text, "PRODUCT_BUNDLE_IDENTIFIER"), "hfrplus-swift.red.super")
+        self.assertEqual(xcconfig_value(text, "PRODUCT_BUNDLE_IDENTIFIER"), "com.francois-g.hfrbeta")
         self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), "SwiftHFR β")
-        self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), "QMG83DG7YP")
+        self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), "6CG7VUW5Q9")
         self.assertEqual(xcconfig_value(text, "CODE_SIGN_STYLE"), "Automatic")
 
     def test_beta_build_settings_otherwise_match_release(self):
@@ -102,7 +102,7 @@ class ReleaseScriptBetaArgumentsTests(unittest.TestCase):
         store = self.run_script("--version", "1.0", "--build", "1", "--dry-run")
         self.assertIn("does not exceed the legacy floor", store.stderr)
         beta = self.run_script("--beta", "--version", "1.0", "--dry-run")
-        self.assertIn("Beta hfrplus-swift.red.super, version 1.0", beta.stdout)
+        self.assertIn("Beta com.francois-g.hfrbeta, version 1.0", beta.stdout)
         self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", beta.stderr)
 
 if __name__ == "__main__":
