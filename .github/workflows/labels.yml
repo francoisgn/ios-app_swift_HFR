@@ -1,6 +1,6 @@
 name: Sync labels
 
-# workflow_dispatch only works from the default branch; until then run scripts/configure-repo.sh (ADR 0010).
+# workflow_dispatch runs from the default branch (dev-swift); scripts/configure-repo.sh syncs the labels too.
 on:
   push:
     branches: [dev-swift]

@@ -5,12 +5,12 @@ name: Issue and claim
 # The line is self-service: this check records the choice, the reviewer judges it. Removing the label re-runs the check:
 # without a `Direct-PR:` line the normal rule applies again; with one, the label comes back (a veto is a body edit or a review).
 # pull_request_target runs this workflow and the script from the DEFAULT branch (GitHub, since 2025-11), so a PR cannot
-# weaken its own check. On ezzz/HFRnow the default branch is the legacy master: this copy on dev-swift is inert, and the
-# check is not in the dev-swift ruleset, until the owner puts it on master or makes dev-swift the default (ADR 0010).
+# weaken its own check. The default branch is dev-swift (#1007), so it runs (once GitHub Actions are enabled); it is not
+# yet a required check of the dev-swift ruleset.
 # The PR's code is never checked out; the token can only read, and write labels (issues: write) for `direct-pr`.
 on:
   pull_request_target:
-    branches: [dev-swift]  # SwiftHFR PRs only, never the legacy app's PRs into master
+    branches: [dev-swift]  # work PRs only: promotions to beta and master go through branch-flow.yml
     types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 # One run per PR at a time, newest wins; the script also re-reads the PR's current body and labels.

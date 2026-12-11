@@ -7,7 +7,7 @@ on:
     # `labeled`: adding the `codeql` label to a PR starts its Swift analysis (#477).
     types: [opened, synchronize, reopened, labeled]
   schedule:
-    # Scheduled runs only fire from the default branch (ADR 0010).
+    # Scheduled runs only fire from the default branch (dev-swift).
     - cron: "27 4 * * 1"
 
 permissions:
@@ -26,8 +26,8 @@ concurrency:
 jobs:
   changes:
     name: Detect Swift changes
-    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
-    if: github.repository == 'ezzz/HFRnow'
+    # This repository only (public: code scanning is free); a fork that copies the workflows does not pay for them (#1007).
+    if: github.repository == 'francoisgn/ios-app_swift_HFR'
     runs-on: ubuntu-latest
     outputs:
       swift: ${{ steps.diff.outputs.swift }}
@@ -55,8 +55,8 @@ jobs:
 
   analyze-actions:
     name: Analyze (actions)
-    # ezzz/HFRnow only: the mirror copies these workflows; private, it would pay for them and has no code scanning.
-    if: github.repository == 'ezzz/HFRnow'
+    # This repository only (public: code scanning is free); a fork that copies the workflows does not pay for them (#1007).
+    if: github.repository == 'francoisgn/ios-app_swift_HFR'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -85,7 +85,7 @@ jobs:
     # detection still runs it.
     if: >-
       ${{ !cancelled()
-      && github.repository == 'ezzz/HFRnow'
+      && github.repository == 'francoisgn/ios-app_swift_HFR'
       && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'codeql'))
       && (github.event.action != 'labeled' || github.event.label.name == 'codeql')
       && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}

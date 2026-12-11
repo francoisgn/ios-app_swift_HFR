@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase has exit criteria. Work items are [issues](https://github.com/ezzz/HFRnow/issues) (`type: lot`, `type: roadmap`…, claimed with `/claim`; ADR 0010) with their owner and status; [LOTS.md](LOTS.md) is the plan of the lots. The phases below say what is built; the milestones say what ships.
+Each phase has exit criteria. Work items are [issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) (`type: lot`, `type: roadmap`…, claimed with `/claim`; ADR 0016) with their owner and status; [LOTS.md](LOTS.md) is the plan of the lots. The phases below say what is built; the milestones say what ships.
 
 ## Milestones
 

@@ -1,5 +1,5 @@
-# Dependabot reads this file from the default branch only: the live copy is on master of ezzz/HFRnow (ADR 0010).
-# Every entry targets dev-swift, so Dependabot never opens a PR against the legacy master.
+# Dependabot reads this file from the default branch (dev-swift). Every entry targets dev-swift, the integration
+# branch: beta and master only receive promotions (branch model A, docs/DELIVERY.md).
 version: 2
 updates:
   - package-ecosystem: swift
