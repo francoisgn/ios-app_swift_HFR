@@ -16,7 +16,8 @@ enum LegacyImportServices {
     static let liveErasedAccounts = KeychainErasedAccountStore(service: bundleID)
 
     /// The importer of this process, one for the app: the launch, the logins and the wipe (LOT-157) go through it, so its
-    /// queue serializes them. Legacy and SwiftHFR share the bundle (Q-1): the legacy data is in this container.
+    /// queue serializes them. It reads this app's own container and Keychain service: the legacy data is found there only
+    /// under the same bundle (Q-1); the fork's record « HFR β » has its own (#1019), so there the import finds nothing.
     static let liveImporter = LegacyImporter(
         container: LegacyContainer(
             documentsDirectory: URL.documentsDirectory,
@@ -42,7 +43,8 @@ enum LegacyImportServices {
         state: FileSmallStorePersistence(fileURL: folder.appending(path: "state.json"))
     )
 
-    private static var bundleID: String { Bundle.main.bundleIdentifier ?? "hfrplus.red.super" }
+    /// This app's own id (the Keychain service of its items); the fallback is the project's (#1019), as in `LiveCredentials`.
+    private static var bundleID: String { Bundle.main.bundleIdentifier ?? "com.francois-g.hfrbeta" }
 
     private static var folder: URL {
         URL.applicationSupportDirectory.appending(path: "LegacyImport", directoryHint: .isDirectory)

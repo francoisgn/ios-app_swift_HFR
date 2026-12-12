@@ -1,8 +1,9 @@
-"""Tests for the internal-TestFlight beta variant (LOT-161 step 1, #251).
+"""Tests for the app's identity and its internal-TestFlight Beta configuration (LOT-161 step 1, #251; #1019).
 
-The beta must get its own bundle id and display name from App/Config/Beta.xcconfig while Debug and Release keep
-hfrplus.red.super: a target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read
-the project file itself. They also check the release script's argument rules that run before any build.
+The fork has one app identity in every configuration (operator, 2026-12-12, #1019): bundle id com.francois-g.hfrbeta,
+team 6CG7VUW5Q9, display name « HFR β ». The Beta configuration takes its values from App/Config/Beta.xcconfig: a
+target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read the project file itself.
+They also check the release script's argument rules that run before any build.
 """
 import re
 import subprocess
@@ -14,7 +15,15 @@ PROJECT = ROOT / "App/SwiftHFR.xcodeproj/project.pbxproj"
 SCHEMES = ROOT / "App/SwiftHFR.xcodeproj/xcshareddata/xcschemes"
 BETA_XCCONFIG = ROOT / "App/Config/Beta.xcconfig"
 SCRIPT = ROOT / "scripts/release-testflight.sh"
+CONFIG_DIR = ROOT / "App/Config"
 APP_TARGET_LIST = "Build configuration list for PBXNativeTarget \"SwiftHFR\""
+PROJECT_LIST = "Build configuration list for PBXProject \"SwiftHFR\""
+TESTS_TARGET_LIST = "Build configuration list for PBXNativeTarget \"SwiftHFRTests\""
+APP_ID = "com.francois-g.hfrbeta"
+TEAM = "6CG7VUW5Q9"
+DISPLAY_NAME = "HFR β"
+# The legacy app's identity (ezzz's record): never this app's own (#1019).
+LEGACY_IDENTITY = ("hfrplus.red.super", "QMG83DG7YP")
 
 
 def configurations(project: str, list_name: str) -> dict[str, str]:
@@ -40,25 +49,48 @@ class BetaConfigurationTests(unittest.TestCase):
         cls.project = PROJECT.read_text(encoding="utf-8")
 
     def test_every_list_has_a_beta_configuration(self):
-        for name in ("Build configuration list for PBXProject \"SwiftHFR\"", APP_TARGET_LIST,
-                     "Build configuration list for PBXNativeTarget \"SwiftHFRTests\""):
+        for name in (PROJECT_LIST, APP_TARGET_LIST, TESTS_TARGET_LIST):
             self.assertEqual(sorted(configurations(self.project, name)), ["Beta", "Debug", "Release"], name)
 
-    def test_debug_and_release_keep_the_store_bundle_id(self):
+    def test_debug_and_release_carry_the_app_identity(self):
         app = configurations(self.project, APP_TARGET_LIST)
         for name in ("Debug", "Release"):
-            self.assertIn("PRODUCT_BUNDLE_IDENTIFIER = hfrplus.red.super;", app[name], name)
-            self.assertIn("INFOPLIST_KEY_CFBundleDisplayName = HFR;", app[name], name)
+            self.assertIn(f"PRODUCT_BUNDLE_IDENTIFIER = {APP_ID};", app[name], name)
+            self.assertIn(f'INFOPLIST_KEY_CFBundleDisplayName = "{DISPLAY_NAME}";', app[name], name)
             self.assertIn("/* Shared.xcconfig */", app[name], name)
+        tests = configurations(self.project, TESTS_TARGET_LIST)
+        for name in ("Debug", "Release", "Beta"):
+            self.assertIn(f"PRODUCT_BUNDLE_IDENTIFIER = {APP_ID}.tests;", tests[name], name)
+
+    def test_every_configuration_signs_with_the_operator_team(self):
+        project = configurations(self.project, PROJECT_LIST)
+        for name in ("Debug", "Release", "Beta"):
+            self.assertIn(f"DEVELOPMENT_TEAM = {TEAM};", project[name], name)
+        # No target overrides the project's team with another one.
+        for list_name in (APP_TARGET_LIST, TESTS_TARGET_LIST):
+            for name, block in configurations(self.project, list_name).items():
+                for team in re.findall(r"DEVELOPMENT_TEAM = (\w+);", block):
+                    self.assertEqual(team, TEAM, f"{list_name} {name}")
+
+    def test_nothing_carries_the_legacy_identity_as_this_app_s_own(self):
+        # The legacy app's id and team may be named where they stand for the legacy app (legacy import, oracle tooling,
+        # dated docs, fixtures), never in this app's build settings, its own-id fallbacks or its release script.
+        files = [PROJECT, SCRIPT, ROOT / "scripts/release.env.example", *sorted(CONFIG_DIR.glob("*.xcconfig*")),
+                 *sorted((ROOT / "App/SwiftHFR").rglob("*.swift"))]
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            for legacy in LEGACY_IDENTITY:
+                self.assertNotIn(legacy, text, path.relative_to(ROOT))
 
     def test_beta_takes_its_identity_from_the_xcconfig(self):
         beta = configurations(self.project, APP_TARGET_LIST)["Beta"]
         self.assertIn("baseConfigurationReference = 080A00000000000000000504 /* Beta.xcconfig */;", beta)
-        # A target-level value would override the xcconfig and ship the beta under the store id.
+        # A target-level value would override the xcconfig (Beta.xcconfig holds the identity of this configuration).
         self.assertNotIn("PRODUCT_BUNDLE_IDENTIFIER", beta)
         self.assertNotIn("CFBundleDisplayName", beta)
-        # HFR β has its own primary icon so it can be told from the store app (home screen, TestFlight, Xcode Cloud, #1013);
-        # Debug and Release keep Icon-GLASS-H, and the alternate icon list is the same in every configuration.
+        # The Beta configuration has its own primary icon so a TestFlight build can be told from a store build (home screen,
+        # TestFlight, Xcode Cloud, #1013); Debug and Release keep Icon-GLASS-H, and the alternate icon list is the same in
+        # every configuration.
         self.assertIn('ASSETCATALOG_COMPILER_APPICON_NAME = "Icon-BETA";', beta)
         # Its own product name too, so Xcode Cloud's « Select Product » lists « HFR Beta » apart from « SwiftHFR »; the Swift
         # module stays SwiftHFR (imports, @testable, type names unchanged).
@@ -69,9 +101,9 @@ class BetaConfigurationTests(unittest.TestCase):
         self.assertIn("path = Config/Beta.xcconfig;", self.project)
         text = BETA_XCCONFIG.read_text(encoding="utf-8")
         self.assertIn('#include "Shared.xcconfig"', text)
-        self.assertEqual(xcconfig_value(text, "PRODUCT_BUNDLE_IDENTIFIER"), "com.francois-g.hfrbeta")
-        self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), "SwiftHFR β")
-        self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), "6CG7VUW5Q9")
+        self.assertEqual(xcconfig_value(text, "PRODUCT_BUNDLE_IDENTIFIER"), APP_ID)
+        self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), DISPLAY_NAME)
+        self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), TEAM)
         self.assertEqual(xcconfig_value(text, "CODE_SIGN_STYLE"), "Automatic")
 
     def test_beta_build_settings_otherwise_match_release(self):
@@ -109,11 +141,15 @@ class ReleaseScriptBetaArgumentsTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("--build is required", result.stderr)
 
-    def test_beta_skips_the_legacy_floor(self):
+    def test_no_run_has_a_legacy_floor(self):
+        # The fork's record « HFR β » is a new app, not an in-place update of the legacy app (#1019): any version goes.
         store = self.run_script("--version", "1.0", "--build", "1", "--dry-run")
-        self.assertIn("does not exceed the legacy floor", store.stderr)
+        self.assertNotIn("legacy floor", store.stdout + store.stderr)
+        self.assertIn(f"Store {APP_ID}, version 1.0 (1)", store.stdout)
+        self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", store.stderr)
         beta = self.run_script("--beta", "--version", "1.0", "--dry-run")
-        self.assertIn("Beta com.francois-g.hfrbeta, version 1.0", beta.stdout)
+        self.assertNotIn("legacy floor", beta.stdout + beta.stderr)
+        self.assertIn(f"Beta {APP_ID}, version 1.0", beta.stdout)
         self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", beta.stderr)
 
 if __name__ == "__main__":
