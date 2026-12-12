@@ -5,6 +5,8 @@ name: UX survey
 # questions.md ou donnees.md relance le test de concordance.
 on:
   pull_request:
+    branches: [dev-swift]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'tooling/ux-survey/**'
       - 'docs/ux/questionnaire/questions.md'
@@ -12,19 +14,21 @@ on:
       - 'docs/ux/questionnaire/cadrage-construction.md'
       - 'docs/ux/questionnaire/visuels/**'
       - '.github/workflows/ux-survey.yml'
-  push:
-    branches: [dev-swift]
-    paths:
-      - 'tooling/ux-survey/**'
-      - 'docs/ux/questionnaire/**'
   workflow_dispatch:
 
+# Never on a draft, never after the merge: the ready PR verified it (#1010). Not a required check.
 permissions:
   contents: read
+
+concurrency:
+  group: ux-survey-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Go and Node tests
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,6 +48,8 @@ jobs:
 
   image:
     name: Docker image
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

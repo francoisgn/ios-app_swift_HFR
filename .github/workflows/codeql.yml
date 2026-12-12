@@ -1,34 +1,42 @@
 name: CodeQL
 
+# SAST, advanced setup (default setup stays off: one analysis, not two). Languages: `actions` (the workflows) and `swift`
+# (the HFRKit engine, built on macOS). Runs when the code is verified (#1010, docs/DELIVERY.md): on a ready PR into
+# dev-swift or a hotfix/* PR into beta or master (the `scope` job, as ci.yml: never on a draft or a promotion), on every
+# merge into dev-swift (the baseline the PR alerts are compared with), and weekly (new queries on unchanged code).
 on:
   push:
     branches: [dev-swift]
   pull_request:
-    # `labeled`: adding the `codeql` label to a PR starts its Swift analysis (#477).
-    types: [opened, synchronize, reopened, labeled]
+    branches: [dev-swift, beta, master]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   schedule:
     # Scheduled runs only fire from the default branch (dev-swift).
     - cron: "27 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 # A new push to a PR cancels its running analysis; pushes to dev-swift and scheduled runs are never cancelled.
-# Any other label added to a PR gets a group of its own (run id), so relabelling never cancels a running analysis (#477).
-# A re-run reuses the original event's labels: to start a Swift analysis, add `codeql`, do not re-run.
 concurrency:
-  group: >-
-    codeql-${{ github.event_name == 'pull_request'
-    && !(github.event.action == 'labeled' && github.event.label.name != 'codeql')
-    && github.ref || github.run_id }}
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    name: CodeQL scope
+    # scripts/ci_scope.py through .github/workflows/ci-scope.yml (shared with ci.yml).
+    uses: ./.github/workflows/ci-scope.yml
+    permissions: { contents: read, pull-requests: read }
+
   changes:
     name: Detect Swift changes
+    needs: scope
     # This repository only (public: code scanning is free); a fork that copies the workflows does not pay for them (#1007).
-    if: github.repository == 'francoisgn/ios-app_swift_HFR'
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' && github.repository == 'francoisgn/ios-app_swift_HFR' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       swift: ${{ steps.diff.outputs.swift }}
     steps:
@@ -41,13 +49,22 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        # Swift analysis takes ~15 min on a macOS runner: a PR or a merge that touches no Swift source and no package
+        # manifest skips it (a docs or ledger PR). The schedule and a manual run always analyze; so does a push whose
+        # previous commit is unknown.
         run: |
-          # Swift analysis takes ~15 min on a macOS runner; on PRs it only runs when the PR carries the `codeql` label
-          # and Swift sources or the package manifest change (#477). Pushes to dev-swift and the schedule always analyze.
-          if [ "$EVENT" != "pull_request" ]; then echo "swift=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) range="origin/$BASE_REF...HEAD" ;;
+            push) if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then range="$BEFORE..HEAD"; else range=""; fi ;;
+            *) range="" ;;
+          esac
+          if [ -z "$range" ]; then echo "swift=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
-          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '\.swift$|(^|/)Package\.(swift|resolved)$' <<< "$changed"; then
+          changed=$(git diff --name-only "$range")
+          # This workflow and the scope count as Swift changes: a broken analysis shows on the PR that breaks it.
+          if grep -qE '\.swift$|(^|/)Package\.(swift|resolved)$|^\.github/workflows/(codeql|ci-scope)\.yml$|^scripts/ci_scope\.py$' <<< "$changed"; then
             echo "swift=true" >> "$GITHUB_OUTPUT"
           else
             echo "swift=false" >> "$GITHUB_OUTPUT"
@@ -55,9 +72,10 @@ jobs:
 
   analyze-actions:
     name: Analyze (actions)
-    # This repository only (public: code scanning is free); a fork that copies the workflows does not pay for them (#1007).
-    if: github.repository == 'francoisgn/ios-app_swift_HFR'
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' && github.repository == 'francoisgn/ios-app_swift_HFR' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
@@ -76,21 +94,17 @@ jobs:
 
   analyze-swift:
     # Fixed name: a skipped job with an expression name reports the raw expression, never the required check (#477).
-    # A run started by any other label therefore shows a skipped "Analyze (swift)" next to a real one; it is not a
-    # required check, so read the latest non-skipped run.
     name: Analyze (swift)
-    needs: changes
-    # Not a required check since #477: every push to dev-swift is analyzed, and a PR only when it carries the `codeql`
-    # label (session, cookies, posting, or any change worth a pre-merge SAST pass). With the label, a failed change
-    # detection still runs it.
+    needs: [scope, changes]
+    # A required check (#1010; label-gated since #477 before): skipped, which satisfies it, when the scope says no or
+    # the change touches no Swift; a failed change detection still runs it.
     if: >-
-      ${{ !cancelled()
+      ${{ !cancelled() && needs.scope.outputs.run != 'false'
       && github.repository == 'francoisgn/ios-app_swift_HFR'
-      && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'codeql'))
-      && (github.event.action != 'labeled' || github.event.label.name == 'codeql')
       && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}
     # CodeQL's Swift extractor lags behind preview toolchains: analyze with the stable Xcode on macos-26.
     runs-on: macos-26
+    timeout-minutes: 45
     permissions:
       contents: read
       security-events: write
@@ -116,3 +130,50 @@ jobs:
       - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: "/language:swift"
+
+  # The required check that is never skipped (#1010). Every other check of this workflow can report « skipped », which a
+  # ruleset counts as passed: on a draft, a promotion, or a second PR on the same commit. This job alone says whether
+  # the commit was verified: it fails on any failed or cancelled job, on a draft, and on a PR into beta/master that is
+  # neither a promotion nor a hotfix; it passes a run where nothing ran only for a promotion (scripts/ci_scope.py).
+  # Its draft-time failure also stays the newest result until a ready run has finished, so marking a draft ready and
+  # merging at once is refused.
+  verdict:
+    name: CodeQL verdict
+    needs: [scope, changes, analyze-actions, analyze-swift]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # Status functions such as cancelled() are only valid in `if:`: this step fails the verdict of a cancelled run.
+      - name: The run was cancelled
+        if: ${{ cancelled() }}
+        run: |
+          echo "::error title=CodeQL verdict::the run was cancelled."
+          exit 1
+      - name: Both analyses verified, or a promotion
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          KIND: ${{ needs.scope.outputs.kind }}
+          # Jobs with no path condition: on a verified run they must have run and passed, not been skipped (a run
+          # cancelled between the scope and them would otherwise leave them skipped).
+          MUST_FULL: "changes analyze-actions"
+          MUST_EVENT: "changes analyze-actions"
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          case "$KIND" in full|"") must="$MUST_FULL" ;; event) must="$MUST_EVENT" ;; *) must="" ;; esac
+          for job in $must; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
+            if [ "$result" != success ]; then echo "::error title=CodeQL verdict::$job did not run and pass ($result)."; exit 1; fi
+          done
+          bad=$(jq -r 'to_entries[] | select(.value.result == "cancelled" or (.key != "scope" and .value.result == "failure")) | .key' <<< "$NEEDS")
+          if [ -n "$bad" ]; then echo "::error title=CodeQL verdict::failed or cancelled: $(tr "\n" " " <<< "$bad")"; exit 1; fi
+          case "$KIND" in
+            full|event) echo "Verified (scope: $KIND)." ;;
+            "") echo "The scope failed: every job ran, and passed." ;;
+            promotion) echo "Promotion: verified on dev-swift, nothing re-run; « Allowed source branch » guards the pair." ;;
+            draft) echo "::error title=CodeQL verdict::draft PR: the checks run when it is marked ready for review."; exit 1 ;;
+            *) echo "::error title=CodeQL verdict::not verified ($KIND): a PR into beta or master is a promotion or a hotfix/* branch (docs/DELIVERY.md)."; exit 1 ;;
+          esac
