@@ -57,6 +57,11 @@ class BetaConfigurationTests(unittest.TestCase):
         # A target-level value would override the xcconfig and ship the beta under the store id.
         self.assertNotIn("PRODUCT_BUNDLE_IDENTIFIER", beta)
         self.assertNotIn("CFBundleDisplayName", beta)
+        # HFR β has its own primary icon so it can be told from the store app (home screen, TestFlight, Xcode Cloud, #1013);
+        # Debug and Release keep Icon-GLASS-H, and the alternate icon list is the same in every configuration.
+        self.assertIn('ASSETCATALOG_COMPILER_APPICON_NAME = "Icon-BETA";', beta)
+        for name in ("Debug", "Release"):
+            self.assertIn('ASSETCATALOG_COMPILER_APPICON_NAME = "Icon-GLASS-H";', configurations(self.project, APP_TARGET_LIST)[name])
         self.assertIn("path = Config/Beta.xcconfig;", self.project)
         text = BETA_XCCONFIG.read_text(encoding="utf-8")
         self.assertIn('#include "Shared.xcconfig"', text)
@@ -67,7 +72,9 @@ class BetaConfigurationTests(unittest.TestCase):
 
     def test_beta_build_settings_otherwise_match_release(self):
         app = configurations(self.project, APP_TARGET_LIST)
-        dropped = ("PRODUCT_BUNDLE_IDENTIFIER", "INFOPLIST_KEY_CFBundleDisplayName", "baseConfigurationReference", "name =")
+        # The primary icon differs on purpose (Icon-BETA, #1013): asserted in test_beta_takes_its_identity_from_the_xcconfig.
+        dropped = ("PRODUCT_BUNDLE_IDENTIFIER", "INFOPLIST_KEY_CFBundleDisplayName", "baseConfigurationReference", "name =",
+                   "ASSETCATALOG_COMPILER_APPICON_NAME =")
 
         def settings(block: str) -> list[str]:
             return [line for line in block.splitlines()[1:] if not any(key in line for key in dropped)]
