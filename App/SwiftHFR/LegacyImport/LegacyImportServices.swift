@@ -2,7 +2,8 @@ import Foundation
 import HFRModels
 import HFRStorage
 
-// Port of none @ 87fe0d1c: legacy was the app this update replaces and never imported its data (GAP-170, new UX: spec).
+// Port of none @ 87fe0d1c: the behaviour reference has no data import (GAP-170, new UX: spec). This import runs over the
+// app's own container and keychain, so it carries a user's data across each upgrade of this app.
 /// The live legacy import (LOT-158): the importer over the app's own container and over the app's single store of each file.
 enum LegacyImportServices {
     /// The super-favourites and reply drafts the import set aside (LOT-067 D1, D2): one actor for the file, shared by the
