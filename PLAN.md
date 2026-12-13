@@ -38,7 +38,7 @@ Order: B1 → B3, B5, B4, B6, B8, B7, B9, B13 → B10, B11 → B98 → B97.
 | B99 | — | ✅ | Message to ezzz on the HFR forum, posted by the operator; ezzz agreed (G2). |
 | B1 | #1897, PR #1912 | ✅ 2026-12-13 (merged as `31202d9`) | One issue and one PR per task. The parity guard (`scripts/parity_guard.py` + `.json`, run by a required CI job) fails when removed code comes back. Labels `parity-reset`, `parity-reset: removal`, `parity-reset: rollback`, `closed: out-of-parity`. |
 | B2 | — | ✅ decided | No history rewrite: removal by PR, the guard prevents restoration. |
-| B3 | #1898 | ⏳ | Remove the Expérimental menu and every feature behind it. |
+| B3 | #1898 | ⏳ blocked by #1806 | Remove the Expérimental menu and every feature behind it. First #1806 moves the default ⚑ behaviour out of `Experimental/` (operator, 2026-12-13). |
 | B5 | #1899 | ⏳ | Remove seasonal themes: CSS, stylesheets, gfx, sprites, animations, menus. |
 | B4 | #1900 | ⏳ after B5 | Remove the theme picker and every theme but ezzz's Legacy (Swift theme included). |
 | B6 | #1901 | ⏳ | Remove additional icons, gfx, previews; back to legacy's icon picker (parity check, text drop-down). |
@@ -46,12 +46,12 @@ Order: B1 → B3, B5, B4, B6, B8, B7, B9, B13 → B10, B11 → B98 → B97.
 | B7 | #1903 | ⏳ | Remove every setting absent from legacy's Réglages. Analysis for HFR β: this repository #1031. |
 | B9 | #1904 | ⏳ | Remove gestures added on top of legacy (pull to refresh, topic swipe actions…), each checked against legacy @ `87fe0d1c`. |
 | B13 | #1905 | ⏳ | Remove the README header and publication images. |
-| B10 | #1906 | ⏳ after B3–B9 | **Review, close and triage the open issues of ezzz/HFRnow**: close what is no longer 1:1 parity (`closed: out-of-parity`, one comment each, no mention of the fork); closing what someone else wrote waits for the operator's go. |
-| B11 | #1907 | ⏳ after B3–B9 | Rollback-to-parity issues from the gap registers (GAP, CHANGELOG-LEGACY) and the operator's PDF « Écarts legacy → SwiftHFR »: difficulty, priority, UI/UX impact. |
+| B10 | #1906 | 🟠 review done ([TRIAGE-ezzz-issues.md](TRIAGE-ezzz-issues.md)), operator's decisions in the « Tri des issues ezzz/HFRnow » form; #251 closed, not planned (ezzz handles releases) | **Review, close and triage the open issues of ezzz/HFRnow**: close what is no longer 1:1 parity (`closed: out-of-parity`, one comment each, no mention of the fork); closing what someone else wrote waits for the operator's go. |
+| B11 | #1907 | 🟠 23 issues proposed ([ROLLBACKS-ezzz.md](ROLLBACKS-ezzz.md)) | Rollback-to-parity issues from the gap registers (GAP, CHANGELOG-LEGACY) and the operator's PDF « Écarts legacy → SwiftHFR »: difficulty, priority, UI/UX impact. |
 | B12 | this repository #1030 | ⏳ after B3–B11 | Changelog HFR β vs legacy, **only here** (ezzz #1908 closed, not planned). |
 | B98 | #1909 | ⏳ after B11, B13 | Docs after the reset: no reference to removed features; diagrams updated (SVG, small `github.com/francoisgn` mark), `.excalidraw` sources removed; engine docs kept (ARCHITECTURE, HFR-PROTOCOL, FIXTURES, ADRs), links fixed; ledger, mirror, Mac/release scripts and `ios26-smoke.yml` removed. |
 | B97 | #1910 | ⏳ last | SPDX + copyright headers (`github.com/francoisgn`, consistent with the PolyForm required notice; « and contributors » where others wrote). Here: signed tag + SHA-256 manifest + OpenTimestamps, one issue per layer. No steganography. |
-| B14 | — | ✅ decided, not a task | Kept on ezzz/HFRnow: harness (+ author, origin, issues reported upstream), AGENTS.md/CLAUDE.md (+ copyright for the operator, titles of removed features), merge gate, claims, labels, CodeQL/dependency review/gitleaks/Dependabot, FUNDING.yml. Removed (inside B4–B13, B98): ledger and its Docs consistency check, mirror/archive workflows, Mac/release/cloud scripts, `ios26-smoke.yml`, docs other than the engine's, `tooling/` other than `legacy-oracle`, `fixtures`, `capture-mode` (and `common` if they import it). |
+| B14 | — | ✅ decided, not a task | Kept on ezzz/HFRnow: harness (+ author, origin, issues reported upstream), AGENTS.md/CLAUDE.md (+ copyright for the operator, titles of removed features), merge gate, claims, labels, CodeQL/dependency review/gitleaks/Dependabot, FUNDING.yml. Removed (inside B4–B13, B98): ledger and its Docs consistency check, mirror/archive workflows, Mac/release/cloud scripts, `ios26-smoke.yml`, docs other than the engine's, `tooling/` other than `legacy-oracle`, `fixtures`, `capture-mode`, `ux-survey` (and `common` if they import it). The UX survey (#628, #635, #1430–#1433 and `tooling/ux-survey`) stays: it is ezzz's project (operator, 2026-12-13). |
 
 ## Stream C — HFR β
 
