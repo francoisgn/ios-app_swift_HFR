@@ -2,7 +2,7 @@
 
 **Status:** Accepted — 2026-10-28 (operator decisions of 2026-10-28; drafted by session `mac/storage-adr-fable`)
 
-> Superseded in part by [ADR 0017](0017-app-identity-and-direction.md) (2026-12-13): the app ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super`, so it does not read the legacy app's container.
+> Superseded in part by [ADR 0017](0017-app-identity-and-direction.md) (2026-12-13): the app ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super`, so it does not read the legacy app's container; the iCloud capability of §9 goes on `com.francois-g.hfrbeta` and `com.francois-g.hfr` (team `6CG7VUW5Q9`), not on `hfrplus.red.super`.
 
 ## Context
 
