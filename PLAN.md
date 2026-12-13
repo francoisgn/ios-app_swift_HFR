@@ -1,7 +1,7 @@
 # Plan: parity reset of ezzz/HFRnow, and HFR β
 
 The operator's global plan. It lives here, on the `plan` branch of `francoisgn/ios-app_swift_HFR`, and is tracked by
-the issue « Plan: steps and status » of this repository. The app's own decisions (name, ids, records, channels,
+issue [#1032](https://github.com/francoisgn/ios-app_swift_HFR/issues/1032) (checklist). The app's own decisions (name, ids, records, channels,
 stream C) are in [ADR 0017](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/adr/0017-app-identity-and-direction.md).
 **Decided items are applied as written: never ask for them again.** Last update: 2026-12-13.
 
