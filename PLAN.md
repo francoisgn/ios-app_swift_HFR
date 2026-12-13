@@ -36,7 +36,7 @@ Order: B1 → B3, B5, B4, B6, B8, B7, B9, B13 → B10, B11 → B98 → B97.
 | Id | ezzz/HFRnow | Status | Decision |
 |---|---|---|---|
 | B99 | — | ✅ | Message to ezzz on the HFR forum, posted by the operator; ezzz agreed (G2). |
-| B1 | #1897, PR #1912 | 🟠 review | One issue and one PR per task. The parity guard (`scripts/parity_guard.py` + `.json`, run by a required CI job) fails when removed code comes back. Labels `parity-reset`, `parity-reset: removal`, `parity-reset: rollback`, `closed: out-of-parity`. |
+| B1 | #1897, PR #1912 | ✅ 2026-12-13 (merged as `31202d9`) | One issue and one PR per task. The parity guard (`scripts/parity_guard.py` + `.json`, run by a required CI job) fails when removed code comes back. Labels `parity-reset`, `parity-reset: removal`, `parity-reset: rollback`, `closed: out-of-parity`. |
 | B2 | — | ✅ decided | No history rewrite: removal by PR, the guard prevents restoration. |
 | B3 | #1898 | ⏳ | Remove the Expérimental menu and every feature behind it. |
 | B5 | #1899 | ⏳ | Remove seasonal themes: CSS, stylesheets, gfx, sprites, animations, menus. |
