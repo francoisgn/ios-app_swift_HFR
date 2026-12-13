@@ -1,4 +1,4 @@
-# 0017 — App identity (HFR β, HFR) and product direction
+# 0017 — App identity (« HFR β ») and product direction
 
 **Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)).
 
@@ -12,15 +12,16 @@ This repository became an independent project on 2026-12-11 ([ADR 0016](0016-ind
 
 | | Beta (TestFlight) | Release (App Store) |
 |---|---|---|
-| Display name | **HFR β** | **HFR** |
+| Display name (home screen, `CFBundleDisplayName`) | **HFR β** | **HFR β** |
 | Bundle id | `com.francois-g.hfrbeta` | `com.francois-g.hfr` |
 | Test target bundle id | `com.francois-g.hfrbeta.tests` (Beta configuration) | `com.francois-g.hfr.tests` (Debug, Release) |
 | Apple team | `6CG7VUW5Q9` | `6CG7VUW5Q9` |
-| App Store Connect record | « HFR β », Apple ID 6846205254 | « HFR », created by the operator on 2026-12-13 |
+| App Store Connect record | « HFR β », Apple ID 6846205254 | created by the operator on 2026-12-13 for `com.francois-g.hfr` |
 | Xcode configuration, scheme | `Beta` (`App/Config/Beta.xcconfig`), scheme `SwiftHFR Beta` | `Release` (and `Debug` for local builds), scheme `SwiftHFR` |
 | Branch that ships it | `beta`, by Xcode Cloud | `master` |
 | Primary icon | `Icon-BETA` (#1013) | `Icon-GLASS-H` until the fork's own icon is decided |
 
+- « HFR β » is the name shown wherever the app's name can be set: home screen, Settings, TestFlight, the store page where App Store Connect accepts it (an App Store name is unique across the store, so the two records cannot both carry it). The test of « where possible » is the field's own rule, nothing else.
 - The reverse-DNS prefix `com.francois-g` comes from the operator's domain `francois-g.com`.
 - The two records are separate: a TestFlight build never replaces the App Store app and they share no data container or Keychain. Each record has its own build numbers.
 - `hfrplus.red.super`, `hfrplus.red.super.tests` and team `QMG83DG7YP` are the legacy app's (ezzz's). They may appear only where they name the legacy app: legacy data import, the legacy oracle, fixtures, HFR-PROTOCOL, dated audits, research and lot history. Never as this app's own identity.
@@ -42,5 +43,5 @@ The fork is its own app, not a 1:1 port of the legacy look. Decided theme change
 ## Consequences
 
 - #1020 applies the identity to `project.pbxproj`, `Beta.xcconfig`, the app's bundle-id fallbacks, `scripts/release-testflight.sh`, `release.env.example` and [DELIVERY](../DELIVERY.md); its guard test fails on the legacy identity used as this app's own.
-- Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record « HFR »).
+- Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record of `com.francois-g.hfr`).
 - A session that needs a name, a bundle id, a team, a record, a channel or the theme direction reads it here. Changing one of them takes a new ADR that supersedes this one, not a comment.
