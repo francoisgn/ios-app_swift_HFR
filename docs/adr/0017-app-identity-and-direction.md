@@ -1,0 +1,46 @@
+# 0017 — App identity (HFR β, HFR) and product direction
+
+**Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)).
+
+## Context
+
+This repository became an independent project on 2026-12-11 ([ADR 0016](0016-independent-repository-branch-model-a.md)). Until then Debug and Release carried the legacy app's identity (`hfrplus.red.super`, team `QMG83DG7YP`), planned as an in-place update of the legacy app's App Store record ([ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1). The fork now ships its own app, on the operator's Apple team, with a TestFlight channel and an App Store channel. The values were decided over three days and scattered over issue and PR threads; sessions asked for them again. This ADR is the one place they are written.
+
+## Decision
+
+### Identity
+
+| | Beta (TestFlight) | Release (App Store) |
+|---|---|---|
+| Display name | **HFR β** | **HFR** |
+| Bundle id | `com.francois-g.hfrbeta` | `com.francois-g.hfr` |
+| Test target bundle id | `com.francois-g.hfrbeta.tests` (Beta configuration) | `com.francois-g.hfr.tests` (Debug, Release) |
+| Apple team | `6CG7VUW5Q9` | `6CG7VUW5Q9` |
+| App Store Connect record | « HFR β », Apple ID 6846205254 | « HFR », created by the operator on 2026-12-13 |
+| Xcode configuration, scheme | `Beta` (`App/Config/Beta.xcconfig`), scheme `SwiftHFR Beta` | `Release` (and `Debug` for local builds), scheme `SwiftHFR` |
+| Branch that ships it | `beta`, by Xcode Cloud | `master` |
+| Primary icon | `Icon-BETA` (#1013) | `Icon-GLASS-H` until the fork's own icon is decided |
+
+- The reverse-DNS prefix `com.francois-g` comes from the operator's domain `francois-g.com`.
+- The two records are separate: a TestFlight build never replaces the App Store app and they share no data container or Keychain. Each record has its own build numbers.
+- `hfrplus.red.super`, `hfrplus.red.super.tests` and team `QMG83DG7YP` are the legacy app's (ezzz's). They may appear only where they name the legacy app: legacy data import, the legacy oracle, fixtures, HFR-PROTOCOL, dated audits, research and lot history. Never as this app's own identity.
+
+### Fork base
+
+- The fork starts from ezzz/HFRnow `dev-swift` @ `b1655a1df48bbe026555ae69cecd612e5bb51b0d` (2026-12-11), tagged `fork-base` in this repository. Commits up to that tag are shared with ezzz/HFRnow, so a change can be carried either way with `git cherry-pick`.
+- Nothing is synced from ezzz/HFRnow after that point (ADR 0016).
+
+### Product direction (stream C)
+
+The fork is its own app, not a 1:1 port of the legacy look. Decided theme changes, each in its own issue:
+
+- **C1** — the « Legacy » theme (ezzz's look) is removed from the fork.
+- **C2** — the « Swift » theme comes in four fixed accent tints: soft violet (today's), soft navy blue, soft cyan blue and soft green.
+- **C3** — the « OG » theme becomes one theme with Light, Dark and System appearances (today two themes).
+- **C4** — the theme gallery drops the note « Envie de proposer un thème ? … » and keeps the link to [THEMES.md](../THEMES.md).
+
+## Consequences
+
+- #1020 applies the identity to `project.pbxproj`, `Beta.xcconfig`, the app's bundle-id fallbacks, `scripts/release-testflight.sh`, `release.env.example` and [DELIVERY](../DELIVERY.md); its guard test fails on the legacy identity used as this app's own.
+- Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record « HFR »).
+- A session that needs a name, a bundle id, a team, a record, a channel or the theme direction reads it here. Changing one of them takes a new ADR that supersedes this one, not a comment.
