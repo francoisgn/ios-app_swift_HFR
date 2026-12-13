@@ -2,6 +2,8 @@
 
 **Status:** Accepted — 2026-10-28 (operator decisions of 2026-10-28; drafted by session `mac/storage-adr-fable`)
 
+> Superseded in part by [ADR 0017](0017-app-identity-and-direction.md) (2026-12-13): the app ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super`, so it does not read the legacy app's container.
+
 ## Context
 
 The legacy app keeps its data in four places (audit [E §2–3](../audit/E-storage-vendors.md)): the Keychain (accounts), `UserDefaults` (≈ 60 keys: preferences, counters, UI state, the composer draft), files in `Documents/` (blacklist, allowlist, smiley favourites, rehost history) and **MPStorage**, a private-message thread used as a JSON document (`Classes/MPStorage.m`, [HFR-PROTOCOL §3.3](../HFR-PROTOCOL.md#33-mpstorage-bookmarks-synced-blacklist-mp-flags)). MPStorage is the only store that follows the **HFR account** across devices and clients: the document is also written by web userscripts (DTCloud and others, 13+ namespaces in one real document) and read by the Android client redface2 ([research](../research/redface2-comparison.md) E23, C8). It is also the most fragile: one thread, whole-document read-modify-write, a 64 KiB cap shared by every writer, no locking (LOT-062 adds a three-way merge).

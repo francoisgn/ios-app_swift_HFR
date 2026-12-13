@@ -1,10 +1,10 @@
 # 0017 — App identity (« HFR β ») and product direction
 
-**Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)).
+**Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020 two identities](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914) with its [correction « HFR β » everywhere](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670615863), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)), [ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1 (ship as an in-place update of the legacy app's record) and the premise of [ADR 0013](0013-storage-tiers.md) that the app reads the legacy app's container.
 
 ## Context
 
-This repository became an independent project on 2026-12-11 ([ADR 0016](0016-independent-repository-branch-model-a.md)). Until then Debug and Release carried the legacy app's identity (`hfrplus.red.super`, team `QMG83DG7YP`), planned as an in-place update of the legacy app's App Store record ([ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1). The fork now ships its own app, on the operator's Apple team, with a TestFlight channel and an App Store channel. The values were decided over three days and scattered over issue and PR threads; sessions asked for them again. This ADR is the one place they are written.
+This repository became an independent project on 2026-12-11 ([ADR 0016](0016-independent-repository-branch-model-a.md)). On `dev-swift`, Debug and Release still carry the legacy app's identity until [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020) lands (`hfrplus.red.super`, team `QMG83DG7YP`), planned as an in-place update of the legacy app's App Store record ([ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1). The fork now ships its own app, on the operator's Apple team, with a TestFlight channel and an App Store channel. The values were decided over three days and scattered over issue and PR threads; sessions asked for them again. This ADR is the one place they are written.
 
 ## Decision
 
@@ -14,14 +14,14 @@ This repository became an independent project on 2026-12-11 ([ADR 0016](0016-ind
 |---|---|---|
 | Display name (home screen, `CFBundleDisplayName`) | **HFR β** | **HFR β** |
 | Bundle id | `com.francois-g.hfrbeta` | `com.francois-g.hfr` |
-| Test target bundle id | `com.francois-g.hfrbeta.tests` (Beta configuration) | `com.francois-g.hfr.tests` (Debug, Release) |
+| Test target bundle id | `com.francois-g.hfr.tests` (every configuration) | `com.francois-g.hfr.tests` |
 | Apple team | `6CG7VUW5Q9` | `6CG7VUW5Q9` |
-| App Store Connect record | « HFR β », Apple ID 6846205254 | created by the operator on 2026-12-13 for `com.francois-g.hfr` |
+| App Store Connect record | « HFR β », Apple ID 6846205254 | created by the operator on 2026-12-13 for `com.francois-g.hfr`; its name is the one set there |
 | Xcode configuration, scheme | `Beta` (`App/Config/Beta.xcconfig`), scheme `SwiftHFR Beta` | `Release` (and `Debug` for local builds), scheme `SwiftHFR` |
 | Branch that ships it | `beta`, by Xcode Cloud | `master` |
 | Primary icon | `Icon-BETA` (#1013) | `Icon-GLASS-H` until the fork's own icon is decided |
 
-- « HFR β » is the name shown wherever the app's name can be set: home screen, Settings, TestFlight, the store page where App Store Connect accepts it (an App Store name is unique across the store, so the two records cannot both carry it). The test of « where possible » is the field's own rule, nothing else.
+- « HFR β » is the name shown wherever the app's name can be set: home screen, Settings, TestFlight, the store page where App Store Connect accepts it: « You can use an app name for one app per localization » ([App Store Connect Help, Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app), FAQ), so the two records of one account cannot both be named « HFR β ». The test of « where possible » is the field's own rule, nothing else.
 - The reverse-DNS prefix `com.francois-g` comes from the operator's domain `francois-g.com`.
 - The two records are separate: a TestFlight build never replaces the App Store app and they share no data container or Keychain. Each record has its own build numbers.
 - `hfrplus.red.super`, `hfrplus.red.super.tests` and team `QMG83DG7YP` are the legacy app's (ezzz's). They may appear only where they name the legacy app: legacy data import, the legacy oracle, fixtures, HFR-PROTOCOL, dated audits, research and lot history. Never as this app's own identity.
@@ -35,13 +35,14 @@ This repository became an independent project on 2026-12-11 ([ADR 0016](0016-ind
 
 The fork is its own app, not a 1:1 port of the legacy look. Decided theme changes, each in its own issue:
 
-- **C1** — the « Legacy » theme (ezzz's look) is removed from the fork.
-- **C2** — the « Swift » theme comes in four fixed accent tints: soft violet (today's), soft navy blue, soft cyan blue and soft green.
-- **C3** — the « OG » theme becomes one theme with Light, Dark and System appearances (today two themes).
-- **C4** — the theme gallery drops the note « Envie de proposer un thème ? … » and keeps the link to [THEMES.md](../THEMES.md).
+- **C1** — the « Legacy » theme (ezzz's look) is removed from the fork ([#1026](https://github.com/francoisgn/ios-app_swift_HFR/issues/1026)). Until that issue lands, AGENTS.md §4 « The Legacy theme is legacy's look » and [THEMES](../THEMES.md) §3 still apply.
+- **C2** — the « Swift » theme comes in four fixed accent tints: soft violet (today's), soft navy blue, soft cyan blue and soft green (operator, 2026-12-11; [#1027](https://github.com/francoisgn/ios-app_swift_HFR/issues/1027)).
+- **C3** — the « OG » theme becomes one theme with Light, Dark and System appearances (today two themes; [#1028](https://github.com/francoisgn/ios-app_swift_HFR/issues/1028)).
+- **C4** — the theme gallery drops the note « Envie de proposer un thème ? … » and keeps the link to [THEMES.md](../THEMES.md) ([#1029](https://github.com/francoisgn/ios-app_swift_HFR/issues/1029)).
 
 ## Consequences
 
 - #1020 applies the identity to `project.pbxproj`, `Beta.xcconfig`, the app's bundle-id fallbacks, `scripts/release-testflight.sh`, `release.env.example` and [DELIVERY](../DELIVERY.md); its guard test fails on the legacy identity used as this app's own.
+- The legacy app's data container and Keychain belong to `hfrplus.red.super`: under these identities the legacy import (ADR 0013) finds nothing to read; legacy data does not carry over.
 - Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record of `com.francois-g.hfr`).
 - A session that needs a name, a bundle id, a team, a record, a channel or the theme direction reads it here. Changing one of them takes a new ADR that supersedes this one, not a comment.
