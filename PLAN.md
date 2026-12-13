@@ -81,4 +81,4 @@ merges from this repository, on the operator's call.
 | C4 | #1029 | ⏳ | No « Envie de proposer un thème ? » note, keep the THEMES.md link. |
 | Icon | — | ⏳ | HFR β's own release icon, to decide. |
 | Composer | #1034 | ⏳ | The modern composer only (out of Expérimental, legacy cover path removed), with « Ouvrir en plein écran par défaut » (operator, 2026-12-13). |
-| Triage | — | 🟠 review running | Close the open issues here that come from ezzz and bring UX/UI back to legacy (operator, 2026-12-13); decisions in a form, as for ezzz/HFRnow. |
+| Triage | [TRIAGE-fork-issues.md](TRIAGE-fork-issues.md) | ✅ 2026-12-13: 14 closed, 7 rescoped | Close the open issues here that come from ezzz and bring UX/UI back to legacy (operator, 2026-12-13); decisions in a form, as for ezzz/HFRnow. |
