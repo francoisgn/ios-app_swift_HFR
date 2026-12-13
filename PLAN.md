@@ -53,6 +53,23 @@ Order: B1 → B3, B5, B4, B6, B8, B7, B9, B13 → B10, B11 → B98 → B97.
 | B97 | #1910 | ⏳ last | SPDX + copyright headers (`github.com/francoisgn`, consistent with the PolyForm required notice; « and contributors » where others wrote). Here: signed tag + SHA-256 manifest + OpenTimestamps, one issue per layer. No steganography. |
 | B14 | — | ✅ decided, not a task | Kept on ezzz/HFRnow: harness (+ author, origin, issues reported upstream), AGENTS.md/CLAUDE.md (+ copyright for the operator, titles of removed features), merge gate, claims, labels, CodeQL/dependency review/gitleaks/Dependabot, FUNDING.yml. Removed (inside B4–B13, B98): ledger and its Docs consistency check, mirror/archive workflows, Mac/release/cloud scripts, `ios26-smoke.yml`, docs other than the engine's, `tooling/` other than `legacy-oracle`, `fixtures`, `capture-mode`, `ux-survey` (and `common` if they import it). The UX survey (#628, #635, #1430–#1433 and `tooling/ux-survey`) stays: it is ezzz's project (operator, 2026-12-13). |
 
+### Order of step B (operator, 2026-12-13)
+
+Parity work goes first: removals of code, themes, gfx, back to legacy's stylesheet, then the rollbacks. On ezzz/HFRnow
+they carry the label `parity-reset: critical-path`, and the graph and waves are in umbrella #1911:
+
+```
+#1806 → #1898 ─┐
+#1899 → #1900 ─┼→ #1903 ─┐
+          └────┼→ #1902 ─┼→ #1909 → #1910
+#1901 ─────────┘         │
+#1904, #1905 ────────────┘     rollbacks (#1907) after the removals of their screens
+```
+
+Longest chain: #1899 → #1900 → #1903 → #1909 → #1910. Everything else that stays open on ezzz/HFRnow (engine,
+performance, captures, legacy app) is ezzz's work on his repository; engine fixes made here are offered later as
+merges from this repository, on the operator's call.
+
 ## Stream C — HFR β
 
 | Id | Issue | Status | What |
