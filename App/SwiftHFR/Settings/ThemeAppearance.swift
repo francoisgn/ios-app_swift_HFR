@@ -34,6 +34,15 @@ struct ThemeAppearance: Equatable, Sendable {
     var themeListStyle = ThemeDefinition.ListStyle.standard
     /// The theme's header tint in percent (`readerHeaderTint`, #1829); none without a theme (0 %, as legacy).
     var themeHeaderTint = 1
+    /// The member's stored « love » colour for the light variant (`theme_day_color_love`, #937); nil keeps the reader's default.
+    /// Read from the store by `ThemeSettingsModel.appearance`: an absent or unreadable value is nil (`SettingKey.colorSetting`).
+    var dayLoveColor: ThemeColor?
+    /// The stored « love » colour for the dark variant (`theme_night_color_love`, #937).
+    var nightLoveColor: ThemeColor?
+    /// The stored super-favourite colour for the light variant (`theme_day_color_superfavori`, #937); nil keeps the row's default tint.
+    var daySuperFavoriteColor: ThemeColor?
+    /// The stored super-favourite colour for the dark variant (`theme_night_color_superfavori`, #937).
+    var nightSuperFavoriteColor: ThemeColor?
 
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
@@ -181,7 +190,34 @@ struct ThemeAppearance: Equatable, Sendable {
             + lightSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
             + readerThemeVariables
+            + readerLoveVariables
     }
+
+    /// The reader's variables of the stored « love » colours (#937), one pair per variant that has one: the fill (`--app-love-*`) and
+    /// the border, the same hue at full saturation and brightness as legacy draws it (`rgba(from: loveColor, addSaturation: 1.0,
+    /// addBrightness: 1.0)`, `MessagesView.swift:2848` @ 87fe0d1c). A variant with nothing stored sends nothing: `reader.css`'s
+    /// fallbacks are the defaults. The stored opacity is not sent: the page decides how strongly the colour tints (`--love`).
+    var readerLoveVariables: [(name: String, value: String)] {
+        [("light", dayLoveColor), ("dark", nightLoveColor)].flatMap { variant, color -> [(name: String, value: String)] in
+            guard let color else { return [] }
+            let hsb = color.hsb
+            let border = ThemeColor(hue: hsb.hue, saturation: 1, brightness: 1)
+            return [("--app-love-\(variant)", color.cssRGB), ("--app-love-border-\(variant)", border.cssRGB)]
+        }
+    }
+
+    /// Every « love » variable `readerLoveVariables` can set: a variant without a stored colour has them taken back off the page, so
+    /// a colour removed or reset applies live.
+    static let loveVariableNames = ["light", "dark"].flatMap { ["--app-love-\($0)", "--app-love-border-\($0)"] }
+
+    /// The love variables of a variant with nothing stored, which the script takes off the page (#937).
+    var unsetLoveVariables: [String] {
+        let set = Set(readerLoveVariables.map(\.name))
+        return Self.loveVariableNames.filter { !set.contains($0) }
+    }
+
+    /// The stored super-favourite colour of the variant (#937), or nil for the row's default tint.
+    func superFavoriteColor(dark: Bool) -> ThemeColor? { dark ? nightSuperFavoriteColor : daySuperFavoriteColor }
 
     /// The reader's text family for the theme's design (`--app-theme-font`), or nil for the page's own; app constants, never
     /// page text. `[code]` keeps its monospace rule.
@@ -250,6 +286,7 @@ struct ThemeAppearance: Equatable, Sendable {
         let lines = readerVariables.map { "s.setProperty('\($0.name)', '\($0.value)');" }
             // « Blanc » takes Doux's variables back off the page (a live switch back); their fallbacks are today's light look.
             + (lightStyle == .blanc ? Self.lightVariableNames.map { "s.removeProperty('\($0)');" } : [])
+            + unsetLoveVariables.map { "s.removeProperty('\($0)');" }
         guard themeVariants != nil else {
             let flag = "s.removeProperty('--header-tint'); document.documentElement.removeAttribute('data-app-theme');"
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")

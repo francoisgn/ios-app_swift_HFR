@@ -1,3 +1,4 @@
+import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView `rowBackgroundTint`, :3677-3684 @ 87fe0d1c): a highlighted row is a rounded
@@ -9,12 +10,26 @@ struct RowTint: View {
     var tint: Color = .accentColor
     /// Multiplies the strength, for a quieter tint.
     var weight = 1.0
+    /// The pill of a super favourite: it is filled with the member's stored colour of the variant when there is one (#937).
+    var isSuperFavorite = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.themeAppearance) private var appearance
 
     var body: some View {
-        RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-            .fill(tint.opacity(Self.strength(scheme: scheme, contrast: contrast, weight: weight)))
+        let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+        if let stored = storedFill(appearance: appearance, scheme: scheme) {
+            shape.fill(Color(uiColor: stored.uiColor))
+        } else {
+            shape.fill(tint.opacity(Self.strength(scheme: scheme, contrast: contrast, weight: weight)))
+        }
+    }
+
+    /// The colour the member stored for this pill in `scheme` (`theme_day_color_superfavori`, `theme_night_color_superfavori`), or
+    /// nil for the default tint. Legacy's stored colour is the row's background itself (`Common.swift:552-555` @ 87fe0d1c), so it is
+    /// drawn as stored, with its own opacity, not as a few percent like the default.
+    func storedFill(appearance: ThemeAppearance, scheme: ColorScheme) -> ThemeColor? {
+        isSuperFavorite ? appearance.superFavoriteColor(dark: scheme == .dark) : nil
     }
 
     /// Legacy's pill corner radius (`Common.swift:3678` @ 87fe0d1c).

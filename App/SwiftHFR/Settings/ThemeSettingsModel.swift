@@ -115,6 +115,12 @@ final class ThemeSettingsModel {
         appearance.themeDecorations = selected.decorations
         appearance.themeListStyle = selected.listStyle
         appearance.themeHeaderTint = selected.readerHeaderTint
+        // The stored visibility colours (#937), read on each build so a colour a legacy import or a sync just wrote shows at the next
+        // one; a value that does not parse reads as nothing stored (`SettingKey.colorSetting`), never a failure.
+        appearance.dayLoveColor = store.value(for: SettingKey.dayLoveColor)
+        appearance.nightLoveColor = store.value(for: SettingKey.nightLoveColor)
+        appearance.daySuperFavoriteColor = store.value(for: SettingKey.daySuperFavoriteColor)
+        appearance.nightSuperFavoriteColor = store.value(for: SettingKey.nightSuperFavoriteColor)
         return appearance
     }
 
