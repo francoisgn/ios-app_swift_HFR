@@ -6,6 +6,16 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     /// theme has, such as the retired Legacy theme's `legacy` (#1026), reads as this one too (`ThemeCatalog.theme(id:)`).
     public static let defaultID = "og-clair"
 
+    /// The OG theme a stored id that no bundled theme has reads as when the appearance is dark (#1028, operator 2026-12-14): « OG
+    /// gris », the forum's grey skin; `defaultID` otherwise. « OG gris » is not a dark mode (THEMES.md §2): it is only the closer one.
+    public static let darkFallbackID = "og-gris"
+
+    /// The id a stored id that no bundled theme has (nothing, empty, the retired `legacy`, unknown) reads as: `darkFallbackID` when
+    /// the appearance read is dark, `defaultID` otherwise. Pure: nothing is stored.
+    public static func fallbackID(appearanceIsDark: Bool) -> String {
+        appearanceIsDark ? darkFallbackID : defaultID
+    }
+
     /// The text style family the theme asks for.
     public enum FontDesign: String, Sendable, Hashable, Decodable {
         case `default`, rounded, monospaced

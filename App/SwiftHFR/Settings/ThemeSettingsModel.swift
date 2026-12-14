@@ -56,14 +56,15 @@ final class ThemeSettingsModel {
             }
         }
     }
-    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored) reads as « OG clair » (`ThemeDefinition.defaultID`,
-    /// #1663); an id no bundled theme has, the retired Legacy theme's `legacy` among them (#1026), reads as the default too, and
-    /// stays stored until the user picks a theme.
+    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored), empty, or an id no bundled theme has (the retired
+    /// Legacy theme's `legacy` among them, #1026) reads as the OG theme of the picker: « OG gris » under Sombre, « OG clair »
+    /// otherwise, Système included (#1028; the system's scheme is not known here, so only the stored choice counts). Never written
+    /// on read: it stays stored until the user picks a theme.
     private(set) var themeID: String?
     /// The bundled themes (LOT-188).
     let catalog: ThemeCatalog
-    /// The gallery's theme: the stored one, or the default when nothing, or nothing the catalog has, is stored.
-    var theme: ThemeDefinition { catalog.theme(id: themeID) }
+    /// The gallery's theme: the stored one, or the OG theme of the picker when nothing, or nothing the catalog has, is stored.
+    var theme: ThemeDefinition { catalog.theme(id: themeID, appearanceIsDark: mode == .dark) }
 
     /// Selects `theme` and stores its id; the default is stored as its id too, so a later default cannot change the user's choice.
     func select(_ theme: ThemeDefinition) {
