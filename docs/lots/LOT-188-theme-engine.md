@@ -6,6 +6,8 @@
 - **Depends on:** LOT-121 (#212), LOT-122 (#213), THEMES.md (#727)
 - **Unblocks:** LOT-191 (Samain), LOT-192 (Swift, Rétro 5250), LOT-193 (OG Web), Noël abusé in LOT-166; LOT-180 (#420) turns the gallery into its « Thème » sub-menu.
 
+> **Since #1026** (2026-12-14, [ADR 0017](../adr/0017-app-identity-and-direction.md) C1): there is no Legacy theme. Every theme file must have `variants` (`legacy.theme.json` is gone), the catalog orders by family only, its built-in entry is the default theme (`ThemeCatalog.builtInDefault`, used when the bundle lacks `og-clair.theme.json`), and a stored `theme_id` = `legacy` reads as the default theme. [THEMES](../THEMES.md) holds the contract; the Legacy rows below are the lot's record.
+
 ## Legacy sources
 - `Classes/Constants.h` `Theme` enum (light, dark) and `HFRswift/Swift/AppSettingsView.swift:421-466` (`themeSection`) @ `87fe0d1c`: legacy has two themes, no gallery.
 - `HFRswift/Swift/Common.swift:813-938` (`AppThemePalette`) and `Classes/ThemeColors.m` @ `87fe0d1c`: legacy's colours, which SwiftHFR already draws through LOT-121/122; the Legacy theme keeps that code, it is not re-expressed as tokens.
