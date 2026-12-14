@@ -138,8 +138,9 @@ public enum SettingKey {
     /// screen looks in light is a property of the screen (ADR 0013 matrix E). Retired with the Legacy theme (#1026): kept, drawn
     /// by no screen.
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored, an id no bundled theme has and the
-    /// retired `legacy` all read as the default theme, « OG clair » (#1663, #1026), and an id is left in the store. Device-only,
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored, an empty id, an id no bundled theme has
+    /// and the retired `legacy` all read as « OG gris » under Sombre and « OG clair » (the default theme) otherwise (#1663, #1026,
+    /// #1028), and an id is left in the store. Device-only,
     /// like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
 

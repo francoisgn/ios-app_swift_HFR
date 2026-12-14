@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// #1663 (operator, 2026-12-04): a device with nothing stored opens with « H plein cadre » and « OG clair »; one with a stored or
-/// imported choice keeps it.
+/// imported choice keeps it. #1028: a stored `legacy` or unknown theme reads as OG gris under Sombre, OG clair otherwise.
 @MainActor @Suite(.timeLimit(.minutes(5)))
 struct NewDefaultsTests {
     // MARK: Icon
