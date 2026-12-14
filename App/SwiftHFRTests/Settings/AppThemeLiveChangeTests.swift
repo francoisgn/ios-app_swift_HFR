@@ -29,7 +29,7 @@ private struct PoppedRoot: View {
     }
 }
 
-/// A full-screen cover holding a screen with no stack, as the composer's (`ReaderComposerPresenter.swift:55`).
+/// A full-screen cover holding a screen with no stack, as the image viewer's (the reader composer's cover is gone since #1034).
 private struct CoverRoot: View {
     let model: ThemeSettingsModel
     var themed = true

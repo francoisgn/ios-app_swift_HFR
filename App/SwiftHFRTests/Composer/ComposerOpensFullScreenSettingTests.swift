@@ -36,10 +36,22 @@ struct ComposerOpensFullScreenSettingTests {
         #expect(ComposerHeight.shown(chosen: nil, isPhone: true, verticalSizeClass: .compact, startsFull: startsFull) == .full)
     }
 
-    /// The setting decides only for what does not open full on its own: a reply, a quote and an edit.
-    @Test func theSettingGovernsRepliesAndEdits() {
+    /// The setting decides only for what does not open full on its own: a reply, a quote and an edit (the edit on a real edit
+    /// form's prefill, as `EditComposerTests`).
+    @Test func theSettingGovernsRepliesQuotesAndEdits() throws {
         let services = ComposerFixture.services(poster: ScriptedPoster([]))
         #expect(!ReplyComposerModel(composing: .reply(replyTarget), services: services, autosaveDelay: .seconds(60)).opensFullScreen)
+        let quote = ReplyQuote(text: "[quotemsg=100,13,900001]Bonjour[/quotemsg]\n")
+        #expect(!ReplyComposerModel(target: replyTarget, services: services, autosaveDelay: .seconds(60), quote: quote).opensFullScreen)
+        let link = url(
+            "https://forum.hardware.fr/message.php?config=hfr.inc&cat=13&post=28563&numreponse=501&page=5&p=1&subcat=0#formulaire"
+        )
+        let edit = ReplyComposerModel(
+            editing: try #require(EditTarget(link: link, post: 501, topic: readerTopic)),
+            prefill: try EditCapture.prefill(EditCapture.laterPostForm), services: services, autosaveDelay: .seconds(60)
+        )
+        #expect(edit.isEdit)
+        #expect(!edit.opensFullScreen)
         #expect(ReplyComposerModel(composing: .newPrivateMessage(newMessageTarget), services: services).opensFullScreen)
         #expect(ReplyComposerModel(composing: .newTopic(newTopicTarget), services: services).opensFullScreen)
     }

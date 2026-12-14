@@ -1,7 +1,7 @@
 import HFRStorage
 
-/// One option of Réglages › Expérimental (#903): modern code kept behind a switch while the default build keeps the legacy
-/// behaviour. Removing an option means deleting its case, its folder `Experimental/<Option>/` and the marker comments that
+/// One option of Réglages › Expérimental (#903): code kept behind a switch, off by default; the default is not promised to be
+/// legacy's (ADR 0017). Removing an option means deleting its case, its folder `Experimental/<Option>/` and the marker comments that
 /// name it (AGENTS.md §7: `git grep` lists every one).
 enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     // Declared in the order of the page's sections (`ExperimentalTheme`): the page lists them by theme, and a test checks this order.
