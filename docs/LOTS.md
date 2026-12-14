@@ -298,7 +298,7 @@ Continuous reading, keyboard and system integration, and the features that wait 
 
 ## M5 · UX evolutions
 
-Applied on 2026-11-02 (operator decisions on [#379](https://github.com/ezzz/HFRnow/issues/379), tracked on [#413](https://github.com/ezzz/HFRnow/issues/413)). **M4 = validated legacy parity; M5 = evolutions**: any change from what was initially planned or from what the legacy app does (every deferred option B, the FEAT items, the (b) halves of split lots) goes to M5 and is never dropped. M1–M4 port ezzz's Swift layer with the legacy UX. The classification is in [GAP-LEGACY-VS-SWIFT.md](migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1), and the decision of each UXD row is in [its table](migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02).
+Applied on 2026-11-02 (operator decisions on [#379](https://github.com/ezzz/HFRnow/issues/379), tracked on [#413](https://github.com/ezzz/HFRnow/issues/413)). **M4 = validated legacy parity; M5 = evolutions**: any change from what was initially planned or from what the legacy app does (every deferred option B, the FEAT items, the (b) halves of split lots) goes to M5 and is never dropped. M1–M4 port ezzz's Swift layer with the legacy UX. The classification is in [GAP-LEGACY-VS-SWIFT.md](migration/GAP-LEGACY-VS-SWIFT.md#convergence-classification-h1), and the decision of each UXD row is in [its table](migration/GAP-LEGACY-VS-SWIFT.md#ux-decisions-of-2026-11-02). *Historical since 2026-12-13: the routing above (changes from legacy go to M5, M1–M4 ship the legacy UX) is superseded, lot assignments kept: the UI no longer has to match legacy ([ADR 0017](adr/0017-app-identity-and-direction.md)); when M5 opens is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)).*
 
 **Whole lots moved to M5** (their rows above keep their id and issue; the milestone is in `tooling/roadmap` and on the boards):
 - from M2: LOT-110, 112, 138, 142, 143, 151 (UXD-16 picked A), 152, 153;
@@ -308,7 +308,7 @@ Applied on 2026-11-02 (operator decisions on [#379](https://github.com/ezzz/HFRn
 
 **Dependencies changed** so that M4 does not wait on M5: LOT-164 (parity gate) no longer depends on 100, 101, 110 and 146 (100, 101 and 146 are back since 2026-11-09, below); LOT-163 no longer depends on 112 (the scrubber's adjustable action goes with LOT-112). The moved lots depend only on each other or on M1–M4 lots. LOT-162, which depends on 125, is unaffected because LOT-125 is split, not moved.
 
-**Splits.** The (a) part keeps the lot id, issue and milestone. The (b) part is a new M5 lot (rows below, `status: on-hold` until M4 parity is validated and the orchestrator opens M5, `m5.M5_OPEN`):
+**Splits.** The (a) part keeps the lot id, issue and milestone. The (b) part is a new M5 lot (rows below, `status: on-hold` until M4 parity is validated and the orchestrator opens M5, `m5.M5_OPEN`; historical since 2026-12-13: the UI no longer has to match legacy ([ADR 0017](adr/0017-app-identity-and-direction.md)), when M5 opens is the operator's decision, [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)):
 
 | Split | Lot (a) → new lot (b) | Stays in the lot (a) | New M5 lot (b) | GAP | UXD |
 |---|---|---|---|---|---|
