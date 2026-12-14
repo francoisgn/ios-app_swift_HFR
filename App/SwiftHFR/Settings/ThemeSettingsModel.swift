@@ -115,6 +115,8 @@ final class ThemeSettingsModel {
         appearance.themeDecorations = selected.decorations
         appearance.themeListStyle = selected.listStyle
         appearance.themeHeaderTint = selected.readerHeaderTint
+        // The stored visibility colours (#937), read on each build: see `readStoredColours`.
+        appearance.readStoredColours(from: store)
         return appearance
     }
 

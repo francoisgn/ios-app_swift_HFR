@@ -153,8 +153,8 @@ struct TopicListView: View {
     /// Whether a flagged row is a pill: not in Favoris and Drapeaux, legacy's one Favoris view (`Favorites.swift:1134` @ 87fe0d1c).
     static func flagPills(for source: TopicSource) -> Bool { !source.isFavoritesList }
 
-    /// The tint of a row: the super favourite's orange or the flag's colour, nil when nothing is highlighted. The selected row keeps
-    /// its pill over the selection tint (#1073).
+    /// The tint of a row: the super favourite's orange (or the colour the member stored for it, #937) or the flag's colour, nil when
+    /// nothing is highlighted. The selected row keeps its pill over the selection tint (#1073).
     /// `flagPills` false (Favoris) leaves only the super favourite a pill: legacy tints no other row there (`Favorites.swift:1134`
     /// @ 87fe0d1c); the default row shows no flag colour there.
     static func rowTint(
@@ -164,7 +164,7 @@ struct TopicListView: View {
         guard let accent = TopicRowCues.accent(flag: flag, isSuperFavorite: isSuperFavorite) else {
             return nil
         }
-        return RowTint(tint: accent.color, weight: accent.weight)
+        return RowTint(tint: accent.color, weight: accent.weight, isSuperFavorite: accent == .superFavorite)
     }
 
     /// The rows of a group (#1510): each a `TopicListRow` of values, equal while what it shows is the same.

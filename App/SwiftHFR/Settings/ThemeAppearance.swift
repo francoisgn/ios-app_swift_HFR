@@ -34,6 +34,10 @@ struct ThemeAppearance: Equatable, Sendable {
     var themeListStyle = ThemeDefinition.ListStyle.standard
     /// The theme's header tint in percent (`readerHeaderTint`, #1829); none without a theme (0 %, as legacy).
     var themeHeaderTint = 1
+    /// The member's stored « love » colours (`theme_{day,night}_color_love`, #937); nil keeps the reader's default.
+    var dayLoveColor: ThemeColor?, nightLoveColor: ThemeColor?
+    /// The stored super-favourite colours (`theme_{day,night}_color_superfavori`, #937); nil keeps the row's default tint.
+    var daySuperFavoriteColor: ThemeColor?, nightSuperFavoriteColor: ThemeColor?
 
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
@@ -180,7 +184,7 @@ struct ThemeAppearance: Equatable, Sendable {
             + readerSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + lightSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
-            + readerThemeVariables
+            + readerThemeVariables + readerLoveVariables
     }
 
     /// The reader's text family for the theme's design (`--app-theme-font`), or nil for the page's own; app constants, never
@@ -250,6 +254,7 @@ struct ThemeAppearance: Equatable, Sendable {
         let lines = readerVariables.map { "s.setProperty('\($0.name)', '\($0.value)');" }
             // « Blanc » takes Doux's variables back off the page (a live switch back); their fallbacks are today's light look.
             + (lightStyle == .blanc ? Self.lightVariableNames.map { "s.removeProperty('\($0)');" } : [])
+            + unsetLoveVariables.map { "s.removeProperty('\($0)');" }
         guard themeVariants != nil else {
             let flag = "s.removeProperty('--header-tint'); document.documentElement.removeAttribute('data-app-theme');"
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
