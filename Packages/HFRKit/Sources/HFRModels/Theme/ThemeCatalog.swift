@@ -43,9 +43,16 @@ public struct ThemeCatalog: Sendable, Equatable {
     }
 
     /// The theme stored under `id`, or the default theme for nil or an id no file has (THEMES.md §2): the retired Legacy theme's
-    /// `legacy` reads as the default (#1026), never as a crash.
-    public func theme(id: String?) -> ThemeDefinition {
-        id.flatMap { id in themes.first { $0.id == id } } ?? themes.first { $0.id == ThemeDefinition.defaultID } ?? Self.builtInDefault
+    /// `legacy` reads as the default (#1026), never as a crash. Same as `theme(id:appearanceIsDark:)` with a light appearance.
+    public func theme(id: String?) -> ThemeDefinition { theme(id: id, appearanceIsDark: false) }
+
+    /// The theme stored under `id`; for nil, empty, the retired `legacy` or an id no file has, the OG theme of the appearance read
+    /// (`ThemeDefinition.fallbackID(appearanceIsDark:)`: « OG gris » when dark, « OG clair » otherwise, #1028), or the default
+    /// theme when the catalog lacks that file. Known ids pass through; nothing is written.
+    public func theme(id: String?, appearanceIsDark: Bool) -> ThemeDefinition {
+        if let id, let known = themes.first(where: { $0.id == id }) { return known }
+        let fallback = ThemeDefinition.fallbackID(appearanceIsDark: appearanceIsDark)
+        return themes.first { $0.id == fallback } ?? themes.first { $0.id == ThemeDefinition.defaultID } ?? Self.builtInDefault
     }
 
     /// The themes the gallery lists, grouped by family in `ThemeDefinition.familyOrder`; seasonal

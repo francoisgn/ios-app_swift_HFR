@@ -37,7 +37,7 @@ The fork is its own app, not a 1:1 port of the legacy look. Decided theme change
 
 - **C1** — the « Legacy » theme (ezzz's look) is removed from the fork ([#1026](https://github.com/francoisgn/ios-app_swift_HFR/issues/1026)). Until that issue lands, AGENTS.md §4 « The Legacy theme is legacy's look » and [THEMES](../THEMES.md) §3 still apply.
 - **C2** — the « Swift » theme comes in four fixed accent tints: soft violet (today's), soft navy blue, soft cyan blue and soft green (operator, 2026-12-11; [#1027](https://github.com/francoisgn/ios-app_swift_HFR/issues/1027)).
-- **C3** — the « OG » theme becomes one theme with Light, Dark and System appearances (today two themes; [#1028](https://github.com/francoisgn/ios-app_swift_HFR/issues/1028)).
+- **C3** — the « OG » theme becomes one theme with Light, Dark and System appearances (today two themes; [#1028](https://github.com/francoisgn/ios-app_swift_HFR/issues/1028)). *Note (operator, 2026-12-14, #1028): the two OG themes stay; a stored legacy/unknown theme reads as og-gris when dark, og-clair otherwise.* (OG gris fails THEMES.md §3's dark contrast rules, so it is not offered as a dark mode.)
 - **C4** — the theme gallery drops the note « Envie de proposer un thème ? … » and keeps the link to [THEMES.md](../THEMES.md) ([#1029](https://github.com/francoisgn/ios-app_swift_HFR/issues/1029)).
 
 ## Consequences
