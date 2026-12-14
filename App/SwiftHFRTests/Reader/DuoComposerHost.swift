@@ -6,8 +6,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The real roots in a window of one layout, « Composer moderne » on, a topic open and shown (#1568, #1569): topic 1 of Favoris,
-/// or in Catégories the first topic of a forum list pushed over the forum list.
+/// The real roots in a window of one layout, the modern composer (the only one since #1034), a topic open and shown (#1568,
+/// #1569): topic 1 of Favoris, or in Catégories the first topic of a forum list pushed over the forum list.
 @MainActor
 struct DuoComposerHost {
     let window: UIWindow
@@ -77,10 +77,7 @@ struct DuoComposerHost {
     private static func hostedWindow(
         root: RootModel, environment: AppEnvironment, box: DuoFramesBox, layout: ReaderDuoDockedComposerHostedTests.Layout
     ) throws -> UIWindow {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: true)
         var view = AnyView(RootLayout(model: root, environment: environment)
-            .environment(settings)
             .environment(\.composerLayoutProbe, box.probe)
             .environment(makeModel(store: InMemoryCredentialStore())))
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)

@@ -79,7 +79,7 @@ struct RootSidebarView: View {
             // Legacy: these Plus entries have no list, so a two-column split with the entry in a stack in the detail column
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
             NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
-                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over this column (#1568).
+                // The composer sheet's modality over this column, for the docked bar (#1568).
                 SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } detail: {
                 // A new identity per entry, so the stack drops what the previous entry had pushed.
@@ -89,7 +89,7 @@ struct RootSidebarView: View {
             .navigationSplitViewStyle(.balanced)
         } else {
             NavigationSplitView(columnVisibility: $visibility) {
-                // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over these columns (#1568).
+                // The composer sheet's modality over these columns, for the docked bar (#1568).
                 SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } content: {
                 content.appScreenBackground().dockedComposerLeaveShield(leaveGuard)

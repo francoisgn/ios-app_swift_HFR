@@ -68,7 +68,7 @@ struct ImageLoadingChoiceTests {
         store.set(true, for: SettingKey.experimentalImageLoadingChoice) // on, so turning it off really runs
         store.set(ImageDisplayMode.never, for: SettingKey.displayImages)
         let settings = ExperimentalSettings(store: store)
-        settings.set(.modernComposer, isOn: true)
+        settings.set(.searchTab, isOn: true)
         settings.set(.imageLoadingChoice, isOn: false)
         #expect(store.value(for: SettingKey.displayImages) == .never)
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted))

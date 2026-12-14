@@ -9,9 +9,10 @@ import UIKit
 /// (device, 2026-11-13). The bar's "Plein écran" fills the reader instead (`ComposerHeight.full`). The author menu's MP,
 /// new content, opens at that full height with no toggle (#1137): it covers the reader's page, not scrollable behind it.
 ///
-/// Part of the modern composer (#904, Réglages › Expérimental › « Composer moderne », #903). With the option off (the default
-/// since #855) an iPhone's reader composers are legacy's full-screen cover (`MessagesView.swift:5429-5443`,
-/// `coverVerticalFullScreen` @ 87fe0d1c), at any width.
+/// The modern composer is the only one since #1034 (operator, 2026-12-13): legacy's full-screen cover of an iPhone's reader
+/// composers (`MessagesView.swift:5429-5443`, `coverVerticalFullScreen` @ 87fe0d1c, #855) is gone, and so is the switch of
+/// Réglages › Expérimental (#904) that chose between them. Réglages › Rédaction › « Ouvrir en plein écran par défaut » opens the bar
+/// at its full height instead (`ComposerHeight`).
 ///
 /// The bar is an iPhone's at any width (#1568, operator 2026-11-30): in regular width too, on the iPhone Duo's inner screen in
 /// landscape (the topic list beside the reader) and for the Plus tab's readers on a Pro Max in landscape (pushed over their
@@ -27,15 +28,10 @@ enum ComposerPlacement: Equatable {
     case docked
     /// A sheet over the reader.
     case sheet
-    /// Legacy's full-screen cover over the reader (#855).
-    case cover
 
-    /// The reader's composers: docked on an iPhone with the modern composer on (`modernComposer`, the switch's value), at any
-    /// width (#1568); with it off, legacy's cover on an iPhone; a sheet on an iPad.
-    static func reader(isPhone: Bool, modernComposer: Bool) -> ComposerPlacement {
-        // EXPERIMENTAL(modernComposer, #904): replaces legacy's full-screen cover (an iPhone) by the docked bar.
-        if ModernComposer.isActive(isPhone: isPhone, isOn: modernComposer) { return .docked }
-        return isPhone ? .cover : .sheet
+    /// The reader's composers: docked on an iPhone, at any width (#1568); a sheet on an iPad.
+    static func reader(isPhone: Bool) -> ComposerPlacement {
+        isPhone ? .docked : .sheet
     }
 
     /// Whether the scene is an iPhone: the idiom `RootLayout` decides and publishes (`\.rootLayoutIdiom`, so every placement of the
@@ -44,13 +40,9 @@ enum ComposerPlacement: Equatable {
         (rootIdiom ?? UIDevice.current.userInterfaceIdiom) == .phone
     }
 
-    /// The reader's placement in this scene, with the switch of `experimental` (its default without one) and the root's idiom
-    /// (`rootIdiom`, the environment's `\.rootLayoutIdiom`).
-    @MainActor static func reader(experimental: ExperimentalSettings?, rootIdiom: UIUserInterfaceIdiom?) -> ComposerPlacement {
-        reader(
-            isPhone: isPhone(rootIdiom: rootIdiom),
-            modernComposer: ExperimentalSettings.isOn(.modernComposer, in: experimental)
-        )
+    /// The reader's placement in this scene, with the root's idiom (`rootIdiom`, the environment's `\.rootLayoutIdiom`).
+    @MainActor static func reader(rootIdiom: UIUserInterfaceIdiom?) -> ComposerPlacement {
+        reader(isPhone: isPhone(rootIdiom: rootIdiom))
     }
 }
 
@@ -115,7 +107,7 @@ struct DockedComposerBar: ViewModifier {
     }
 }
 
-/// The modern composer's floating buttons' row height, reported to the docked bar (#972) so its fill starts under the row.
+/// The floating buttons' row height, reported to the docked bar (#972) so its fill starts under the row.
 struct ComposerButtonsHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
 
