@@ -153,6 +153,8 @@ struct NoelAbuseTests {
     @Test func noelAbuseImposesTheDarkSchemeOverTheUsersChoice() throws {
         let catalog = try catalogWithNoelAbuse()
         let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
+        // A user theme with two variants: the default, OG clair, imposes its own light scheme (#1026).
+        model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         model.mode = .light
         // What `appTheme` draws: the model's appearance with the seasonal theme, from the model's own catalog.
         let abuse = model.appearance(drawing: .noelAbuse)

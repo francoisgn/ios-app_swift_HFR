@@ -41,6 +41,8 @@ struct SamainDecorationTests {
     func theirTokensFontAndArtReplaceTheUsersTheme(seasonal: SeasonalTheme) throws {
         let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
+        // A user theme with two variants, so the picker decides (the default, OG clair, imposes light, #1026).
+        model.select(try #require(model.catalog.themes.first { $0.id == "swift" }))
         model.mode = .light
         let stored = store.value(for: SettingKey.themeID)
         let drawn = model.appearance(drawing: seasonal)

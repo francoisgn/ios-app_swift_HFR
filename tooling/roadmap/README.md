@@ -71,8 +71,8 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
    the last tile, none is dropped; a `FEAT-0xx` intake issue is left out, its lot stands for it), a category radar, and a bottom band
    listing the open SwiftHFR issues outside every milestone, by kind, hidden when there is none.
 
-7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, the Legacy theme as
-   close to 1:1 as possible, the other themes free), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
+7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, every theme
+   free, no Legacy theme since #1026), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
    changelog count, and the live status (issue and newest PR) of `PARITY_ISSUES` (#1829, #1832, #1833, #1842, #1843, #1846–#1849).
 8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned` only; a `duplicate` is left out of every count of the slide) now and at the `--since`
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
