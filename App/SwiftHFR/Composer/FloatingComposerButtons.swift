@@ -8,7 +8,7 @@ import SwiftUI
 /// The modern composer's floating buttons (#904; an iPhone's composer, the only one since #1034): close and drafts on the left,
 /// send on the right, nothing between them. The title legacy's bar shows is the row's VoiceOver label only.
 struct FloatingComposerButtons: View {
-    /// What legacy's bar shows as its title (« Répondre », « Modifier »…): announced, not drawn.
+    /// The composer's title (`ComposerTitle`): announced, not drawn.
     let title: String
     let isSending: Bool
     let canSend: Bool
