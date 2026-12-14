@@ -155,8 +155,11 @@ extension AppThemeTests {
         let after = await settled(window, scheme)
         let control = try await control(kind, mode: mode, scheme: scheme)
         #expect(after == control, "\(kind), \(from) → Swift, mode \(mode): \(report(after, control))")
-        // The check can fail: the screen showed the first theme before the change.
-        #expect(before != control, "\(kind): \(from), mode \(mode) showed the same screen as Swift")
+        // The check can fail: the screen showed the first theme before the change (the cover has no container to paint, so it
+        // shows the system's cover on every theme).
+        if kind != "cover" {
+            #expect(before != control, "\(kind): \(from), mode \(mode) showed the same screen as Swift")
+        }
     }
 
     /// Swift → OG gris → Swift, then iOS flips the appearance. The fill given back follows the flip (review r2: a colour captured

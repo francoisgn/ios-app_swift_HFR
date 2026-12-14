@@ -198,8 +198,7 @@ import Testing
     /// Pairs the app draws beyond THEMES.md §3's table: a link that passes on the page but not on a quote, the reader's even
     /// message, an optional table token.
     @Test func theRulesCoverEveryPairTheAppDraws() throws {
-        let tokens = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("test-theme")).variants.light
-        let light = try #require(tokens)
+        let light = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("test-theme")).variants.light
         // #767676 is 4.54:1 on white: it passes on the page and fails on the quote (#F2F2F7) and the code (#EAEAF0) backgrounds.
         let grey = try #require(ThemeRGB(hex: "#767676"))
         #expect(grey.contrast(with: light.surface) >= 4.5)

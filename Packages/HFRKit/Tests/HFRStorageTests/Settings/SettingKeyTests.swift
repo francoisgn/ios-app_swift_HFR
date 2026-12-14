@@ -10,7 +10,8 @@ import Testing
         #expect(InMemorySettingsStore(["theme_dark_style": .int(9)]).value(for: SettingKey.darkStyle) == .standard)
     }
 
-    /// LOT-188: the theme id is read as stored, an id no bundled theme has included (the app reads it as Legacy, the store keeps it).
+    /// LOT-188: the theme id is read as stored, an id no bundled theme has included (the app reads it as the default theme, #1026;
+    /// the store keeps it).
     @Test func theThemeIDIsReadAsStored() {
         #expect(InMemorySettingsStore(["theme_id": .string("gone")]).value(for: SettingKey.themeID) == "gone")
         #expect(InMemorySettingsStore(["theme_id": .string("")]).value(for: SettingKey.themeID) == nil)

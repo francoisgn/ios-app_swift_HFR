@@ -51,7 +51,7 @@ struct AppStoreShotTests {
         try await rig.tapRow("Thème", in: window)
         try await rig.waitForTitle("Thème", in: window)
         // The gallery under the mode tiles and the seasonal themes: the list scrolls until its first row sits near the top.
-        try await rig.scroll(toRow: "Legacy", top: 360, in: window)
+        try await rig.scroll(toRow: "Swift", top: 360, in: window)
         try AppStoreRig.shoot(window, name: "iphone-05", scale: 3)
     }
 
