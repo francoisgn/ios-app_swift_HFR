@@ -18,7 +18,6 @@ import Testing
         func line(_ id: String) -> String? { catalog.themes.first { $0.id == id }?.creditLine }
         #expect(line("og-clair") == "d'après le forum HFR (thème web)")
         #expect(line("og-gris") == "d'après le forum HFR (thème web)")
-        #expect(line("legacy") == "par Ezzz")
         #expect(line("swift") == nil)
         #expect(try Self.decode(["credit": "D’après un thème web"]).creditLine == "D’après un thème web")
         #expect(try Self.decode(["author": "user1"]).creditLine == "par user1")

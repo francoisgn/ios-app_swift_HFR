@@ -21,26 +21,28 @@ struct SamainDecorationTests {
         let soft = try theme(.spooktoberSoft)
         #expect(soft.name == "Spooktober soft" && soft.family == "Samain" && soft.fontDesign == .default)
         #expect(soft.decorations == SamainLayout.Kind.soft.rawValue)
-        guard case .lightDark? = soft.variants else {
+        guard case .lightDark = soft.variants else {
             Issue.record("Spooktober soft has a light and a dark variant")
             return
         }
         let abuse = try theme(.spooktoberAbuse)
         #expect(abuse.name == "Spooktober abusé" && abuse.family == "Samain" && abuse.fontDesign == .rounded)
         #expect(abuse.decorations == SamainLayout.Kind.full.rawValue)
-        guard case .single? = abuse.variants else {
+        guard case .single = abuse.variants else {
             Issue.record("Spooktober abusé is « clair = sombre »")
             return
         }
         #expect(!ThemeCatalog.bundled.galleryFamilies.contains { $0.family == "Samain" })
     }
 
-    /// Over Legacy or a gallery theme the tokens, the font and the art of the Spooktober theme replace the user's, which stays
+    /// Over the user's gallery theme the tokens, the font and the art of the Spooktober theme replace the user's, which stays
     /// stored; the soft one follows the Clair / Sombre picker, the abusé one is dark whatever it says.
     @Test(arguments: [SeasonalTheme.spooktoberSoft, .spooktoberAbuse])
     func theirTokensFontAndArtReplaceTheUsersTheme(seasonal: SeasonalTheme) throws {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
+        // A user theme with two variants, so the picker decides (the default, OG clair, imposes light, #1026).
+        model.select(try #require(model.catalog.themes.first { $0.id == "swift" }))
         model.mode = .light
         let stored = store.value(for: SettingKey.themeID)
         let drawn = model.appearance(drawing: seasonal)
@@ -57,7 +59,7 @@ struct SamainDecorationTests {
     /// A build without the file draws the user's theme unchanged rather than a half theme.
     @Test func withoutItsFileTheUsersThemeIsDrawn() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         for seasonal in [SeasonalTheme.spooktoberSoft, .spooktoberAbuse] {
             #expect(model.appearance.applying(seasonal, catalog: catalog) == model.appearance)
         }
@@ -115,7 +117,7 @@ struct SamainDecorationTests {
     /// shadow is ≥ 3:1 on one device pixel only, and fails this.
     @Test(arguments: SamainDecorationTests.everyImage)
     func theRenderedRimKeepsEveryImagesSilhouetteThreeToOneOnTheDarkBackground(name: String) throws {
-        let background = try #require(try theme(.spooktoberSoft).variants?.dark.background)
+        let background = try theme(.spooktoberSoft).variants.dark.background
         let backdrop = Color(red: Double(background.red) / 255, green: Double(background.green) / 255, blue: Double(background.blue) / 255)
         let onBlack = try render(name, on: .black, rim: false)
         let onWhite = try render(name, on: .white, rim: false)
@@ -168,7 +170,7 @@ struct SamainDecorationTests {
     /// The soft bat is drawn in the operator's colour for the scheme: ≥ 3:1 on the dark background (7.13:1 in the draft) and on
     /// the light one.
     @Test func theSoftBatIsDrawnInTheDraftsColourOnBothVariants() throws {
-        let variants = try #require(try theme(.spooktoberSoft).variants)
+        let variants = try theme(.spooktoberSoft).variants
         let light = variants.light
         let dark = variants.dark
         #expect(SamainLayout.batOnDark.contrast(with: dark.background) >= 7)
@@ -180,7 +182,7 @@ struct SamainDecorationTests {
     /// ≥ 4.5:1: the system label and its secondary label (60 % of #EBEBF5, the section headers) of the dark appearance the
     /// theme imposes, and the tint.
     @Test func theAbuseArtKeepsTheTextOnTheBackgroundReadable() throws {
-        guard case let .single(tokens)? = try theme(.spooktoberAbuse).variants else {
+        guard case let .single(tokens) = try theme(.spooktoberAbuse).variants else {
             Issue.record("Spooktober abusé is single-variant")
             return
         }

@@ -48,7 +48,7 @@ enum NoelCalendar {
 /// A seasonal theme (THEMES.md §2); its raw value is its id (`season.<family>.<year>.themeID`, and the theme file of the ones
 /// the engine draws).
 enum SeasonalTheme: String, CaseIterable, Identifiable, Sendable {
-    /// The current look with light snow, and legacy's red accent over Legacy (a gallery theme keeps its accent).
+    /// The current look with light snow (the gallery theme keeps its accent).
     case noelSoft = "noel-soft"
     /// A theme of the engine (LOT-188, `Themes/noel-abuse/`): fir green, one variant, its art behind the content.
     case noelAbuse = "noel-abuse"

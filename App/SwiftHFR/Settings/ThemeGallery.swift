@@ -4,28 +4,21 @@ import SwiftUI
 
 // Port of none @ 87fe0d1c: legacy had two themes, light and dark (`Classes/Constants.h` `Theme`, `HFRswift/Swift/
 // AppSettingsView.swift:421-466` `themeSection`), no gallery. Differences: the whole view is new (LOT-188, GAP-729, b·operator
-// 2026-10-28; Legacy stays the default).
+// 2026-10-28); the Legacy theme is gone (#1026, ADR 0017 C1).
 /// The theme gallery of Réglages › Thème (THEMES.md §1): one section per family, each theme with its light and dark swatch
 /// (one swatch and « clair = sombre » for a single-variant theme), its name, « par <auteur> » and a check mark on the active
 /// one. Its own view so that LOT-180 (#420) can move it into a « Thème » sub-menu with previews instead of building another.
 struct ThemeGallery: View {
-    /// Which part of the gallery a call draws (#1833): Legacy's rows go inside the « Legacy » section of the screen, with its own
-    /// options; the other groups (Swift on its own, Rétro, OG Web…) are sections of their own.
-    enum Scope {
-        case legacy, others
-    }
-
-    /// One group of the gallery: Legacy alone, Swift alone, then a section per other family (#1833, operator 2026-12-09).
+    /// One group of the gallery: each « Classiques » theme alone (Swift), then a section per other family (#1833).
     struct GalleryGroup: Equatable {
         let title: String
         let themes: [ThemeDefinition]
     }
 
-    let scope: Scope
     @Environment(ThemeSettingsModel.self) private var theme
 
-    /// The groups of `families`: the « Classiques » family is split so that each of its themes (Legacy, Swift) stands on its own,
-    /// like the Rétro and OG Web groups; the other families stay whole.
+    /// The groups of `families`: the « Classiques » family is split so that each of its themes stands on its own, like the Rétro
+    /// and OG Web groups; the other families stay whole.
     static func groups(of families: [(family: String, themes: [ThemeDefinition])]) -> [GalleryGroup] {
         families.flatMap { family -> [GalleryGroup] in
             family.family == "Classiques"
@@ -37,25 +30,18 @@ struct ThemeGallery: View {
     private var groups: [GalleryGroup] { Self.groups(of: theme.catalog.galleryFamilies) }
 
     var body: some View {
-        switch scope {
-        case .legacy:
-            if let legacy = groups.first(where: { $0.themes.first?.id == ThemeDefinition.legacyID }) {
-                rows(of: legacy)
-            }
-        case .others:
-            let others = groups.filter { $0.themes.first?.id != ThemeDefinition.legacyID }
-            ForEach(Array(others.enumerated()), id: \.element.title) { index, group in
-                ThemedSection {
-                    rows(of: group)
-                    if index == others.count - 1 { ThemeProposalRow() }
-                } header: { Text(group.title) }
-            }
+        let shown = groups
+        ForEach(Array(shown.enumerated()), id: \.element.title) { index, group in
+            ThemedSection {
+                rows(of: group)
+                if index == shown.count - 1 { ThemeProposalRow() }
+            } header: { Text(group.title) }
         }
     }
 
     private func rows(of group: GalleryGroup) -> some View {
         ForEach(group.themes) { item in
-            ThemeGalleryRow(theme: item, legacy: theme.appearance, isSelected: item.id == theme.theme.id) {
+            ThemeGalleryRow(theme: item, isSelected: item.id == theme.theme.id) {
                 theme.select(item)
             }
         }
@@ -65,8 +51,6 @@ struct ThemeGallery: View {
 /// One theme of the gallery: swatches, name, author, check mark.
 struct ThemeGalleryRow: View {
     let theme: ThemeDefinition
-    /// The app's own colours, which Legacy's swatches show (the user's hue and dark style).
-    let legacy: ThemeAppearance
     let isSelected: Bool
     let select: () -> Void
 
@@ -81,7 +65,7 @@ struct ThemeGalleryRow: View {
                     if let credit = creditText {
                         Text(credit).scaledFont(.footnote).foregroundStyle(.secondary)
                     }
-                    if case .single? = theme.variants {
+                    if case .single = theme.variants {
                         Text("clair = sombre").scaledFont(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -105,30 +89,21 @@ struct ThemeGalleryRow: View {
     var accessibilityLabel: String {
         var parts = [theme.name]
         if let credit = creditText { parts.append(credit) }
-        if case .single? = theme.variants { parts.append("clair = sombre") }
+        if case .single = theme.variants { parts.append("clair = sombre") }
         return parts.joined(separator: ", ")
     }
 
     /// Light then dark, or the one variant.
     private var swatches: [ThemeSwatch.Colors] {
         switch theme.variants {
-        case nil:
-            let darkBackground = legacy.readerSurfaces.first { $0.variable == "--app-dark-background" }?.color ?? ThemeColor(hex: 0)
-            return [
-                .init(background: ThemeColor(hex: 0xF2F2F7), page: ThemeColor(hex: 0xFFFFFF), accent: legacy.dayAccent),
-                .init(background: darkBackground, page: darkBackground, accent: legacy.nightAccent)
-            ]
-        case let .lightDark(light, dark)?:
-            return [.init(light), .init(dark)]
-        case let .single(tokens)?:
-            return [.init(tokens)]
+        case let .lightDark(light, dark): [.init(light), .init(dark)]
+        case let .single(tokens): [.init(tokens)]
         }
     }
 }
 
 /// A small sample of a variant, in the colours the app draws with it: the screen background, a card of the reader's page and a
-/// dot of the tint (LOT-188: a theme's `background`, `surface` and `accentText`; Legacy's grouped background, its reader page and
-/// the user's accent).
+/// dot of the tint (LOT-188: a theme's `background`, `surface` and `accentText`).
 struct ThemeSwatch: View {
     /// The colours a swatch shows.
     struct Colors {

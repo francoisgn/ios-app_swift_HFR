@@ -44,7 +44,9 @@ import Testing
         // #1060: notifications follow this device's iOS permission, like the badge.
         "mp_notifications_enabled": .device,
         // LOT-133: the last time this device showed the Alertes Qualitay list (ADR 0013 appendix E: "AQ counter and last check", No).
-        "last_check_aq": .device
+        "last_check_aq": .device,
+        // #1034: how the composer opens is a presentation of this device's screen, like the text size.
+        "composer.opensFullScreen": .device
     ]
 
     @Test func everyCatalogueKeyHasTheMatrixScope() {
@@ -84,24 +86,6 @@ import Testing
         #expect(key.key == "event.fete-nationale.2027")
         #expect(key.scope == .device)
         #expect(!SettingKey.syncedKeys.contains(key.key))
-    }
-
-    /// #1842: the one-time return to Legacy is done once per device.
-    @Test func theLegacyRestoreKeyStaysOnTheDevice() {
-        let key = SettingKey.seasonLegacyRestored
-        #expect(key.key == "season.legacyRestored")
-        #expect(key.scope == .device)
-        #expect(!SettingKey.syncedKeys.contains(key.key))
-    }
-
-    /// #1842: whether a seasonal theme was switched on automatically stays on the device.
-    @Test func theAutoSwitchedKeysStayOnTheDevice() {
-        for (family, year) in [("noel", 2026), ("samain", 2027)] {
-            let key = SettingKey.seasonAutoSwitched(family: family, year: year)
-            #expect(key.key == "season.\(family).\(year).autoSwitched")
-            #expect(key.scope == .device)
-            #expect(!SettingKey.syncedKeys.contains(key.key))
-        }
     }
 
     @Test func theSevenThemeKeysSyncUnchanged() {

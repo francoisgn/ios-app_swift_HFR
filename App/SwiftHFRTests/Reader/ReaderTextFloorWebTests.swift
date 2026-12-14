@@ -167,7 +167,7 @@ struct ReaderTextFloorWebTests: ReaderWebTesting {
         const a = lum(style.color), b = lum(background);
         // The footer's content edge is the article's own side padding edge (where the header row ends, #1561).
         const edge = (f) => f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight);
-        // Under Legacy the header spans the article (#1832): its content edge is its box minus its own side padding.
+        // The header's content edge: its box minus its own side padding.
         const headerBox = document.querySelector('.message .header');
         const headerRight = headerBox.getBoundingClientRect().right - parseFloat(getComputedStyle(headerBox).paddingRight);
         const footer = { right: edge(document.querySelector('.message .trailer')) };

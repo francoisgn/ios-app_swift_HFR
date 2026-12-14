@@ -79,7 +79,7 @@ struct TopicListView: View {
         }
         // #1711: a row opened (selected) reads as visited, in the stack, the iPad split and the Duo inner screen alike.
         .onChange(of: selection) { _, opened in if let opened { model.markOpened(opened) } }
-        .listLook(legacyPalette: true) // explicit: the automatic style is a plain list in an iPad column (#1073)
+        .listLook() // explicit: the automatic style is a plain list in an iPad column (#1073)
         .listSectionSpacing(density.topicSectionSpacing) // legacy `sectionSpacing` (#1677)
         .listScreenHead(
             title: model.source.navigationTitle, style: titleStyle,
@@ -119,8 +119,8 @@ struct TopicListView: View {
                 }
             }
         }
-        // EXPERIMENTAL(modernComposer, #904): replaces the composer sheet's modality over a pushed list, its back and its toolbar
-        // (#1568); outside the toolbar, so its items are disabled too.
+        // The composer sheet's modality over a pushed list, its back and its toolbar, for the docked bar (#1568); outside the
+        // toolbar, so its items are disabled too.
         .dockedComposerShieldsPushedScreen()
         .sheet(item: $newTopic) { composer in
             ReplyComposerView(model: composer) { reason in

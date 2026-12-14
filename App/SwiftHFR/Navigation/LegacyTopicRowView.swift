@@ -3,8 +3,8 @@ import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView, :3608-3650) and MainWindow.swift (footerLeft/footerRight, :455-504) @ 87fe0d1c.
 // Differences: the date is formatted from the parsed `Date` (`TopicRowInfoLine`), the tint is drawn by `rowPill` around this view
-// (GAP-026, 027; #817, #857); the pin, lock and unread-pages capsule are legacy's own under Legacy (`LegacyRowCues`, #1848), a
-// theme's tokens otherwise; the footer's two sides are stacked at accessibility
+// (GAP-026, 027; #817, #857); the pin and unread-pages capsule take the theme's tokens (`TopicRowMarks`, #1848); the footer's two
+// sides are stacked at accessibility
 // sizes (#1439; legacy keeps them side by side at every size).
 /// The default topic row, as legacy draws it: no flag or star before the title, no reply count, no starter.
 struct LegacyTopicRowView: View {
@@ -57,7 +57,7 @@ struct LegacyTopicRowView: View {
             lead: {
                 if topic.isSticky { PinnedTopicIcon() }
                 if topic.isClosed {
-                    Image(systemName: "lock.fill").legacyMarkFont().foregroundStyle(.secondary).accessibilityLabel("Fermé")
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Fermé")
                 }
             },
             badge: {

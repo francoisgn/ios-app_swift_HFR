@@ -70,7 +70,7 @@ struct SamainPlacementTests {
     /// a label under 4.5:1, in either variant.
     @Test(arguments: [ColorScheme.light, .dark])
     func theRenderedWebBehindTheNavigationButtonKeepsItsGlyphAndLabelReadable(scheme: ColorScheme) throws {
-        let variants = try #require(try theme(.spooktoberSoft).variants)
+        let variants = try theme(.spooktoberSoft).variants
         let tokens = scheme == .dark ? variants.dark : variants.light
         let label = scheme == .dark ? ThemeRGB(red: 255, green: 255, blue: 255) : ThemeRGB(red: 0, green: 0, blue: 0)
         let rgb = tokens.background

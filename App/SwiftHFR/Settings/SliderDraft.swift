@@ -28,8 +28,8 @@ struct SliderDraft<Value: Equatable> {
     }
 }
 
-/// A `Slider` that follows `draft` while dragged and calls `save` once on release (#1211), the one place the three Réglages sliders
-/// share their wiring. The caller owns `draft` to read the shown value (readout, tint, previews).
+/// A `Slider` that follows `draft` while dragged and calls `save` once on release (#1211), the one place a Réglages slider gets
+/// its wiring. The caller owns `draft` to read the shown value (readout, tint, previews).
 struct DraftSlider: View {
     @Binding var draft: SliderDraft<Double>
     /// The saved value the slider shows when no drag is on.

@@ -2,9 +2,8 @@ import Foundation
 
 /// A theme as its `theme.json` describes it (THEMES.md §3, LOT-188): identity, credit, font design and its colour variants.
 public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
-    /// The id of the Legacy theme: today's app (LOT-121/122). Its file carries no tokens and the engine overrides nothing.
-    public static let legacyID = "legacy"
-    /// The theme of a device with nothing stored (#1663, operator 2026-12-04): « OG clair », the web forum's light skin.
+    /// The theme of a device with nothing stored (#1663, operator 2026-12-04): « OG clair », the web forum's light skin. An id no
+    /// theme has, such as the retired Legacy theme's `legacy` (#1026), reads as this one too (`ThemeCatalog.theme(id:)`).
     public static let defaultID = "og-clair"
 
     /// The text style family the theme asks for.
@@ -59,14 +58,14 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public let fontDesign: FontDesign
     /// Decorations id (THEMES.md §4, LOT-166), or nil.
     public let decorations: String?
-    /// The colours; nil only for the Legacy theme, which keeps the app's own (LOT-121/122).
-    public let variants: Variants?
+    /// The colours: every theme has them (the Legacy theme, which had none, is gone, #1026).
+    public let variants: Variants
 
-    /// Creates a theme; `variants` may be nil only for `legacyID`.
+    /// Creates a theme.
     public init(
         id: String, name: String, family: String, author: String?, credit: String? = nil, fontDesign: FontDesign = .default,
         decorations: String? = nil, listStyle: ListStyle = .standard,
-        readerHeaderTint: Int = 1, variants: Variants?
+        readerHeaderTint: Int = 1, variants: Variants
     ) {
         self.id = id
         self.name = name
@@ -85,9 +84,6 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     public var creditLine: String? {
         credit ?? author.map { "par \($0)" }
     }
-
-    /// Whether this is the Legacy theme.
-    public var isLegacy: Bool { id == Self.legacyID }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, family, author, credit, fontDesign, decorations, listStyle, readerHeaderTint, variants
@@ -127,17 +123,8 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
         fontDesign = try container.decodeIfPresent(FontDesign.self, forKey: .fontDesign) ?? .default
         decorations = try container.decodeIfPresent(String.self, forKey: .decorations)
         guard container.contains(.variants), try !container.decodeNil(forKey: .variants) else {
-            guard id == Self.legacyID else {
-                throw DecodingError.keyNotFound(
-                    CodingKeys.variants, .init(codingPath: container.codingPath, debugDescription: "Only Legacy has no variants")
-                )
-            }
-            variants = nil
-            return
-        }
-        guard id != Self.legacyID else {
-            throw DecodingError.dataCorruptedError(
-                forKey: .variants, in: container, debugDescription: "Legacy keeps the app's own colours: no variants"
+            throw DecodingError.keyNotFound(
+                CodingKeys.variants, .init(codingPath: container.codingPath, debugDescription: "Every theme has variants")
             )
         }
         let nested = try container.nestedContainer(keyedBy: VariantKeys.self, forKey: .variants)
@@ -159,10 +146,9 @@ public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
     /// The contrast rules each variant breaks, named `light`, `dark` or `any`; empty when the theme meets THEMES.md §3.
     public var contrastViolations: [(variant: String, violation: ThemeTokens.Violation)] {
         switch variants {
-        case nil: []
-        case let .lightDark(light, dark)?:
+        case let .lightDark(light, dark):
             light.contrastViolations(inLight: true).map { ("light", $0) } + dark.contrastViolations(inLight: false).map { ("dark", $0) }
-        case let .single(tokens)?: tokens.contrastViolations(inLight: tokens.isLight).map { ("any", $0) }
+        case let .single(tokens): tokens.contrastViolations(inLight: tokens.isLight).map { ("any", $0) }
         }
     }
 

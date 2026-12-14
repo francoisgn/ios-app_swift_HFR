@@ -53,19 +53,19 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [Lists](#lists) | 38 | 26 | 7 | 5 | 0 |
 | [Forum search](#forum-search) | 13 | 9 | 3 | 1 | 0 |
 | [Bookmarks and Alertes Qualitay](#bookmarks-and-alertes-qualitay) | 13 | 13 | 0 | 0 | 0 |
-| [Reader](#reader) | 66 | 30 | 24 | 10 | 2 |
+| [Reader](#reader) | 66 | 30 | 25 | 9 | 2 |
 | [Profile, blacklist and offline](#profile-blacklist-and-offline) | 12 | 9 | 2 | 1 | 0 |
 | [Polls](#polls) | 8 | 5 | 0 | 3 | 0 |
-| [Composer](#composer) | 59 | 33 | 20 | 6 | 0 |
+| [Composer](#composer) | 59 | 33 | 21 | 5 | 0 |
 | [Private messages and notifications](#private-messages-and-notifications) | 22 | 13 | 5 | 4 | 0 |
 | [Settings and themes](#settings-and-themes) | 41 | 29 | 10 | 2 | 0 |
-| **Total** | **333** | **208** | **88** | **35** | **2** |
+| **Total** | **333** | **208** | **89** | **34** | **2** |
 
 ### Issues opened by this gate
 
 | Issue | Rows | Status |
 |---|---|---|
-| [#1699](https://github.com/ezzz/HFRnow/issues/1699) Reader and topic list: « N / M » page subtitle under the title | LP-098, LP-148 | ready |
+| [#1699](https://github.com/ezzz/HFRnow/issues/1699) Reader and topic list: « N / M » page subtitle under the title | LP-098 (LP-148 dropped on purpose, operator 2026-12-13, #978, GAP-1831) | ready |
 | [#1700](https://github.com/ezzz/HFRnow/issues/1700) Reader: a refresh at the end of the last page finds a new page | LP-154 | blocked (capture) |
 | [#1701](https://github.com/ezzz/HFRnow/issues/1701) Filtered posts: « Voir dans le sujet non filtré – page N » link | LP-165 | ready |
 | [#1702](https://github.com/ezzz/HFRnow/issues/1702) Poll button: votable vs results-only style and VoiceOver labels | LP-209 | ready |
@@ -86,7 +86,7 @@ To run it again: take the rows of an area, re-read the legacy lines at the refer
 | [#1718](https://github.com/ezzz/HFRnow/issues/1718) Account menu: each account's avatar in the menu rows | LP-029 | ready |
 | [#1719](https://github.com/ezzz/HFRnow/issues/1719) Image viewer: double-tap zoom checked by hand and by a test | LP-175 | ready |
 | [#1720](https://github.com/ezzz/HFRnow/issues/1720) Composer: live « N/70 » subject counter | LP-271 | ready |
-| [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | ready |
+| [#1721](https://github.com/ezzz/HFRnow/issues/1721) Composer: header titles as legacy | LP-220 | superseded by #944 (HFR β's own wording) |
 | [#1722](https://github.com/ezzz/HFRnow/issues/1722) Reader: « Réessayer » after a failed quote | LP-261 | ready |
 
 Missing rows already tracked before this gate: #430, #1449, #1309 (needs decision: LP-068, LP-285, LP-286), #675 and #1685, #677, #1682, #534, #678, #491, #111 (capture), #684, #676.
@@ -339,7 +339,7 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 | LP-145 | Tap on a forum smiley in a message: smiley sheet (add to / remove from the app's favourites, keywords) | HFRswift/Wrapped/LinkItem.m:104-129; MessagesView.swift:2002-2004, 2593-2635 | — | none | missing | No handler in `App/SwiftHFR/Reader`; `reader.js` skips smileys. Tracked: #1682 |
 | LP-146 | Stacked-reader depth capsule before the title of a reader pushed from a link | MessagesView.swift:3475-3490 | GAP-682 | ReaderTitleWithDepth, ReaderStackDepthCapsule | ported | ReaderStackDepthTests/eachFollowedLinkPushesAReaderOneDeeperThanItsOpener, theCapsuleIsLabelledFromDepthOneOnly; #1130 (badge colours instead of the palette tint, GAP-682) |
 | LP-147 | Loading spinner next to the title while the page content loads | MessagesView.swift:3496-3512 | GAP-682 | Reader state overlay (ReaderStatusViews) | intentional difference | GAP-682: no spinner in the title; the loading state lives in the reader's own overlay |
-| LP-148 | Navigation title is the topic title taken from the served page, with "N / M" (page / last page) under it | MessagesView.swift:3461-3473, 3492-3520 | — | TopicReaderModel.title, TopicReaderView .navigationTitle | missing | The title is ported (#257); the subtitle is not: the page number shows only in the end-of-page bubble (GAP-060). Opened: #1699 |
+| LP-148 | Navigation title is the topic title taken from the served page, with "N / M" (page / last page) under it | MessagesView.swift:3461-3473, 3492-3520 | GAP-1831 | TopicReaderModel.title, TopicReaderView .navigationTitle | intentional difference | The title is ported (#257); the subtitle is not: the page number shows only in the end-of-page bubble (GAP-060). Opened: #1699. **2026-12-13: deliberate drop** (operator, #978, GAP-1831): the reader's title carries no « Page x / y » line, only a tap that opens the page sheet; this row is not work to do |
 | LP-149 | Swipe left / right changes page (≥120 pt, hard-coded thresholds), behind the "swipe pages" setting | MessagesView.swift:5398-5420 | GAP-071 | ReaderPageSwipe | ported | ReaderDisplaySettingsTests/theSwipeRuleIsTheLegacyOne, swipeSettingDefaultsOnAndFollowsTheStore, swipingOpensTheNextPageFromItsTopAndThePreviousFromItsEnd, swipingPastTheEndsDoesNothing; #460 |
 | LP-150 | No page swipe from a touch that starts inside a sideways-scrolling [fixed] block | MessagesView.swift:1102-1142, 1658-1675 | GAP-071 | ReaderWebController (horizontal-scroller report), ReaderPageSwipe | ported | ReaderHorizontalScrollerWebTests/aTouchInsideASidewaysBlockIsReportedAndTheNextOutsideResetsIt; ReaderDisplaySettingsTests/aDragThatStartedInASidewaysBlockIsNeverAPageSwipe; #1301. [code] blocks are covered too, deliberately (GAP-071) |
 | LP-151 | No page swipe while a text selection is active | MessagesView.swift:1055-1100, 1645-1657 | — | none | missing | `ReaderPageSwipe.swift` header: not ported. Tracked: #534 |
@@ -418,11 +418,11 @@ Ids `LP-NNN` are stable for this gate. « Tracked » names an issue that existed
 
 | Id | Legacy item | Legacy source @ `87fe0d1c` | GAP / UXD | SwiftHFR | Verdict | Evidence |
 |---|---|---|---|---|---|---|
-| LP-216 | Reply composer presentation (full-screen cover from the reader, sheet for a new topic) | MessagesView.swift:5429-5443; MainWindow.swift:904-921 | GAP-653 | ReaderComposerPresenter, ReplyComposerView | intentional difference | GAP-653 UX change: legacy full-screen cover is the default on iPhone (#855); the experimental modern composer docks on the keyboard; iPad uses a sheet. ComposerFullScreenTests/onlyANewMessageAndANewTopicOpenFullScreen |
+| LP-216 | Reply composer presentation (full-screen cover from the reader, sheet for a new topic) | MessagesView.swift:5429-5443; MainWindow.swift:904-921 | GAP-653 | ReaderComposerPresenter, ReplyComposerView | intentional difference | GAP-653 UX change: since #1034 (2026-12-14) the modern composer is the only one, docked on the keyboard on an iPhone (« Ouvrir en plein écran par défaut » opens it full), a sheet on an iPad; from #855 to #1034 legacy's full-screen cover was the iPhone default and the docked composer an Expérimental option. ComposerEntryPointsHostedTests/theModernComposerOnEveryEntryPoint, ComposerFullScreenTests/onlyANewMessageAndANewTopicOpenFullScreen |
 | LP-217 | Header close button (xmark), disabled while sending | AnswerView.swift:774-781, 1376-1379 | — | ComposerHeader.closeButton | ported | ComposerChromeTests/closeAndDraftsWaitWhileSending; #653 |
 | LP-218 | Close with text: legacy saves the draft silently on dismiss | AnswerView.swift:603-620 | GAP-092 | ReplyComposerModel (close/keep/discard) | intentional difference | GAP-092 UX change: closing with text asks to keep or discard; swipe-down blocked. ReplyComposerDraftTests/closingWithTextAsksAndKeepsTheDraft, closingWithTextCanDiscardTheDraft, closingAnEmptiedTextRemovesTheDraftWithoutAsking |
 | LP-219 | Header send button (arrow.up), greyed when nothing to send, spinner while posting | AnswerView.swift:800-815, 425-436 | — | ComposerHeader.sendButton / SendState | ported | ComposerChromeTests/sendIsGreyedWithNothingToSendProminentWithTextAndASpinnerWhileSending; ReplyComposerSendTests/blankTextCannotBeSent |
-| LP-220 | Composer title (Répondre / Éditer / MP à X / Nouv. MP / Nouv. Sujet) | AnswerView.swift:765-771; MessagesView.swift:4308-4323; MainWindow.swift:908 | — | ComposerHeader.title (hidden in the modern floating header) | missing | `ReplyComposerView.title`: « Edition », « Nouveau sujet », « Nouveau message », « Répondre » (no recipient name, no `Nouv.` forms); no test, no GAP row. Opened: #1721 |
+| LP-220 | Composer title (Répondre / Éditer / MP à X / Nouv. MP / Nouv. Sujet) | AnswerView.swift:765-771; MessagesView.swift:4308-4323; MainWindow.swift:908 | GAP-944 | ComposerTitle.title(for:) (ReplyComposerView.title; the iPad bar draws it, the floating header announces it) | intentional difference | HFR β's own wording (operator 2026-12-13, #944): « Répondre », « Modifier » (not « Éditer »), « Nouveau sujet », « Nouveau MP » (not « Nouv. MP »), « MP à <pseudo> » from the target's `dest`. ComposerTitleTests. Done in #944 (ex-#1721) |
 | LP-221 | Reply POST: page form fetched at send, text CRLF, hash_check/pseudo, success only on HFR's success page | ReplyService.swift:144-215 | GAP-080 | HFRClient PostingFlow; ReplyPosting.swift | ported | PostingCaptureTests/reply, replyBrowserSemantics; PostingRefusalTests/capturedRefusals; ReplyComposerSendTests/aConfirmedReplyIsSentOnceThroughTheTopicFormAndClearsTheDraft |
 | LP-222 | Post success: "Hooray" toast, 0.8 s then close; reader reloads the last page keeping the reading position | AnswerView.swift:1493-1517; MessagesView.swift:5120-5193 | GAP-080, GAP-100 | ReplyComposerModel+Posting; TopicReaderModel write follow-up | intentional difference | GAP-080 ported with changes: after a reply the reader opens the topic's latest post. ReplyEntryTests/afterAReplyTheReaderOpensTheLastPageAtItsLastMessage |
 | LP-223 | Send failure: error toast ("Ooops", HFR message, "Session expirée", "Erreur serveur (N)"), text kept | AnswerView.swift:1518-1525; ReplyService.swift:10-47 | GAP-100, GAP-101 | ComposerMessages, ComposerBanner | intentional difference | GAP-100/GAP-101 UX change: a banner says whether something may have been posted and offers "Voir le sujet"; nothing is resent automatically. ReplyComposerSendTests/everyOtherOutcomeKeepsTheTextAndTheDraftAndSaysWhatHappened, checkingTheTopicIsOfferedOnlyAfterAnUnconfirmedSendAndKeepsTheDraft. The FEAT-009 expiry sheet is not seen in code; today the session message shows as a banner |

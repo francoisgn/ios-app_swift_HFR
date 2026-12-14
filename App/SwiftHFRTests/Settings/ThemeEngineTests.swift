@@ -5,16 +5,16 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// The theme engine (LOT-188): the stored theme, what Legacy leaves untouched, what a theme's tokens reach.
+/// The theme engine (LOT-188): the stored theme, what the no-theme state leaves untouched, what a theme's tokens reach.
 @MainActor
 struct ThemeEngineTests {
     // MARK: Stored theme
 
-    @Test func anEmptyStoreIsLegacyAndCreatingTheModelWritesNothing() throws {
+    @Test func anEmptyStoreIsTheDefaultThemeAndCreatingTheModelWritesNothing() throws {
         let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store, catalog: try ThemeFixtures.catalog())
-        #expect(model.theme.isLegacy && model.themeID == nil)
-        #expect(model.appearance == .standard)
+        #expect(model.theme.id == ThemeDefinition.defaultID && model.themeID == nil)
+        #expect(model.appearance.themeVariants == model.theme.variants)
         #expect(store.rawValue(forKey: "theme_id") == nil)
     }
 
@@ -26,25 +26,28 @@ struct ThemeEngineTests {
         model.select(theme)
         #expect(store.rawValue(forKey: "theme_id") == .string("test-theme"))
         #expect(ThemeSettingsModel(store: store, catalog: catalog).theme.id == "test-theme")
-        model.select(catalog.themes[0])
-        #expect(store.rawValue(forKey: "theme_id") == .string("legacy"))
-        #expect(ThemeSettingsModel(store: store, catalog: catalog).appearance == .standard)
+        // The default is stored as its id too, so a later default cannot change the choice.
+        model.select(catalog.theme(id: nil))
+        #expect(store.rawValue(forKey: "theme_id") == .string(ThemeDefinition.defaultID))
+        #expect(ThemeSettingsModel(store: store, catalog: catalog).theme.id == ThemeDefinition.defaultID)
     }
 
-    /// A theme a later version added, then removed, or a typo: Legacy is shown, and the stored id is left alone.
-    @Test func anUnknownIDReadsAsLegacyAndStaysInTheStore() throws {
-        let store = InMemorySettingsStore(["theme_id": .string("from-a-later-version")])
+    /// A theme a later version added, then removed, a typo, or the retired Legacy theme (#1026): the default theme is shown, and
+    /// the stored id is left alone.
+    @Test(arguments: ["from-a-later-version", "legacy"])
+    func anUnknownIDReadsAsTheDefaultAndStaysInTheStore(id: String) throws {
+        let store = InMemorySettingsStore(["theme_id": .string(id)])
         let model = ThemeSettingsModel(store: store, catalog: try ThemeFixtures.catalog())
-        #expect(model.theme.isLegacy && model.appearance == .standard)
+        #expect(model.theme.id == ThemeDefinition.defaultID && model.appearance.themeVariants != nil)
         model.mode = .dark
-        model.accentHue = 0.5
-        #expect(store.rawValue(forKey: "theme_id") == .string("from-a-later-version"))
+        #expect(store.rawValue(forKey: "theme_id") == .string(id))
     }
 
-    // MARK: Legacy is today's app
+    // MARK: No theme (`ThemeAppearance.standard`)
 
-    /// Legacy overrides nothing: no tokens, no design, no forced scheme, the screen fill of its style, the reader's page unflagged.
-    @Test func legacyChangesNothing() {
+    /// The no-theme state (what the Legacy theme drew until #1026; previews and hosted tests still build it) overrides nothing: no
+    /// tokens, no design, no forced scheme, the screen fill of its style, the reader's page unflagged.
+    @Test func noThemeChangesNothing() {
         let standard = ThemeAppearance.standard
         #expect(standard.themeVariants == nil && standard.fontDesign == nil && standard.forcedColorScheme == nil)
         #expect(standard.screenFill == .system)
@@ -54,7 +57,7 @@ struct ThemeEngineTests {
         #expect(standard.readerVariables.allSatisfy { !$0.name.hasPrefix("--app-theme-") })
         #expect(standard.readerScript.contains("removeAttribute('data-app-theme')"))
         #expect(!standard.readerScript.contains("setAttribute"))
-        // #1829: a live switch from a theme to Legacy takes its header tint back off the page.
+        // #1829: a live switch from a theme to no theme takes its header tint back off the page.
         #expect(standard.readerScript.contains("s.removeProperty('--header-tint');"))
     }
 
@@ -146,13 +149,14 @@ struct ThemeEngineTests {
         model.select(try #require(catalog.themes.first { $0.id == "single-theme" }))
         // Its one variant is the test theme's dark one: the app is dark whatever the picker says.
         #expect(model.appearance.forcedColorScheme == .dark && model.preferredColorScheme == .dark)
-        model.select(catalog.themes[0])
-        #expect(model.preferredColorScheme == .light)
+        // OG clair, the default (the catalog's built-in copy here), is the other single-variant case: always light.
+        model.select(catalog.theme(id: nil))
+        #expect(model.appearance.forcedColorScheme == .light && model.preferredColorScheme == .light)
     }
 
     // MARK: Shared definitions under a theme (#651: system tones, unchanged by a theme)
 
-    /// #651: the read and unread MP title tones hold on the rows of every bundled theme. The system tones are Legacy's; a gallery
+    /// #651: the read and unread MP title tones hold on the rows of every bundled theme. The system tones are the app's; a gallery
     /// theme's rows draw `textPrimary` and `textSecondary` on `surface` since #842 (its contrast test). Before #842 a theme did
     /// not recolour native rows or text (LOT-188 spec): what it decided was the appearance its rows show in (its own
     /// for a single variant), so the tones are checked on the system card of each appearance a theme shows in, and the theme's
@@ -161,8 +165,8 @@ struct ThemeEngineTests {
         let catalog = ThemeCatalog.bundled
         #expect(catalog.rejections.isEmpty, "\(catalog.rejections)")
         for theme in catalog.themes + [try ThemeFixtures.testTheme()] {
-            // The appearances the theme shows in: both for Legacy and two-variant themes, its own for a single variant.
-            let appearances: [Bool] = if case let .single(tokens)? = theme.variants { [!tokens.isLight] } else { [false, true] }
+            // The appearances the theme shows in: both for two-variant themes, its own for a single variant.
+            let appearances: [Bool] = if case let .single(tokens) = theme.variants { [!tokens.isLight] } else { [false, true] }
             for dark in appearances {
                 for contrast in [UIAccessibilityContrast.normal, .high] {
                     let traits = UITraitCollection { $0.userInterfaceStyle = dark ? .dark : .light; $0.accessibilityContrast = contrast }
@@ -175,8 +179,8 @@ struct ThemeEngineTests {
             }
             #expect(theme.contrastViolations.isEmpty, "\(theme.id)")
         }
-        // Legacy plus the test theme, in light and dark: a check that ran.
-        #expect(catalog.themes.contains { $0.isLegacy })
+        // A check that ran.
+        #expect(!catalog.themes.isEmpty)
     }
 
     /// WCAG ratio of two opaque UIKit colours (alpha composited over `background` first).

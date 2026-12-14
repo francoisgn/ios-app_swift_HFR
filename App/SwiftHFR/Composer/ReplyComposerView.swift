@@ -1,3 +1,4 @@
+import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (AnswerView, reply mode; new topic: sub-category `Picker`, :395-420, GAP-098; edit mode,
@@ -10,14 +11,15 @@ import SwiftUI
 // pinned to the keyboard safe area and off while the recipient or subject has focus (#599, GAP-085).
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
-// "Aa" bar under it (#653, `ComposerControlRow`). Differences: on an iPhone with Réglages › Expérimental › « Composer moderne » on
-// (#903, off by default since #855; `ModernComposer`), the composer is a card docked on the keyboard that grows with the text up to a
+// "Aa" bar under it (#653, `ComposerControlRow`). Differences: on an iPhone the composer is the modern one, the only one since #1034
+// (it left Réglages › Expérimental, #904): a card docked on the keyboard that grows with the text up to a
 // cap (`ComposerHeight`, `ComposerCardLayout`, GAP-653, b·operator); in the reader that card is a bar docked at the bottom of the
 // page, the page scrollable above it with the keyboard up, its taps ignored (#853, `ComposerPlacement`), elsewhere a sheet; the
 // full-screen toggle in the editor's corner, the control row inside the card and close, drafts and send as small floating
-// buttons (#854, `ComposerChrome`); with it off, and on an iPad, legacy's bar and the row under the card, in a full-height sheet
-// or, in an iPhone's reader, legacy's full-screen cover (#855). Inserted images show as chips in the card.
-/// The composer, a sheet, a full-screen cover or the reader's docked bar: a plain text editor, close and Send; a new topic adds
+// buttons (#854, `ComposerChrome`); Réglages › Rédaction › « Ouvrir en plein écran par défaut » opens it full (#1034). On an iPad,
+// legacy's bar and the row under the card, in a full-height sheet. Legacy's full-screen cover in an iPhone's reader (#855) is gone
+// (#1034). Inserted images show as chips in the card.
+/// The composer, a sheet or the reader's docked bar: a plain text editor, close and Send; a new topic adds
 /// its subject and sub-category (LOT-089); a new private message adds its recipient and subject (LOT-128, legacy "À :" field,
 /// `QuoteMessageViewController.m:306-330` @ 21173e77). Thin: every rule is in `ReplyComposerModel`.
 ///
@@ -60,15 +62,15 @@ struct ReplyComposerView: View {
     @State private var imageInserted = false
     /// "GIF Giphy" was tapped: `gifPanel` opens its sheet.
     @State private var gifRequested = false
-    /// The height chosen with the toggle; nil until then (partial on an iPhone for a reply or an edit; always full for a new
-    /// message or topic, #1137). Not remembered.
+    /// The height chosen with the toggle; nil until then (partial on an iPhone for a reply or an edit, full with « Ouvrir en plein
+    /// écran par défaut », #1034; always full for a new message or topic, #1137). Not remembered.
     @State private var chosenHeight: ComposerHeight?
     /// The archived drafts' picker is open (LOT-101).
     @State private var isShowingArchive = false
     /// The docked card's parts as last laid out (#653).
     @State private var measured = ComposerCardLayout()
-    /// Réglages › Expérimental (#903); nil keeps each option's default (hosted tests, previews).
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    /// Réglages › Rédaction › « Ouvrir en plein écran par défaut » (#1034); nil keeps its default (hosted tests, previews).
+    @Environment(GeneralSettingsModel.self) private var general: GeneralSettingsModel?
 
     init(
         model: ReplyComposerModel, placement: ComposerPlacement = .sheet, onClose: ((ReplyComposerModel.CloseReason) -> Void)? = nil
@@ -130,7 +132,7 @@ struct ReplyComposerView: View {
             onInsert: { insertImage($0) }
         )
         .modifier(ComposerSheetSettings(
-            isSheet: placement == .sheet, isModern: usesModernComposer, detent: detent,
+            isSheet: placement == .sheet, isModern: isPhone, detent: detent,
             dismissDisabled: model.closeNeedsChoice || model.isSending
         )).composerOrientationLock() // portrait while composing on an iPhone (#1706)
         .sheet(isPresented: $isShowingArchive, onDismiss: { focused = .text }, content: {
@@ -282,14 +284,11 @@ extension ReplyComposerView {
 
     private var isPhone: Bool { ComposerPlacement.isPhone(rootIdiom: rootIdiom) }
 
-    // EXPERIMENTAL(modernComposer, #904): replaces the full-height composer with legacy's bar and row (the iPad's, and legacy's
-    // full-screen cover in the reader, #855) by the compact card docked on the keyboard, on an iPhone (`ModernComposer`).
-    private var usesModernComposer: Bool {
-        ModernComposer.isActive(isPhone: isPhone, isOn: ExperimentalSettings.isOn(.modernComposer, in: experimental))
-    }
+    /// The modern composer's lighter chrome on an iPhone (controls in the card, floating buttons, #854); legacy's on an iPad.
+    private var chrome: ComposerChrome { ComposerChrome(isPhone: isPhone) }
 
-    /// The modern composer's lighter chrome: the controls in the card, floating buttons (#854).
-    private var chrome: ComposerChrome { ComposerChrome(isPhone: usesModernComposer) }
+    /// « Ouvrir en plein écran par défaut » (#1034), read at every body pass: each opening starts with no height chosen.
+    private var opensFullByDefault: Bool { general?.composerOpensFullScreen ?? SettingKey.composerOpensFullScreen.defaultValue }
 
     /// The controls, their height measured for the docked card (`ComposerCardLayout.controls`).
     private var measuredControls: some View {
@@ -298,17 +297,17 @@ extension ReplyComposerView {
             .composerProbe(.controls)
     }
 
-    /// An iPhone in regular height, for a reply or an edit: partial height first, and the toggle (#653); none for new content (#1137).
+    /// An iPhone in regular height, for a reply or an edit: the toggle (#653); none for new content (#1137).
     private var offersHeightToggle: Bool {
         ComposerHeight.offersToggle(
-            isPhone: usesModernComposer, verticalSizeClass: verticalSizeClass, opensFull: model.opensFullScreen
+            isPhone: isPhone, verticalSizeClass: verticalSizeClass, opensFull: model.opensFullScreen
         )
     }
 
     private var height: ComposerHeight {
         ComposerHeight.shown(
-            chosen: chosenHeight, isPhone: usesModernComposer, verticalSizeClass: verticalSizeClass,
-            largeText: dynamicTypeSize.isAccessibilitySize, opensFull: model.opensFullScreen
+            chosen: chosenHeight, isPhone: isPhone, verticalSizeClass: verticalSizeClass,
+            largeText: dynamicTypeSize.isAccessibilitySize, opensFull: model.opensFullScreen, startsFull: opensFullByDefault
         )
     }
 
@@ -351,7 +350,7 @@ extension ReplyComposerView {
     }
 
     private var title: String {
-        model.isEdit ? "Edition" : model.isNewTopic ? "Nouveau sujet" : model.isNewMessage ? "Nouveau message" : "Répondre"
+        ComposerTitle.title(for: model.target)
     }
 }
 

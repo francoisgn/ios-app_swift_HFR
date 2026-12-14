@@ -4,7 +4,7 @@ import UIKit
 
 // New in SwiftHFR (#842, operator decision of 2026-11-18, option B): a gallery theme recolours the native lists (rows, separators,
 // selection, section headers, the large title) through these modifiers, the only place that rule lives; #836 later merges the list
-// copies and their call sites, and the modifiers come along. Legacy applies none of them (pixel-identical, LOT-188).
+// copies and their call sites, and the modifiers come along. Without a theme none of them applies (pixel-identical, LOT-188).
 /// The colours a native list draws under a gallery theme (THEMES.md §3): a row and its text on `surface`, the selected row on
 /// `selection`, `separator`, and on `background` the screen of a sheet, the section headers and the large title. Each is
 /// dynamic (light and dark).
@@ -46,10 +46,10 @@ struct ThemedTableColors {
 }
 
 extension ThemeAppearance {
-    /// The colours of a themed native list, or nil for Legacy: the system's, untouched (no modifier is applied at all). Built once
+    /// The colours of a themed native list, or nil without a theme: the system's, untouched (no modifier is applied at all). Built once
     /// per theme (#1501): two reads of one appearance, or of two equal ones, return the same colour objects.
     var listColors: ThemedListColors? {
-        // Legacy has nothing to build: no lock, no key.
+        // Without a theme there is nothing to build: no lock, no key.
         guard themeVariants != nil else { return nil }
         return ThemedListColorsCache.shared.colors(for: self)
     }
@@ -80,7 +80,7 @@ extension View {
     /// accent, `accentText`): a foreground style set on the row would replace it. The background follows the list look (#1107):
     /// `surface` in the classic look, none in the dense one (the rows on the theme's background), and `selection` for a selected
     /// row in both, since a row background replaces the system's own selection fill. A row's own `listRowBackground` set inside
-    /// it wins (`listLookRows()`). `listLookRows()` and `listLookRow(isSelected:)` hand their rows to it under a theme. Legacy:
+    /// it wins (`listLookRows()`). `listLookRows()` and `listLookRow(isSelected:)` hand their rows to it under a theme. Without a theme:
     /// nothing.
     /// `isAlternate` marks every other row of a list: only the table look (`listStyle: ogTable`) draws it, in `alternateCell`.
     /// `position` (a section's rows, `ThemedSection` or `ThemedRows`) lets a flat theme outline the group (#1456,
@@ -94,27 +94,27 @@ extension View {
     /// A row's text under the theme (#842): `textPrimary` as the primary style and `textSecondary` as the secondary one, so
     /// `.primary` and `.secondary` text follow. For a row's own content (a topic, a conversation, a forum, a field), never
     /// around a `Button` whose label should keep the tint. Native text elsewhere keeps the system label of the appearance the
-    /// theme shows in, which its contrast test checks on `surface`. Legacy: nothing.
+    /// theme shows in, which its contrast test checks on `surface`. Without a theme: nothing.
     func themedRowText() -> some View { modifier(ThemedListText(role: .rowText)) }
 
     /// A list or form shown in a sheet on a plain `NavigationStack` (no `appScreenBackground()`): the theme's `background`
-    /// behind it, under its themed headers and rows (#842). Legacy: nothing.
+    /// behind it, under its themed headers and rows (#842). Without a theme: nothing.
     func themedListScreen() -> some View { modifier(ThemedListScreen()) }
 
     /// A section header or footer under the theme (#842): its text in `sectionHeader`, which holds 4.5:1 on `background`.
-    /// Legacy: nothing.
+    /// Without a theme: nothing.
     func themedSectionHeader() -> some View { modifier(ThemedListText(role: .sectionHeader)) }
 
     /// A destructive `Button` that is a row of a themed list (#1121): under a theme its label takes the theme's error text
     /// (`ThemeAppearance.themeErrorText`, #1659; the system red measures 3.75:1 on some themes' `surface`). The system still
     /// dims it when disabled, explicit style included (CI render of #1350: errorText at about 0.5 over `surface`), so no opacity
     /// is added here. Never on a `.plain`
-    /// button (the role's red does not reach its glyph), an alert, a dialog, a swipe action or a toolbar. Legacy: nothing.
+    /// button (the role's red does not reach its glyph), an alert, a dialog, a swipe action or a toolbar. Without a theme: nothing.
     func themedDestructive() -> some View { modifier(ThemedDestructive()) }
 
     /// A section **header** (never a footer) of a list under the theme: `themedSectionHeader()`, and in the table look
     /// (`listStyle: ogTable`, classic look) the forum's band, `headerBand` behind its text in `onHeaderBand` (#734). The band is
-    /// aligned with the card and its text inset; the dense look keeps the plain header. Legacy: nothing.
+    /// aligned with the card and its text inset; the dense look keeps the plain header. Without a theme: nothing.
     func themedBandHeader() -> some View { modifier(ThemedBandHeader()) }
 
     /// The info line of a row (the last poster and date) in the table look's `meta` (classic rows only, #1659); unchanged
@@ -125,7 +125,7 @@ extension View {
     /// (#734).
     func themedCounter() -> some View { modifier(ThemedTableText(role: .counter)) }
 
-    /// A screen's large title under the theme (#842): `title`, which holds 4.5:1 on `background`. Legacy: nothing.
+    /// A screen's large title under the theme (#842): `title`, which holds 4.5:1 on `background`. Without a theme: nothing.
     func themedTitle() -> some View { modifier(ThemedListText(role: .title)) }
 }
 
@@ -138,8 +138,8 @@ struct ThemedListRow: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.colorScheme) private var scheme
 
-    /// Legacy keeps `content` as is, but for the values « Doux » sets on a section's rows (#1221); only a change between Legacy and
-    /// a theme changes the structure, which the user asked for (as `appScreenBackground()`), never a flip of appearance.
+    /// `content` stays as is without a theme, but for the values « Doux » sets on a section's rows (#1221); only a change between no
+    /// theme and a theme changes the structure, which the user asked for (as `appScreenBackground()`), never a flip of appearance.
     @ViewBuilder func body(content: Content) -> some View {
         if let colors = appearance.listColors {
             let separator = Color(uiColor: colors.separator)
@@ -225,7 +225,7 @@ private struct ThemedBandHeader: ViewModifier {
     }
 }
 
-/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, Legacy and the
+/// A row's `meta` or `counter` text in the table look's classic rows; the content as is for every other theme, no theme and the
 /// dense look, whose rows sit on the page, where only the row text tokens are checked (#1659: OG gris's `meta` and `counter`
 /// hold on its rows, not on its mid-grey page).
 private struct ThemedTableText: ViewModifier {
@@ -258,8 +258,8 @@ private struct ThemedDestructive: ViewModifier {
 private struct ThemedListScreen: ViewModifier {
     @Environment(\.themeAppearance) private var appearance
 
-    /// Values only, as `appScreenBackground()` (#1673): a change between Legacy and a theme (a season's included) keeps the sheet's
-    /// state. Legacy's `.automatic` and empty background are what no modifier gives.
+    /// Values only, as `appScreenBackground()` (#1673): a change between no theme and a theme (a season's included) keeps the sheet's
+    /// state. The `.automatic` and empty background are what no modifier gives.
     func body(content: Content) -> some View {
         let colors = appearance.listColors
         content
@@ -286,8 +286,8 @@ struct ThemedRows<Content: View>: View {
     }
 }
 
-/// A list section whose rows, header and footer follow the theme (#842, #1540); Legacy draws what `Section` draws. The header is
-/// the table look's band (`themedBandHeader()`), the footer the plain section text (`themedSectionHeader()`, never a band).
+/// A list section whose rows, header and footer follow the theme (#842, #1540); without a theme it draws what `Section` draws. The
+/// header is the table look's band (`themedBandHeader()`), the footer the plain section text (`themedSectionHeader()`, never a band).
 /// Every Réglages or form section goes through this, so a theme's band reaches all of them.
 struct ThemedSection<Header: View, Footer: View, Content: View>: View {
     private let header: Header
@@ -368,7 +368,7 @@ extension ThemedSection where Header == Text, Footer == EmptyView {
     }
 }
 
-/// Error text on a list row (#842): the system red for Legacy, as before; under a theme its error text (`themeErrorText`: its
+/// Error text on a list row (#842): the system red without a theme, as before; under a theme its error text (`themeErrorText`: its
 /// `errorText` token, else the app's `AccessibleColors.errorText`, #1659), which the theme's contrast test checks on its rows: the
 /// system red is under 4.5:1 on some themes' rows.
 struct ThemedErrorStyle: ShapeStyle {
@@ -380,8 +380,8 @@ struct ThemedErrorStyle: ShapeStyle {
     }
 }
 
-/// Error text that is `AccessibleColors.errorText` under Legacy and the theme's error text under a theme (#1659): for a row
-/// that already used the accessible red under Legacy (the « Plus » destructive entry, an expired account, the bookmarks' error
+/// Error text that is `AccessibleColors.errorText` without a theme and the theme's error text under a theme (#1659): for a row
+/// that already used the accessible red without a theme (the « Plus » destructive entry, an expired account, the bookmarks' error
 /// icon).
 struct AccessibleErrorStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
@@ -390,11 +390,11 @@ struct AccessibleErrorStyle: ShapeStyle {
 }
 
 extension ShapeStyle where Self == ThemedErrorStyle {
-    /// `ThemedErrorStyle`: `.red` for Legacy, the accessible error colour under a theme.
+    /// `ThemedErrorStyle`: `.red` without a theme, the accessible error colour under a theme.
     static var themedError: ThemedErrorStyle { ThemedErrorStyle() }
 }
 
 extension ShapeStyle where Self == AccessibleErrorStyle {
-    /// `AccessibleErrorStyle`: the accessible error colour for Legacy, the theme's error text under a theme.
+    /// `AccessibleErrorStyle`: the accessible error colour without a theme, the theme's error text under a theme.
     static var accessibleError: AccessibleErrorStyle { AccessibleErrorStyle() }
 }

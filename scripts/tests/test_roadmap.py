@@ -1095,7 +1095,7 @@ class WeeklyCounts(unittest.TestCase):
         import build
         self.assertEqual([k for k, *_ in build.EXPERIMENTAL], [c for c, _ in build.experimental_cases()])
         self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
-        out = build.slide_experimental({"captures": {"modernComposer": "assets/x.png"}})
+        out = build.slide_experimental({"captures": {"searchTab": "assets/x.png"}})
         self.assertIn('src="assets/x.png"', out)
         self.assertIn('<div class="ph cap"><img src="assets/x.png"', out)  # a capture: unframed
         self.assertIn('<div class="ph">', out)  # a screen plan keeps the phone frame

@@ -822,9 +822,9 @@ def slide_today(D):
 
 ORIENTATION = [
     ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
-    ('home', "Le thème d'ezzz reprend l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
+    ('home', "Le thème de l'app courante est retiré", "HFR β n'a plus le thème d'ezzz (#1026, ADR 0017) : s'il était choisi, l'app ouvre le thème par défaut."),
     ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
-    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
+    ('sparkle', "Chaque thème est libre", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
 ]
 
 
@@ -878,7 +878,6 @@ SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
 # One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
 # `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
 EXPERIMENTAL = [
-    ('modernComposer', 'Composer moderne', "Le composer s'ouvre en carte posée sur le clavier, le sujet reste visible au-dessus.", 'composer'),
     ('uploaderV2', 'Uploader img3 v2', "Durée de chaque envoi, suppression chez l'hébergeur (si l'appareil a le lien), miniature à ouvrir en grand{soon}.", 'uploader'),
     ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
     ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
@@ -904,13 +903,7 @@ def plan_shapes(kind):
     """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (#1381)."""
     g, o, ink = '#d9d3c5', '#f2691c', '#16130f'
     out = [box(55, 8, 40, 10, ink, 6)]
-    if kind == 'composer':
-        out += [box(14, 34 + 18 * k, 122 if k % 3 else 90, 8, g) for k in range(7)]
-        out += [box(0, 196, 150, 104, '#2b2824', 0)]
-        out += [box(8 + 17.5 * c, 232 + 22 * r, 14, 16, '#5a554e', 4) for r in range(3) for c in range(8)]
-        out += [box(8, 140, 134, 62, '#fff', 14, 'box-shadow:0 4px 14px rgba(0,0,0,.25)'), box(18, 152, 90, 8, g), box(18, 168, 60, 8, g), box(112, 168, 24, 24, o, 12)]
-        out += [box(112, 108, 26, 26, '#fff', 13, 'box-shadow:0 2px 8px rgba(0,0,0,.25)')]
-    elif kind == 'uploader':
+    if kind == 'uploader':
         for k, c in enumerate(('#cfd8ff', '#ffd9c2', '#d4f0e6', '#ece3ff')):
             x, y = 12 + 66 * (k % 2), 36 + 82 * (k // 2)
             out += [box(x, y, 60, 60, c, 10), box(x, y + 66, 34, 10, o, 5), box(x + 44, y + 66, 14, 10, g, 5)]

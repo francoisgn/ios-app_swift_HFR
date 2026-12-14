@@ -6,6 +6,8 @@
 - **Depends on:** LOT-121 (theme parity), LOT-083 (reader), #568/PR #577 (message separation tokens), #570/PR #576 (`RowTint`)
 - **Feature spec:** [FEAT-010](../features/FEAT-010.md); this file is the lot's side of it.
 
+> **Since #1026** (2026-12-14, [ADR 0017](../adr/0017-app-identity-and-direction.md) C1): the dark styles specified here were the Legacy theme's, and went with it: Réglages › Thème no longer shows them and the model no longer reads `theme_dark_style` (it stays stored). The rest of this spec is the lot's record.
+
 ## Legacy sources
 - `Classes/ThemeColors.m:164` @ `2440d79`: the dark background, `rgb(23, 24, 26)` = #17181A, scaled by the brightness setting. `Classes/Constants.h:52-55`: the `Theme` enum (light, dark only: no OLED).
 - `HFRswift/Swift/AppSettingsView.swift:370-399` (`themeSection`, the Thème section, kept by LOT-121) @ `2440d79`. Bybifok PR #5: ideas only (#0B0B0C, OLED, 1 pt separators), no code taken.

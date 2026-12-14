@@ -8,7 +8,7 @@ enum ReaderComposer: Hashable, Sendable {
     case privateMessage
 }
 
-/// The page under an open composer (#653, operator 2026-11-10): on an iPhone with the modern composer (#904) it is a bar docked
+/// The page under an open composer (#653, operator 2026-11-10): on an iPhone the composer (the modern one, #904, #1034) is a bar docked
 /// at the bottom of the page (#853) and the page above it still scrolls, with the keyboard up too, so the message being
 /// answered can be read again; but its taps and actions are ignored while the composer is open. A link, a message menu, a
 /// video, a quote, the reply button, a page change or a refresh would navigate, open a menu, start a second composer or reload
@@ -40,8 +40,6 @@ struct ReaderComposerGuard: ViewModifier {
     let controller: ReaderWebController?
     /// "Editer" has its composer open.
     let isEditing: Bool
-    /// Réglages › Expérimental (#903); nil keeps each option's default.
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     /// The idiom `RootLayout` decided for the scene; nil outside the roots (`ComposerPlacement.isPhone`).
     @Environment(\.rootLayoutIdiom) private var rootIdiom: UIUserInterfaceIdiom?
 
@@ -53,14 +51,13 @@ struct ReaderComposerGuard: ViewModifier {
                 controller?.offersSelectionQuote = model.offersSelectionQuote
             }
             .navigationBarBackButtonHidden(model.suspendsPageInteractions)
-            // EXPERIMENTAL(modernComposer, #904): replaces the bottom bar by the docked composer while it is open (#853); with
-            // the option off the placement is a sheet or legacy's cover and the bar stays, as before.
+            // The docked composer takes the bottom bar's place while it is open (#853); under a sheet (an iPad) the bar stays.
             .toolbar(hidesBottomBar ? .hidden : .automatic, for: .bottomBar)
     }
 
     private var hidesBottomBar: Bool {
         Self.hidesBottomBar(
-            placement: .reader(experimental: experimental, rootIdiom: rootIdiom),
+            placement: .reader(rootIdiom: rootIdiom),
             composerIsOpen: model.suspendsPageInteractions
         )
     }
