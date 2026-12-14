@@ -144,6 +144,10 @@ struct SettingsView: View {
                 Toggle("Swipe changement de page", isOn: $topics.swipesPages)
                 ReplyButtonRow(topics: topics)
             }
+            // #1034: the composer's own settings (no legacy counterpart: legacy's composer always opened full screen).
+            ThemedSection("Rédaction") {
+                ComposerFullScreenRow(general: general)
+            }
             SecuritySettingsSections()
             MaintenanceSection(model: maintenance)
             ThemedSection("À propos") {

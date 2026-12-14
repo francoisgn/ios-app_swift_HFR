@@ -12,7 +12,7 @@ private let composerSizes: [ComposerSize] = [ListDensity.regular, .compact].flat
 
 /// Issue #895 (operator, 2026-11-14; the Claude iOS app's composer is the reference): the modern composer's margins are one
 /// shared gap, `FloatingSpacing.gap` (operator decision of 2026-11-16 on #820 and #895, about 8 pt), its buttons and tools have
-/// one icon size, and every hit area stays at least 44 pt. Legacy's chrome (an iPad, or « Composer moderne » off) keeps its
+/// one icon size, and every hit area stays at least 44 pt. Legacy's chrome (an iPad, the only place left for it since #1034) keeps its
 /// paddings.
 @MainActor
 struct ModernComposerInsetsTests {

@@ -39,7 +39,8 @@ import Testing
             "icon_previous", "icon_revert_asked",
             // LOT-166: the two seasonal toggles, new.
             "season.automatic", "season.animations", "season.fir", "season.noel.activeYear", "season.samain.activeYear",
-            // #903: the Réglages › Expérimental switches, new.
+            // #903: the Réglages › Expérimental switches, new (`experimental.modernComposer` unread since #1034, kept so old
+            // stores decode).
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
             // #1003: the first activation of « Chargement des images », new.
@@ -51,7 +52,9 @@ import Testing
             // #1058: the Favoris « Non lus / Tous » button, new.
             "favorites_unread_only",
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
-            "last_check_aq"
+            "last_check_aq",
+            // #1034: « Ouvrir en plein écran par défaut » of the composer, new.
+            "composer.opensFullScreen"
         ]
         #expect(Set(SettingKey.allKeys) == legacy)
     }
@@ -98,7 +101,7 @@ import Testing
         #expect(store.value(for: SettingKey.seasonalAnimations))
         #expect(store.value(for: SettingKey.seasonalFir))
         #expect(store.value(for: SettingKey.noelActiveYear) == nil)
-        // #903: every experimental switch is off; the modern composer too since #855 delivered legacy's.
+        // #903: every experimental switch is off. `experimentalModernComposer` is no longer read (#1034): its default stays.
         #expect(!store.value(for: SettingKey.experimentalModernComposer))
         #expect(!store.value(for: SettingKey.experimentalSearchTab))
         #expect(!store.value(for: SettingKey.experimentalMPDarkTopic))
@@ -107,6 +110,7 @@ import Testing
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted), "#1003: no activation yet")
         #expect(!store.value(for: SettingKey.experimentalPageBubble), "#1690: the page bubble is off by default")
         #expect(!store.value(for: SettingKey.experimentalUploaderV2), "#1754: the default uploader stays")
+        #expect(!store.value(for: SettingKey.composerOpensFullScreen), "#1034: the composer opens at partial height by default")
     }
 
     /// LOT-166: one set of Noël keys per season, named after its year (THEMES.md §5), all empty at first.

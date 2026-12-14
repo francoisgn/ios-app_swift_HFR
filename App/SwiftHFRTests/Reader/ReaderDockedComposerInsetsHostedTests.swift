@@ -88,11 +88,7 @@ extension ReaderDockedComposerInsetsHostedTests {
         }
         let reader = TopicReaderModel(target: ReaderTarget(source: .topic(readerTopic), page: 1), title: "Sujet", source: pages)
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: true)
-        let root = DockedReaderHost(
-            reader: reader, composer: ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts), settings: settings
-        )
+        let root = DockedReaderHost(reader: reader, composer: ComposerFixture.services(poster: ScriptedPoster([]), drafts: drafts))
         .environment(\.composerLayoutProbe, box.probe)
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -190,11 +186,10 @@ private final class InsetsFramesBox {
     }
 }
 
-/// The real reader in its navigation stack, its reply composer docked (« Composer moderne » on).
+/// The real reader in its navigation stack, its reply composer docked.
 private struct DockedReaderHost: View {
     let reader: TopicReaderModel
     let composer: ComposerServices
-    let settings: ExperimentalSettings
 
     var body: some View {
         NavigationStack {
@@ -210,7 +205,6 @@ private struct DockedReaderHost: View {
                 composer: composer
             )
         }
-        .environment(settings)
         // A short window reads as compact height, where the composer opens full: a phone in portrait, keyboard up, is regular.
         .environment(\.verticalSizeClass, .regular)
     }

@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 @MainActor
-private final class OffProbeBox {
+private final class EntryProbeBox {
     var frames: [ComposerLayoutProbe.Part: CGRect] = [:]
     var layout = ComposerCardLayout()
 
@@ -16,23 +16,23 @@ private final class OffProbeBox {
 
 @MainActor
 @Observable
-private final class OffReaderState {
+private final class EntryReaderState {
     var composer: ReplyComposerModel?
     var docked: DockedComposer?
     init(_ composer: ReplyComposerModel?) { self.composer = composer }
 }
 
 /// The reader's presenter with no forced placement, as the reply, edit and author-menu MP flows attach it.
-private struct OffReader: View {
-    @Bindable var state: OffReaderState
+private struct EntryReader: View {
+    @Bindable var state: EntryReaderState
 
     var body: some View {
-        OffPage(state: state).modifier(ReaderComposerPresenter(composer: $state.composer) { _, _ in })
+        EntryPage(state: state).modifier(ReaderComposerPresenter(composer: $state.composer) { _, _ in })
     }
 }
 
-private struct OffPage: View {
-    let state: OffReaderState
+private struct EntryPage: View {
+    let state: EntryReaderState
     @Environment(\.dockedComposer) private var docked
 
     var body: some View {
@@ -40,41 +40,29 @@ private struct OffPage: View {
     }
 }
 
-/// #904's acceptance: with Réglages › Expérimental › « Composer moderne » off, no modern-only behaviour runs, on every composer
-/// entry point.
+/// #1034: the modern composer is the only one (#904 left Réglages › Expérimental), on every composer entry point, and
+/// Réglages › Rédaction › « Ouvrir en plein écran par défaut » opens it full screen.
 ///
-/// Drawn only by `App/SwiftHFR/Experimental/ModernComposer/`, and so never reported with the switch off (`ComposerLayoutProbe`):
-/// - the floating close, drafts and send buttons and the close glyph (`FloatingComposerButtons`);
-/// - the reader's docked bar fill (`DockedComposerBar`);
-/// - the editor's height toggle (`ComposerEditorCard`, only where `ComposerHeight.offersToggle`).
+/// On an iPhone, drawn by the modern composer's parts and seen through `ComposerLayoutProbe`: the floating close, drafts and send
+/// buttons and the close glyph (`FloatingComposerButtons`), the reader's docked bar fill (`DockedComposerBar`), the editor's height
+/// toggle (`ComposerEditorCard`, where `ComposerHeight.offersToggle`); by their effect: the controls inside the card
+/// (`ComposerChrome.controlsInCard`), the partial height (the editor capped at `ComposerCardLayout.editorHeight`, read from the
+/// layout, so the check does not depend on a software keyboard) or, with the setting on, the full height with the toggle still
+/// there; the docked placement (`ComposerPlacement`): the page sees the docked composer at its height, nothing is presented.
 ///
-/// Checked by their effect:
-/// - the controls inside the card (`ComposerChrome.controlsInCard`), which also gates the round tool chips and the in-card "Aa"
-///   bar's hairline;
-/// - the partial height: the editor capped at `ComposerCardLayout.editorHeight` (`ComposerHeight`), read from the layout, so
-///   the check does not depend on a software keyboard;
-/// - the docked placement (`ComposerPlacement`): the page sees no docked composer, and the reader shows legacy's cover.
+/// On an iPad none of these parts is drawn: legacy's bar and its title, the row under the card, a full-height sheet, and in the
+/// reader a sheet that does not cover the screen; the setting changes nothing there.
 ///
-/// Shared by both paths, so it runs with the switch off too (the split, not modern behaviour): `ComposerPlacement.reader`,
-/// `ComposerHeight.shown`, `ComposerChrome.sheet`'s insets, `ComposerSheetSettings`, `DockedComposerBar`'s pass-through,
-/// `ComposerCardLayout`.
-///
-/// Not observed here, covered elsewhere:
-/// - `ReaderComposerGuard` (the reader's bottom bar), by `ComposerPlacementTests.theBottomBarMakesWayOnlyForAnOpenDockedComposer`;
-/// - `ComposerSheetSettings`'s detent and opaque background, inert for a view hosted as a window's root. Both derive from
-///   `usesModernComposer` and the height asserted here.
-///
-/// The switch on is the control twin: on an iPhone every one of these parts is seen, so the off case cannot pass because a
-/// probe went blind. An iPad never runs the modern composer.
+/// Every run stores « Composer moderne » off, as a build before #1034 could have: the value is ignored on read.
 @MainActor
 @Suite(.serialized)
-struct ModernComposerOffHostedTests {
+struct ComposerEntryPointsHostedTests {
     /// A composer's way in: a list's sheet (a new topic's, a reply's), a new MP's sheet, or the reader's presenter.
     enum Entry: CaseIterable, Sendable {
         case listSheet, newMessageSheet, reader
     }
 
-    /// Drawn only by the option's folder (or, for the toggle, only where the modern composer offers it).
+    /// Drawn only by the modern composer (the toggle only where it offers it).
     private static let modernOnlyParts: Set<ComposerLayoutProbe.Part> = [.close, .drafts, .send, .closeGlyph, .fill, .heightToggle]
     /// Drawn by the floating buttons of every modern composer (drafts only where a topic archives drafts).
     private static let floatingParts: Set<ComposerLayoutProbe.Part> = [.close, .send, .closeGlyph]
@@ -84,7 +72,7 @@ struct ModernComposerOffHostedTests {
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     private struct Hosted {
-        let box: OffProbeBox
+        let box: EntryProbeBox
         /// The reader's page: the docked composer it sees; nil for a list's sheet.
         let docked: DockedComposer?
         /// The reader's presentation, nil when the composer is the docked bar or a list's sheet.
@@ -103,22 +91,26 @@ struct ModernComposerOffHostedTests {
         }
     }
 
-    private func host(_ entry: Entry, modernComposer: Bool) async throws -> Hosted {
-        let box = OffProbeBox()
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: modernComposer)
+    private func host(_ entry: Entry, opensFullByDefault: Bool) async throws -> Hosted {
+        let box = EntryProbeBox()
+        let store = InMemorySettingsStore()
+        // A build before #1034 stored the switch (off by default since #855): ignored on read.
+        store.set(false, for: SettingKey.experimentalModernComposer)
+        let general = GeneralSettingsModel(store: store)
+        general.composerOpensFullScreen = opensFullByDefault
         let model = model(entry)
-        let state = OffReaderState(model)
+        let state = EntryReaderState(model)
         let root: AnyView = switch entry {
         case .listSheet, .newMessageSheet: AnyView(ReplyComposerView(model: model, placement: .sheet) { _ in })
-        case .reader: AnyView(OffReader(state: state))
+        case .reader: AnyView(EntryReader(state: state))
         }
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let controller = UIHostingController(
             rootView: root
-                .environment(settings)
+                .environment(ExperimentalSettings(store: store))
+                .environment(general)
                 .environment(\.composerLayoutProbe, box.probe)
-                // An accessibility size opens the modern composer at full height (#749): pinned so the twin sees the card.
+                // An accessibility size opens the composer at full height (#749): pinned so the partial card is seen.
                 .environment(\.dynamicTypeSize, .large)
                 .appTypography(TextScale(percent: 100), density: .regular)
         )
@@ -139,24 +131,25 @@ struct ModernComposerOffHostedTests {
     }
 
     @Test(arguments: Entry.allCases, [false, true])
-    func theOptionsFolderRunsOnlyWithTheSwitchOnAnIPhone(entry: Entry, modernComposer: Bool) async throws {
-        let modern = isPhone && modernComposer
-        let hosted = try await host(entry, modernComposer: modernComposer)
+    func theModernComposerOnEveryEntryPoint(entry: Entry, opensFullByDefault: Bool) async throws {
+        let hosted = try await host(entry, opensFullByDefault: opensFullByDefault)
         let frames = hosted.box.frames
         let card = try #require(frames[.card], "the composer is laid out")
         let controls = try #require(frames[.controls])
         let editor = try #require(frames[.editor])
         let cap = hosted.box.layout.editorHeight
         let drawn = Set(frames.keys)
-        if modern {
-            // The control twin: the probes see the folder's parts.
+        if isPhone {
             #expect(Self.floatingParts.isSubset(of: drawn), "\(entry): \(drawn)")
             #expect(card.insetBy(dx: -0.5, dy: -0.5).contains(controls), "\(entry): controls in the card")
             #expect(frames[.title] == nil, "\(entry): no title strip (#972)")
             if entry == .newMessageSheet {
-                // A new private message opens full screen with no way to shrink it (#1137).
+                // A new private message opens full screen with no way to shrink it (#1137), whatever the setting.
                 #expect(editor.height > cap + 1, "\(entry): full height, the editor past the partial cap \(cap): \(editor)")
                 #expect(frames[.heightToggle] == nil, "\(entry): no height toggle")
+            } else if opensFullByDefault {
+                #expect(editor.height > cap + 1, "\(entry): full height by default, the editor past the partial cap \(cap): \(editor)")
+                #expect(frames[.heightToggle] != nil, "\(entry): the toggle still reduces it")
             } else {
                 #expect(abs(editor.height - cap) < 1, "\(entry): partial height, the editor at its cap \(cap): \(editor)")
                 #expect(frames[.heightToggle] != nil, "\(entry): the height toggle")
@@ -164,7 +157,7 @@ struct ModernComposerOffHostedTests {
             if entry != .newMessageSheet { #expect(frames[.drafts] != nil, "\(entry): a topic reply archives drafts") }
             if entry == .reader {
                 #expect(frames[.fill] != nil, "the docked bar")
-                #expect(hosted.docked == .partial)
+                #expect(hosted.docked == (opensFullByDefault ? .full : .partial))
                 #expect(hosted.presentation == nil, "docked, not presented")
             }
         } else {
@@ -175,8 +168,8 @@ struct ModernComposerOffHostedTests {
             if entry == .reader {
                 #expect(hosted.docked == nil, "the page sees no docked composer")
                 let presentation = try #require(hosted.presentation, "presented")
-                // `coversTheScreen` (ComposerPlacementSwitchHostedTests.swift): SwiftUI's cover is `.overFullScreen`.
-                #expect(presentation.coversTheScreen == isPhone, "legacy's cover on an iPhone, a sheet on an iPad")
+                // `coversTheScreen` (ComposerPlacementSwitchHostedTests.swift): an iPad's reader composer is a sheet.
+                #expect(!presentation.coversTheScreen, "a sheet on an iPad")
             }
         }
     }

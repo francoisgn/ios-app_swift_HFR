@@ -11,7 +11,8 @@ import SwiftUI
 /// in landscape) the system shows every sheet at full height whatever its detents, so there is no toggle there (the reader's
 /// docked bar fills the reader there too).
 /// Every opening of a reply or an edit starts at partial height: the height chosen with the toggle is not remembered
-/// (operator, 2026-11-10).
+/// (operator, 2026-11-10); Réglages › Rédaction › « Ouvrir en plein écran par défaut » makes every opening start at full height
+/// instead, the toggle still reducing it (#1034, operator 2026-12-13).
 ///
 /// Legacy shows the composer full screen (`MessagesView.swift:5429-5443`, `coverVerticalFullScreen` @ 87fe0d1c): the partial
 /// height is a (b) evolution asked by the operator (GAP-653).
@@ -29,14 +30,15 @@ enum ComposerHeight: Equatable {
 
     /// The height the sheet shows: the one `chosen` with the toggle; before any choice, partial, or full at an accessibility
     /// text size (`largeText`), where the control row takes two tall rows and a third of the screen leaves no line for the text
-    /// (measured at AX XL on the iPhone 18 Pro Max simulator, #749; operator decision, confirmed 2026-11-11). Full without the
-    /// toggle (an iPad, or compact height, where the system shows the sheet full anyway), whatever was chosen in regular height.
+    /// (measured at AX XL on the iPhone 18 Pro Max simulator, #749; operator decision, confirmed 2026-11-11), or full with
+    /// « Ouvrir en plein écran par défaut » (`startsFull`, #1034). Full without the toggle (an iPad, or compact height, where the
+    /// system shows the sheet full anyway), whatever was chosen in regular height.
     static func shown(
         chosen: ComposerHeight?, isPhone: Bool, verticalSizeClass: UserInterfaceSizeClass?, largeText: Bool = false,
-        opensFull: Bool = false
+        opensFull: Bool = false, startsFull: Bool = false
     ) -> ComposerHeight {
         guard offersToggle(isPhone: isPhone, verticalSizeClass: verticalSizeClass, opensFull: opensFull) else { return .full }
-        return chosen ?? (largeText ? .full : .partial)
+        return chosen ?? (largeText || startsFull ? .full : .partial)
     }
 
     /// The other height.
@@ -99,7 +101,7 @@ struct ComposerCardLayout: Equatable {
     static func room(window: CGFloat, topInset: CGFloat, keyboard: CGFloat, line: CGFloat) -> CGFloat {
         max(0, window - topInset - navigationBarHeight - keyboard - pageStripLines * line)
     }
-    /// The space above and below the card with legacy's chrome (an iPad, or the option off). The modern composer's is
+    /// The space above and below the card with legacy's chrome (an iPad). The modern composer's is
     /// `ComposerChrome.cardInsets` (#895).
     static let gap: CGFloat = 8
 
@@ -141,14 +143,14 @@ struct ComposerCardLayout: Equatable {
     }
 }
 
-/// The settings a composer sheet gives its presentation (a list's composer, an iPad's, the reader's with the option off): its
+/// The settings a composer sheet gives its presentation (a list's composer, an iPad's): its
 /// one detent, no swipe-down while closing needs a choice or a send runs, and for the modern composer only (#904) an opaque
 /// background (a sheet below full height is glass, and the dimmed page showed through the editor in dark mode, iOS 27.1
 /// simulator). None for the reader's docked bar (#853): set from inside the reader, they would reach the reader's own
 /// presentation.
 struct ComposerSheetSettings: ViewModifier {
     let isSheet: Bool
-    /// The modern composer (`ModernComposer.isActive`): the background stays opaque across the toggle.
+    /// The modern composer (an iPhone's): the background stays opaque across the toggle.
     let isModern: Bool
     /// The sheet's only detent (`ComposerHeight.detent(cardHeight:)`).
     let detent: PresentationDetent
@@ -166,7 +168,7 @@ struct ComposerSheetSettings: ViewModifier {
         }
     }
 
-    // EXPERIMENTAL(modernComposer, #904): replaces the system's sheet background by an opaque one.
+    /// The modern composer's sheet: the system's background replaced by an opaque one.
     private struct OpaqueWhenModern: ViewModifier {
         let isModern: Bool
 

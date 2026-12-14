@@ -44,7 +44,9 @@ import Testing
         // #1060: notifications follow this device's iOS permission, like the badge.
         "mp_notifications_enabled": .device,
         // LOT-133: the last time this device showed the Alertes Qualitay list (ADR 0013 appendix E: "AQ counter and last check", No).
-        "last_check_aq": .device
+        "last_check_aq": .device,
+        // #1034: how the composer opens is a presentation of this device's screen, like the text size.
+        "composer.opensFullScreen": .device
     ]
 
     @Test func everyCatalogueKeyHasTheMatrixScope() {
