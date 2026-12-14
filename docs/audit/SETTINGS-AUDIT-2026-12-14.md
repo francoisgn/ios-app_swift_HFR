@@ -97,15 +97,17 @@ These have no Réglages row at `87fe0d1c` but are choices the member makes elsew
 | L57 | Favoris: super-favourite topics (list) | `SuperFavoritesIds` | empty | `HFRswift/Swift/Favorites.swift:132-133` |
 | L58 | Favoris: collapsed sections (list) | `CollapsedFavoriteSectionIDs` | empty | `Favorites.swift:159-160` |
 | L59 | Smiley picker: the app's own favourite smileys (list) | file `Documents/smiley_favorites_cache2` | empty | `Classes/SmileyCache.m:350-439` |
-| L60 | Composer: uploaded images history (list) | file `Documents/rehostImagesSwiftUI.json` (older: `rehostImages.plist`, `Classes/Constants.h:88`) | empty | `HFRswift/Swift/ReplyService.swift:1895-1920` |
+| L60 | Composer: uploaded images history (list) | file `Documents/rehostImagesSwiftUI.json` (older: `rehostImages.plist`, `Classes/Constants.h:88`) | empty | `HFRswift/Swift/ReplyService.swift:1935-1965` |
 
-Legacy total: 28 (live screen) + 15 (ObjC-only) + 14 (outside Réglages, L47-L60) = **57** items. Legacy has no `embedded_videos`, `mp_check_interval`, app lock, theme gallery, season keys or per-account MP storage state (`git grep` at `87fe0d1c` over `HFRswift/*.swift` and `Classes/*.m`: no hit).
+| L61 | Smiley search: recent searches (list) | `smileySearchHistory_v1` | empty | `HFRswift/Swift/SmileySearchService.swift:78-140`; used at `AnswerView.swift:2327` |
+
+Legacy total: 28 (live screen) + 15 (ObjC-only) + 15 (outside Réglages, L47-L61) = **58** items. Legacy has no `embedded_videos`, `mp_check_interval`, app lock, theme gallery, season keys or per-account MP storage state (`git grep` at `87fe0d1c` over `HFRswift/*.swift` and `Classes/*.m`: no hit).
 
 ## 2. HFR β inventory
 
-At `fork-base`, the catalogue `SettingKey.all` holds **64 keys** (`SettingKey.swift:12-264`). Beyond it: the Noël and Samain per-year keys, the 14 July and Legacy-restore keys (`SettingKey+Seasons.swift`), `mp_list_segment.<account>` (`MPListSegmentStore.swift:8`), the per-account `mpstorage.<account>` state, three one-time notice flags, six smiley UI keys, two member-edited lists, the four member-edited stores (super-favourites, collapsed sections, smiley favourites, upload history), `defaults.look.v1`, `memberAvatarMisses`, and the iCloud account sync (no key: Keychain). HFR β's Réglages screen is `SettingsView.swift:81-157`; its sections are Général, Affichage, Filtrer les posts, Notifications MP, Stockage MP, (Hors ligne, unreachable), Sujets, Comptes, Sécurité, Maintenance, À propos, Expérimental.
+At `fork-base`, the catalogue `SettingKey.all` holds **64 keys** (`SettingKey.swift:12-264`). Beyond it: the Noël and Samain per-year keys, the 14 July and Legacy-restore keys (`SettingKey+Seasons.swift`), `mp_list_segment.<account>` (`MPListSegmentStore.swift:8`), the per-account `mpstorage.<account>` state, three one-time notice flags, six smiley UI keys, two member-edited lists, the five member-edited stores (super-favourites, collapsed sections, smiley favourites, smiley search history, upload history), the notification ledger, `defaults.look.v1`, `memberAvatarMisses`, and the iCloud account sync (no key: Keychain). HFR β's Réglages screen is `SettingsView.swift:81-157`; its sections are Général, Affichage, Filtrer les posts, Notifications MP, Stockage MP, (Hors ligne, unreachable), Sujets, Comptes, Sécurité, Maintenance, À propos, Expérimental.
 
-Counting rule: the 64 catalogue keys, plus 25 others (the 2 lists, the 4 stores, `defaults.look.v1`, `memberAvatarMisses`, the account sync, the 3 notice flags, the 6 smiley UI keys, `mp_list_segment.<account>`, `mpstorage.<account>`, and 5 season families counted once each: Noël per year, Samain per year, 14 July per year, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`) = **89** HFR β settings.
+Counting rule: the 64 catalogue keys, plus 27 others (the 2 lists, the 5 stores, the notification ledger, `defaults.look.v1`, `memberAvatarMisses`, the account sync, the 3 notice flags, the 6 smiley UI keys, `mp_list_segment.<account>`, `mpstorage.<account>`, and 5 season families counted once each: Noël per year, Samain per year, 14 July per year, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`) = **91** HFR β settings. Left out as content or credentials, not settings: drafts (`Drafts/`), reading positions, offline topics (`Offline/`, disabled), the avatar and temporary caches (`Caches/`), credentials (`Accounts/`, `AccountSync/`, counted once as the account sync switch), and the sync plumbing (`Sync/`). `PseudoLists/` is L20/L21 and `MPStorage/` is row 12.
 
 ## 3. Part (a): HFR β settings that legacy also has
 
@@ -158,6 +160,7 @@ Counting rule: the 64 catalogue keys, plus 25 others (the 2 lists, the 4 stores,
 | L58 | Collapsed favourite sections (list) | `FavoritesLayoutStore` (`SmallStores/FavoritesLayout/FavoritesLayoutStore.swift:8`) | per account |
 | L59 | The app's favourite smileys (list) | `AppSmileyFavoritesStore` (`SmallStores/AppSmileyFavorites/AppSmileyFavoritesStore.swift:9`) | per account; legacy's one global dictionary |
 | L60 | Uploaded images history (list) | `RehostUploadHistoryStore` (`SmallStores/RehostUploadHistory/RehostUploadHistoryStore.swift:10`) | JSON with removal memory (#966); cleared by « Effacer l'historique » in the experimental uploader |
+| L61 | Smiley search history (list) | `SmileySearchHistoryStore` (`SmallStores/SmileySearchHistory/SmileySearchHistoryStore.swift:8`) | per account, JSON; legacy kept one global `smileySearchHistory_v1` |
 
 Legacy items with **no HFR β counterpart** (dropped or never ported): L32 `default_tab`, L33-L35 `size_text_topics` / `size_text` / `size_text_reply` (only `size_text_topics` is read, once, by the migration: `legacyTopicTextSizeKey`), L36 `adv_ssl` (« Certificats auto-signés »: nothing in HFR β), L37, L38, L41, L42 (the « Ajuster le thème » switches and tint sliders of the IASK screen), L45 `mpstorage_reset` (HFR β's « Resynchroniser » plays that role), L46 `theme_noel_disabled` (superseded by the `season.*` family). None of them is an HFR β setting, so they need no row in part (b); they are listed so that the legacy side is closed. (L33 `size_text_topics` is read once by the migration, not a setting.)
 
@@ -209,8 +212,9 @@ Legacy items with **no HFR β counterpart** (dropped or never ported): L32 `defa
 | 40 | Smiley picker: « Mes smileys » section folded or not | `AnswerView.smileys.own.expanded` | true | `SmileyPickerView.swift:23` | keep as UI state (it follows the three legacy sections, L55) |
 | 41 | Marker that the one-time default-look choice was made (first launch after the old look) | `defaults.look.v1` | none | `DefaultLookMigration.swift:19` (not a catalogue key) | drop: only for the Legacy theme; `DefaultLookMigration` goes with #1040 (in flight) |
 | 42 | « No avatar » answers per pseudo, to avoid refetching for 24 h (JSON, device-only) | `memberAvatarMisses` | `{}` | `MemberAvatarPrefetcher.swift:87` | keep as state: a cache marker, not a choice |
+| 43 | Per-account notification ledger: when the background MP check last ran and what was already notified, so no news is notified twice (device-only) | none (small store, not `UserDefaults`) | empty | `NotificationLedgerStore.swift:10`, `markCheckedIfDue` :51 | keep as state: it makes row 3's checks and row 4's notifications correct, not a choice |
 
-42 rows. Rows 8, 9, 11, 20-23, 32, 37-42 are state rather than choices; the member-facing settings among the 40 are rows 1-7, 12, 13-18, 24, 27-31, 33-36.
+43 rows. Rows 8, 9, 11, 20-23, 32, 37-43 are state rather than choices; the member-facing settings among the 43 are rows 1-7, 12, 13-18, 24, 27-31, 33-36.
 
 Not in the table because legacy has them: every row of part (a), including keys that now have no reader (`size_smileys`, `mpstorage_last_rw`, `mpstorage_active`), the love and super-favourite colour keys (#937 will read them), and the Legacy-theme sliders (`theme_night_brightness`, `theme_day_color_action`, `theme_night_color_action`).
 
@@ -218,14 +222,14 @@ Not in the table because legacy has them: every row of part (a), including keys 
 
 | | |
 |---|---|
-| Settings and items in legacy (§1) | 57 (28 live screen, 15 ObjC only, 14 outside Réglages) |
-| Settings in HFR β (§2) | 89 (64 catalogue keys + 25 others) |
-| Part (a): HFR β settings with a legacy counterpart | 49 settings, in 45 table rows (a row can group the day and night keys, or the two lists; two rows, Maintenance and Version, have no key) |
-| Part (b): HFR β settings absent from legacy | 40 settings (26 catalogue keys + 14 others), in 42 table rows (row 24 sums up the icon gallery and row 36 is a UI row with no key) |
-| Proposals in part (b) | by row: keep 32, drop 10 (rows 10, 13, 14, 19, 25, 26, 27, 32, 36, 41) |
+| Settings and items in legacy (§1) | 58 (28 live screen, 15 ObjC only, 15 outside Réglages) |
+| Settings in HFR β (§2) | 91 (64 catalogue keys + 27 others) |
+| Part (a): HFR β settings with a legacy counterpart | 50 settings, in 46 table rows (a row can group the day and night keys, or the two lists; two rows, Maintenance and Version, have no key) |
+| Part (b): HFR β settings absent from legacy | 41 settings (26 catalogue keys + 15 others), in 43 table rows (row 24 sums up the icon gallery and row 36 is a UI row with no key) |
+| Proposals in part (b) | by row: keep 33, drop 10 (rows 10, 13, 14, 19, 25, 26, 27, 32, 36, 41) |
 | Legacy items with no HFR β counterpart | 11 (L32-L38, L41, L42, L45, L46) |
 
-(a) 49 + (b) 40 = 89 = the HFR β total. Per-year season keys count once per family, as in §2.
+(a) 50 + (b) 41 = 91 = the HFR β total. Per-year season keys count once per family, as in §2.
 
 ## 6. Could not trace
 
