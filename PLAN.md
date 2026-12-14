@@ -79,6 +79,7 @@ merges from this repository, on the operator's call.
 | C2 | #1027 | ⏳ | Swift theme in four fixed tints: soft violet, soft navy blue, soft cyan blue, soft green. |
 | C3 | #1028 | ⏳ | OG theme: Light, Dark and System in one theme. |
 | C4 | #1029 | ⏳ | No « Envie de proposer un thème ? » note, keep the THEMES.md link. |
+| Unlock | #1037 | ⏳ | First goal of HFR β: free it from the legacy-parity constraints. Labels `hfr-beta: unlock` and `hfr-beta: critical-path`; rules #1035, M5 decision #1036 (needs-decision). |
 | Icon | — | ⏳ | HFR β's own release icon, to decide. |
 | Composer | #1034 | ⏳ | The modern composer only (out of Expérimental, legacy cover path removed), with « Ouvrir en plein écran par défaut » (operator, 2026-12-13). |
 | Triage | [TRIAGE-fork-issues.md](TRIAGE-fork-issues.md) | ✅ 2026-12-13: 14 closed, 7 rescoped | Close the open issues here that come from ezzz and bring UX/UI back to legacy (operator, 2026-12-13); decisions in a form, as for ezzz/HFRnow. |
