@@ -170,7 +170,7 @@ struct SamainDecorationTests {
     /// The soft bat is drawn in the operator's colour for the scheme: ≥ 3:1 on the dark background (7.13:1 in the draft) and on
     /// the light one.
     @Test func theSoftBatIsDrawnInTheDraftsColourOnBothVariants() throws {
-        let variants = try #require(try theme(.spooktoberSoft).variants)
+        let variants = try theme(.spooktoberSoft).variants
         let light = variants.light
         let dark = variants.dark
         #expect(SamainLayout.batOnDark.contrast(with: dark.background) >= 7)
