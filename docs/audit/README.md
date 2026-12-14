@@ -10,6 +10,7 @@ Legacy reference: <https://github.com/ezzz/HFRnow> at commit `2440d79`. Audit by
 | [C — Message parsing](C-message-parsing.md) | Topic page parsing, content rewriting, WKWebView rendering |
 | [D — Posting](D-posting.md) | Reply, quote, edit, delete, new topic, MP, alerts, AQ, flags, MPStorage, smileys, rehost |
 | [E — Storage & vendors](E-storage-vendors.md) | UserDefaults, files, Keychain, data migration, vendor inventory |
+| [Settings audit, 2026-12-14](SETTINGS-AUDIT-2026-12-14.md) | Legacy's Réglages @ `87fe0d1c` vs HFR β's: mapping, settings absent from legacy, keep / drop proposals (#1031) |
 
 Every fact in the reports cites `file:line` in the legacy repo. The reports predate [ADR 0008](../adr/0008-hfrclient-orchestration-module.md): where they assign a multi-step flow to `HFRNetwork`, [LOTS.md](../LOTS.md) is authoritative and places it in `HFRClient`. **No real HFR page exists in the legacy repo**: every statement about the HTML structure is read from code and marked *unverified* until Phase 2 captures fixtures.
 
