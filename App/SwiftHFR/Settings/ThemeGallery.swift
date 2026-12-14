@@ -51,7 +51,7 @@ struct ThemeGallery: View {
 
     private func rows(of group: GalleryGroup) -> some View {
         ForEach(group.themes) { item in
-            ThemeGalleryRow(theme: item, isSelected: item.id == theme.theme.id) {
+            ThemeGalleryRow(theme: item, tint: theme.tint, isSelected: item.id == theme.theme.id) {
                 theme.select(item)
             }
         }
@@ -61,6 +61,8 @@ struct ThemeGallery: View {
 /// One theme of the gallery: swatches, name, author, check mark.
 struct ThemeGalleryRow: View {
     let theme: ThemeDefinition
+    /// The tint the Swift theme's swatches are drawn with (#1027); the other themes ignore it.
+    var tint: ThemeTint = .default
     let isSelected: Bool
     let select: () -> Void
 
@@ -105,7 +107,7 @@ struct ThemeGalleryRow: View {
 
     /// Light then dark, or the one variant.
     private var swatches: [ThemeSwatch.Colors] {
-        switch theme.variants {
+        switch theme.variants(tinted: tint) {
         case let .lightDark(light, dark): [.init(light), .init(dark)]
         case let .single(tokens): [.init(tokens)]
         }

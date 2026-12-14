@@ -118,6 +118,42 @@ public struct ThemeTokens: Sendable, Hashable, Decodable {
         pin = try optional("pin")
     }
 
+    /// A copy of `other` with the accent tokens of a tint (`ThemeTint`, #1027) in place of its own.
+    init(copying other: ThemeTokens, accent: ThemeRGB, accentText: ThemeRGB, onAccent: ThemeRGB, selection: ThemeRGB) {
+        background = other.background
+        surface = other.surface
+        surfaceRaised = other.surfaceRaised
+        title = other.title
+        sectionHeader = other.sectionHeader
+        textPrimary = other.textPrimary
+        textSecondary = other.textSecondary
+        self.accent = accent
+        self.onAccent = onAccent
+        self.accentText = accentText
+        link = accentText
+        separator = other.separator
+        self.selection = selection
+        quoteBackground = other.quoteBackground
+        quoteBorder = accent
+        codeBackground = other.codeBackground
+        codeText = other.codeText
+        spoilerBackground = other.spoilerBackground
+        spoilerText = other.spoilerText
+        unread = accent
+        self.onUnread = onAccent
+        headerBand = other.headerBand
+        alternateCell = other.alternateCell
+        meta = other.meta
+        pageBar = other.pageBar
+        counter = other.counter
+        onHeaderBand = other.onHeaderBand
+        onPageBar = other.onPageBar
+        groupOutline = other.groupOutline
+        errorText = other.errorText
+        badgeOutline = other.badgeOutline
+        pin = other.pin
+    }
+
     /// The names of the required tokens, in the order of THEMES.md §3.
     public static let requiredNames = [
         "background", "surface", "surfaceRaised", "title", "sectionHeader", "textPrimary", "textSecondary", "accent", "onAccent",

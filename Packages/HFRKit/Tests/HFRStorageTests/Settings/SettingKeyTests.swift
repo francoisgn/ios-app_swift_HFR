@@ -18,6 +18,12 @@ import Testing
         let store = InMemorySettingsStore()
         store.set("swift", for: SettingKey.themeID)
         #expect(store.value(for: SettingKey.themeID) == "swift")
+        // #1027: the Swift theme's tint: nothing stored and an empty value read as nil; any other string is kept as stored.
+        #expect(InMemorySettingsStore().value(for: SettingKey.themeTint) == nil)
+        #expect(InMemorySettingsStore(["theme_tint": .string("")]).value(for: SettingKey.themeTint) == nil)
+        #expect(InMemorySettingsStore(["theme_tint": .string("gone")]).value(for: SettingKey.themeTint) == "gone")
+        store.set("navy", for: SettingKey.themeTint)
+        #expect(store.value(for: SettingKey.themeTint) == "navy")
     }
 
     @Test func keysAreUniqueAndKeepTheirLegacyNames() {
@@ -54,7 +60,9 @@ import Testing
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
             "last_check_aq",
             // #1034: « Ouvrir en plein écran par défaut » of the composer, new.
-            "composer.opensFullScreen"
+            "composer.opensFullScreen",
+            // #1027: the Swift theme's accent tint, new.
+            "theme_tint"
         ]
         #expect(Set(SettingKey.allKeys) == legacy)
     }
