@@ -113,7 +113,7 @@ Figures from the live boards, snapshot 2026-11-27 ([#324](https://github.com/ezz
 
 The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done. The M1 and M2 lot counts are complete, but both milestones also have exit checks (TestFlight builds, hand checks) that are not lots.
 
-**🧪 M5 · UX evolutions** was agreed on 2026-11-02 ([#379](https://github.com/ezzz/HFRnow/issues/379)): M4 is the validated legacy parity, and any change from the initial plan or from the legacy app goes to M5 and is never dropped. M1–M4 therefore ship the legacy UX. M5 opens after the M4 parity is validated, by the orchestrator's decision; no M5 lot is claimable before.
+**🧪 M5 · UX evolutions** was agreed on 2026-11-02 ([#379](https://github.com/ezzz/HFRnow/issues/379)): M4 is the validated legacy parity, and any change from the initial plan or from the legacy app goes to M5 and is never dropped. M1–M4 therefore ship the legacy UX. M5 opens after the M4 parity is validated, by the orchestrator's decision; no M5 lot is claimable before. *Historical since 2026-12-13: the routing above (changes from legacy go to M5, M1–M4 ship the legacy UX) is superseded, lot assignments kept: the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)); when M5 opens is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)).*
 
 ### Big topics planned in M5
 
