@@ -12,7 +12,7 @@ Every proposal below is a proposal: the operator decides. Nothing in the app is 
 | HFR β | `fork-base` (`b1655a1`, ezzz `dev-swift` @ 2026-12-11) for the base list, and `origin/dev-swift` @ `e68b27a` (6 commits later, docs/CI/identity only): `git diff fork-base origin/dev-swift` touches no file under `App/` or `Packages/`, so every `file:line` below holds at both. Sources: the catalogue `Packages/HFRKit/Sources/HFRStorage/Settings/SettingKey.swift` (+ `SettingKey+Seasons.swift`) and the Réglages views under `App/SwiftHFR/Settings/`, `Notifications/`, `MPStorage/`, `Experimental/`. |
 | In flight, not merged | [#1038](https://github.com/francoisgn/ios-app_swift_HFR/pull/1038) (#1034): adds `composer.opensFullScreen` (« Ouvrir en plein écran par défaut », new section « Rédaction ») and retires `experimental.modernComposer`. [#1040](https://github.com/francoisgn/ios-app_swift_HFR/pull/1040) (#1026): removes the Legacy theme and its settings (accent hue, dark style and brightness sliders, the « Legacy » section, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`). Read from their diffs; not part of the counts of the two inventories unless said. |
 
-A « setting » is a value the member can choose (a Réglages row, a picker inside a feature, a list the member edits) or a persisted key that carries such a choice. Internal state (one-time notices, last-run markers) is listed apart, in the table too, so that the acceptance criterion holds: every setting of HFR β is either in legacy (cited) or in the table.
+A « setting » is a value the member can choose (a Réglages row, a picker inside a feature, a list the member edits) or a persisted key that carries such a choice. Lists and stores the member edits (super-favourites, collapsed sections, smiley favourites, upload history) and internal state (one-time notices, last-run and migration markers) are counted too, and sit in part (a) or in the table, so that the acceptance criterion holds: every setting of HFR β is either in legacy (cited) or in the table.
 
 ## 1. Legacy inventory @ `87fe0d1c`
 
@@ -74,7 +74,7 @@ A « setting » is a value the member can choose (a Réglages row, a picker insi
 | L43 | Thème sombre › couleur des topics super favoris | `theme_night_color_superfavori` | 33 | TS:127 |
 | L44 | Thème sombre › love color | `theme_night_color_love` | 33 | TS:141 |
 | L45 | Réinitialiser le MP de stockage (button) | none (`mpstorage_reset`) | n/a | IASK:397 |
-| L46 | Noël theme off switch (no plist row; cells hidden or shown by code) | `theme_noel_disabled` | unset (reads false) | `Classes/PlusSettingsViewController.m:112-115`; `Classes/HFRNavigationController.m:85`; `Classes/HFRplusAppDelegate.m:103, 365, 382` |
+| L46 | Noël theme off switch (no plist row; cells hidden or shown by code) | `theme_noel_disabled` | set to true at every launch | `Classes/PlusSettingsViewController.m:112-115`; `Classes/HFRNavigationController.m:85`; `Classes/HFRplusAppDelegate.m:103, 365, 382`. Forced to true at every launch (:103) and in `setTheme` (:365); the Noël window is hard-coded 24-12-2022 to 09-01-2023 (:633-655), so `theme_noel_period` stays false and the cell stays hidden |
 
 Also in the bundle and covered by L17, L20, L21, L2, L3, L25, L26 above: `blacklist_hide_pseudo` (IASK:227), « Liste noire » and « Love list » child panes (IASK:14, 16), `vos_sujets` (IASK:43), `sujets_avec_cat` (IASK:63), `open_links_in_default_browser` (IASK:73), `haptics` (IASK:83), `tabbar_minimize_on_scroll` (IASK:93), `icon` (IASK:103), `auto_theme` (IASK:141), `theme` (IASK:161), `theme_style` (IASK:181), `display_sig` (IASK:347), `mpstorage_active` (IASK:377), `mpstorage_last_rw` (IASK:385). 15 additional items (L32-L46: 13 keys, one button, one code-only key), `theme_night_brightness` being counted in L15.
 
@@ -94,14 +94,18 @@ These have no Réglages row at `87fe0d1c` but are choices the member makes elsew
 | L54 | Reader smiley sheet: compact image | `MessageSmileySheetCompactImage` | false | `HFRswift/Swift/MessagesView.swift:6134` |
 | L55 | Smiley picker: fold state of 3 sections (basic, forum favourites, app favourites) | `AnswerView.smileys.basic.expanded`, `…forumFavorites.expanded`, `…appFavorites.expanded` | true | `AnswerView.swift:2030-2032` |
 | L56 | Smiley picker: « Tous les mots clés » | `AnswerView.smileys.search.allKeywords` | false | `AnswerView.swift:2033, 2235` |
+| L57 | Favoris: super-favourite topics (list) | `SuperFavoritesIds` | empty | `HFRswift/Swift/Favorites.swift:132-133` |
+| L58 | Favoris: collapsed sections (list) | `CollapsedFavoriteSectionIDs` | empty | `Favorites.swift:159-160` |
+| L59 | Smiley picker: the app's own favourite smileys (list) | file `Documents/smiley_favorites_cache2` | empty | `Classes/SmileyCache.m:350-439` |
+| L60 | Composer: uploaded images history (list) | file `Documents/rehostImagesSwiftUI.json` (older: `rehostImages.plist`, `Classes/Constants.h:88`) | empty | `HFRswift/Swift/ReplyService.swift:1895-1920` |
 
-Legacy total: 28 (live screen) + 15 (ObjC-only) + 10 (outside Réglages, L47-L56) = **53** items. Legacy has no `embedded_videos`, `mp_check_interval`, app lock, theme gallery, season keys or per-account MP storage state (`git grep` at `87fe0d1c` over `HFRswift/*.swift` and `Classes/*.m`: no hit).
+Legacy total: 28 (live screen) + 15 (ObjC-only) + 14 (outside Réglages, L47-L60) = **57** items. Legacy has no `embedded_videos`, `mp_check_interval`, app lock, theme gallery, season keys or per-account MP storage state (`git grep` at `87fe0d1c` over `HFRswift/*.swift` and `Classes/*.m`: no hit).
 
 ## 2. HFR β inventory
 
-At `fork-base`, the catalogue `SettingKey.all` holds **64 keys** (`SettingKey.swift:12-264`). Beyond it: the Noël and Samain per-year keys, the 14 July and Legacy-restore keys (`SettingKey+Seasons.swift`), `mp_list_segment.<account>` (`MPListSegmentStore.swift:8`), the per-account `mpstorage.<account>` state, three one-time notice flags, six smiley UI keys, two member-edited lists, and the iCloud account sync (no key: Keychain). HFR β's Réglages screen is `SettingsView.swift:81-157`; its sections are Général, Affichage, Filtrer les posts, Notifications MP, Stockage MP, (Hors ligne, unreachable), Sujets, Comptes, Sécurité, Maintenance, À propos, Expérimental.
+At `fork-base`, the catalogue `SettingKey.all` holds **64 keys** (`SettingKey.swift:12-264`). Beyond it: the Noël and Samain per-year keys, the 14 July and Legacy-restore keys (`SettingKey+Seasons.swift`), `mp_list_segment.<account>` (`MPListSegmentStore.swift:8`), the per-account `mpstorage.<account>` state, three one-time notice flags, six smiley UI keys, two member-edited lists, the four member-edited stores (super-favourites, collapsed sections, smiley favourites, upload history), `defaults.look.v1`, `memberAvatarMisses`, and the iCloud account sync (no key: Keychain). HFR β's Réglages screen is `SettingsView.swift:81-157`; its sections are Général, Affichage, Filtrer les posts, Notifications MP, Stockage MP, (Hors ligne, unreachable), Sujets, Comptes, Sécurité, Maintenance, À propos, Expérimental.
 
-Counting rule: the 64 catalogue keys, plus 19 others (the 2 lists, the account sync, the 3 notice flags, the 6 smiley UI keys, `mp_list_segment.<account>`, `mpstorage.<account>`, and 5 season families counted once each: Noël per year, Samain per year, 14 July per year, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`) = **83** HFR β settings.
+Counting rule: the 64 catalogue keys, plus 25 others (the 2 lists, the 4 stores, `defaults.look.v1`, `memberAvatarMisses`, the account sync, the 3 notice flags, the 6 smiley UI keys, `mp_list_segment.<account>`, `mpstorage.<account>`, and 5 season families counted once each: Noël per year, Samain per year, 14 July per year, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`) = **89** HFR β settings.
 
 ## 3. Part (a): HFR β settings that legacy also has
 
@@ -129,8 +133,8 @@ Counting rule: the 64 catalogue keys, plus 19 others (the 2 lists, the account s
 | L13 | Luminosité du thème | `theme` (`manualTheme`, :116) | same, via the tiles |
 | L16 | Style des messages | `theme_style` (:118) | none |
 | L14 | Teinte d'accent | `theme_day_color_action`, `theme_night_color_action` (:120, :122) | HFR β shows it only while the Legacy theme is on (`ThemeSettingsView.swift:77-92`); removed with the Legacy theme by #1040 |
-| L40, L44 | Love color (IASK only) | `theme_day_color_love`, `theme_night_color_love` (:124, :126) | no row in HFR β; read only by `DefaultLookMigration` |
-| L39, L43 | Super-favourite colour (IASK only) | `theme_day_color_superfavori`, `theme_night_color_superfavori` (:128, :130) | no row in HFR β; read only by `DefaultLookMigration` |
+| L40, L44 | Love color (IASK only) | `theme_day_color_love`, `theme_night_color_love` (:124, :126) | no row in HFR β yet; read only by `DefaultLookMigration`. #937 (open, planned, wave 3 of #1037) reads them in the Swift and OG themes: **keep** |
+| L39, L43 | Super-favourite colour (IASK only) | `theme_day_color_superfavori`, `theme_night_color_superfavori` (:128, :130) | no row in HFR β yet; read only by `DefaultLookMigration`. #937 (open, planned, wave 3 of #1037) reads them in the Swift and OG themes: **keep** |
 | L15 | Luminosité du thème sombre | `theme_night_brightness` (`nightBrightness`, :132) | only under the Legacy theme (`ThemeSettingsView.swift:104-115`); removed by #1040 |
 | L17 | Masquer les pseudos blacklistés | `blacklist_hide_pseudo` (`hideBlocklistedPosts`, :146) | none |
 | L20, L21 | Liste noire, Liste blanche | lists in `PseudoListManager` | rows `SettingsView.swift:139-144` |
@@ -150,6 +154,10 @@ Counting rule: the 64 catalogue keys, plus 19 others (the 2 lists, the account s
 | L54 | Smiley sheet: compact image | `MessageSmileySheetCompactImage` | `ReaderSmileySheet.swift:38` (`@AppStorage`) |
 | L55 | Smiley picker: section fold state (3 legacy sections + « Mes smileys », new) | `AnswerView.smileys.{basic,forumFavorites,appFavorites,own}.expanded` | `SmileyPickerView.swift:21-24`; `own` has no legacy counterpart |
 | L56 | Smiley picker: all keywords | `AnswerView.smileys.search.allKeywords` | `SmileySearchOptions.swift:7` |
+| L57 | Super-favourite topics (list) | `SuperFavoritesStore` (`HFRStorage/SmallStores/SuperFavorites/SuperFavoritesStore.swift:9`) | one list per account, device and iCloud |
+| L58 | Collapsed favourite sections (list) | `FavoritesLayoutStore` (`SmallStores/FavoritesLayout/FavoritesLayoutStore.swift:8`) | per account |
+| L59 | The app's favourite smileys (list) | `AppSmileyFavoritesStore` (`SmallStores/AppSmileyFavorites/AppSmileyFavoritesStore.swift:9`) | per account; legacy's one global dictionary |
+| L60 | Uploaded images history (list) | `RehostUploadHistoryStore` (`SmallStores/RehostUploadHistory/RehostUploadHistoryStore.swift:10`) | JSON with removal memory (#966); cleared by « Effacer l'historique » in the experimental uploader |
 
 Legacy items with **no HFR β counterpart** (dropped or never ported): L32 `default_tab`, L33-L35 `size_text_topics` / `size_text` / `size_text_reply` (only `size_text_topics` is read, once, by the migration: `legacyTopicTextSizeKey`), L36 `adv_ssl` (« Certificats auto-signés »: nothing in HFR β), L37, L38, L41, L42 (the « Ajuster le thème » switches and tint sliders of the IASK screen), L45 `mpstorage_reset` (HFR β's « Resynchroniser » plays that role), L46 `theme_noel_disabled` (superseded by the `season.*` family). None of them is an HFR β setting, so they need no row in part (b); they are listed so that the legacy side is closed. (L33 `size_text_topics` is read once by the migration, not a setting.)
 
@@ -174,13 +182,13 @@ Legacy items with **no HFR β counterpart** (dropped or never ported): L32 `defa
 | 13 | « Style du thème sombre »: Standard, Plus sombre, Noir OLED | `theme_dark_style` | standard | `SettingKey.swift:135`; `ThemeSettingsView.swift:100-103`; `ThemeSettingsModel.swift:100` | drop: shown only under the Legacy theme; removed by #1040 (in flight) |
 | 14 | Light look « Blanc » or « Doux » | `theme_light_style` | blanc | `SettingKey.swift:138`; `ThemeSettingsModel.swift:105-107`; `ThemeAppearance+LightStyle.swift` | drop: no row at `fork-base` (the Legacy theme excludes it, AGENTS.md §4, #1842); #1040 keeps the key stored and undrawn. Bring a row back only if the operator wants Doux |
 | 15 | Theme gallery: the chosen theme (Swift, OG, Rétro, Noël, Spooktober, Legacy) | `theme_id` | none reads as « OG clair » | `SettingKey.swift:141`; `ThemeGallery.swift`; `ThemeSettingsModel.swift:123, 169` | keep: ADR 0017 stream C builds on the gallery |
-| 16 | « Vidéos »: Intégrée or Lien (the third stored value `both` has no row) | `embedded_videos` | `yes` (inline player) | `SettingKey.swift:164`; `SettingsView.swift:133-136`; `TopicsSettingsModel.swift:25` | keep: modern embed with a link fallback; the unused `both` value can go |
+| 16 | « Vidéos »: Intégrée or Lien (the third stored value `both` has no row) | `embedded_videos` | `yes` (inline player) | `SettingKey.swift:164`; `SettingsView.swift:133-136`; `TopicsSettingsModel.swift:25` | keep: a legacy setting at `2440d79` (`AppSettingsView.swift:104`, `Root.inApp.plist:337`, raw values are legacy's), removed before `87fe0d1c`, so absent from legacy at the reference; the inline player with a link choice is worth keeping, and the unused `both` value can go |
 | 17 | « Thèmes de saison automatiques » | `season.automatic` | true | `SettingKey.swift:223`; `SeasonalThemesSection.swift:24` | keep: a switch that lets a member turn the seasons off; successor of legacy's hard-coded Noël (L46) |
 | 18 | « Animations de saison » (off counts as Reduce Motion) | `season.animations` | true | `SettingKey.swift:225`; `SeasonalThemesSection.swift:25` | keep: accessibility and battery |
 | 19 | Retired « Sapin et cadeau » switch | `season.fir` | true | `SettingKey.swift:228` | drop: removed from the UI and the reader by #1652; the key only stays to decode |
 | 20 | Season whose Noël theme is on (so an old one is restored) | `season.noel.activeYear` | none | `SettingKey.swift:230`; `SeasonFamily.swift:70` | keep as state of the seasons (row 17) |
 | 21 | Season whose Spooktober theme is on | `season.samain.activeYear` | none | `SettingKey.swift:235`; `SeasonFamily.swift:71` | keep as state of the seasons (row 17) |
-| 22 | Per-year Noël and Samain state: arrival shown or pending, opted out, previous theme, theme id, packing shown (6 + 6 keys per season) | `season.noel.<year>.*`, `season.samain.<year>.*` | false / none | `SettingKey+Seasons.swift:1-49` | keep as state of the seasons; grows by 12 keys a year, to be pruned (see Proposals) |
+| 22 | Per-year Noël and Samain state: arrival shown or pending, opted out, previous theme, theme id, packing shown (6 + 6 keys per season) | `season.noel.<year>.*`, `season.samain.<year>.*` | false / none | `SettingKey+Seasons.swift:1-72` | keep as state of the seasons; grows by 12 keys a year, to be pruned (see Proposals) |
 | 23 | 14 July overlay played that year | `event.fete-nationale.<year>` | false | `SettingKey+Seasons.swift:18` | keep as state (one key a year, to be pruned) |
 | 24 | App icons chosen by date (packs, dated windows, « Revenir à l'icône précédente ? ») | `icon`, rows 8-9 | n/a | `AppIconOption.swift` (41 cases), `AppIconSeasonModel.swift` | keep: a modern app's icon gallery; the dated icons are the optional part |
 | 25 | One-time return to Legacy after the Noël auto-switch of an earlier build | `season.legacyRestored` | false | `SettingKey+Seasons.swift:26` | drop: only for the Legacy theme; removed by #1040 |
@@ -199,30 +207,30 @@ Legacy items with **no HFR β counterpart** (dropped or never ported): L32 `defa
 | 38 | One-time notice: GIF host terms accepted | `giphy_notice_accepted` | false | `GifPickerModel.swift:16, 60` | keep as state (a consent) |
 | 39 | One-time notice: quality-alert terms accepted | `aq_notice_accepted` | false | `QualityAlertActionModel.swift:21, 77` | keep as state (a consent) |
 | 40 | Smiley picker: « Mes smileys » section folded or not | `AnswerView.smileys.own.expanded` | true | `SmileyPickerView.swift:23` | keep as UI state (it follows the three legacy sections, L55) |
+| 41 | Marker that the one-time default-look choice was made (first launch after the old look) | `defaults.look.v1` | none | `DefaultLookMigration.swift:19` (not a catalogue key) | drop: only for the Legacy theme; `DefaultLookMigration` goes with #1040 (in flight) |
+| 42 | « No avatar » answers per pseudo, to avoid refetching for 24 h (JSON, device-only) | `memberAvatarMisses` | `{}` | `MemberAvatarPrefetcher.swift:87` | keep as state: a cache marker, not a choice |
 
-40 rows. Rows 8, 9, 11, 20-23, 32, 37-40 are state rather than choices; the member-facing settings among the 40 are rows 1-7, 12, 13-18, 24, 27-31, 33-36.
+42 rows. Rows 8, 9, 11, 20-23, 32, 37-42 are state rather than choices; the member-facing settings among the 40 are rows 1-7, 12, 13-18, 24, 27-31, 33-36.
 
-Not in the table because legacy has them: every row of part (a), including keys that now have no reader (`size_smileys`, `mpstorage_last_rw`, `mpstorage_active`) and the Legacy-theme sliders (`theme_night_brightness`, `theme_day_color_action`, `theme_night_color_action`).
+Not in the table because legacy has them: every row of part (a), including keys that now have no reader (`size_smileys`, `mpstorage_last_rw`, `mpstorage_active`), the love and super-favourite colour keys (#937 will read them), and the Legacy-theme sliders (`theme_night_brightness`, `theme_day_color_action`, `theme_night_color_action`).
 
 ## 5. Counts
 
 | | |
 |---|---|
-| Settings and items in legacy (§1) | 53 (28 live screen, 15 ObjC only, 10 outside Réglages) |
-| Settings in HFR β (§2) | 83 (64 catalogue keys + 19 others) |
-| Part (a): HFR β settings with a legacy counterpart | 45 settings, in 41 table rows (a row can group the day and night keys, or the two lists; two rows, Maintenance and Version, have no key) |
-| Part (b): HFR β settings absent from legacy | 38 settings (26 catalogue keys + 12 others), in 40 table rows (row 24 sums up the icon gallery and row 36 is a UI row with no key) |
-| Proposals in part (b) | by row: keep 31, drop 9 (rows 10, 13, 14, 19, 25, 26, 27, 32, 36) |
+| Settings and items in legacy (§1) | 57 (28 live screen, 15 ObjC only, 14 outside Réglages) |
+| Settings in HFR β (§2) | 89 (64 catalogue keys + 25 others) |
+| Part (a): HFR β settings with a legacy counterpart | 49 settings, in 45 table rows (a row can group the day and night keys, or the two lists; two rows, Maintenance and Version, have no key) |
+| Part (b): HFR β settings absent from legacy | 40 settings (26 catalogue keys + 14 others), in 42 table rows (row 24 sums up the icon gallery and row 36 is a UI row with no key) |
+| Proposals in part (b) | by row: keep 32, drop 10 (rows 10, 13, 14, 19, 25, 26, 27, 32, 36, 41) |
 | Legacy items with no HFR β counterpart | 11 (L32-L38, L41, L42, L45, L46) |
 
-(a) 45 + (b) 38 = 83 = the HFR β total. Per-year season keys count once per family, as in §2.
+(a) 49 + (b) 40 = 89 = the HFR β total. Per-year season keys count once per family, as in §2.
 
 ## 6. Could not trace
 
-- **`theme_noel_disabled` (L46)**: the key is read by code and its Réglages cell is shown or hidden by code, but no plist at `87fe0d1c` defines the row, so what the member could see is unknown. Capture the legacy Plus screen in December to confirm.
 - **Whether the ObjC screen (§1.2) is still reachable in the legacy build** the operator runs: `PlusTableViewController.m:75` creates it, but the Swift app's Plus tab may bypass it. The keys are cited as legacy either way.
 - **`size_smileys` in HFR β**: the catalogue key has no reader (`git grep doubleSizeSmileys` outside the catalogue). Unclear whether the reader or the reader's CSS uses it under another path; I found none.
-- **`theme_day_color_love` and the four other colour keys**: no row and no reader in HFR β beyond `DefaultLookMigration`; #1040 says « follow-up » (#937).
 - **Debug-only or hidden rows** (environment flags, launch arguments) were not searched for in either app.
 
 ## 7. Proposals for the operator
@@ -230,10 +238,10 @@ Not in the table because legacy has them: every row of part (a), including keys 
 Each is a proposal for a separate issue. None is opened by this audit.
 
 1. **Drop the Legacy-only settings once #1040 lands**: `theme_dark_style`, `theme_light_style`, `season.legacyRestored`, `season.<family>.<year>.autoSwitched` (rows 13, 14, 25, 26). #1040 already removes their rows; the catalogue entries and `ThemeAppearance` dark/light code can go in the follow-up it lists.
-2. **Retire keys that only served the legacy import**: `mp_list_display`, `season.fir`, `experimental.imageLoadingChoice.started`, `mpstorage_last_rw`, `mpstorage_active`, `size_smileys`, `text_size_scale`, `size_text_topics` (rows 10, 19, 32; part (a) rows for L26, L27, L31, L7). ADR 0017 says legacy data does not carry over to the new bundle ids, so decoding them for « a store written by an older build » protects almost nobody. A single catalogue-pruning issue with a source test.
+2. **Retire keys that earlier builds wrote or that only served the legacy import**: `mp_list_display`, `season.fir`, `experimental.imageLoadingChoice.started`, `mpstorage_last_rw`, `mpstorage_active`, `size_smileys`, `text_size_scale`, `size_text_topics` (rows 10, 19, 32; part (a) rows for L26, L27, L31, L7). ADR 0017 says legacy data does not carry over to the new bundle ids, so decoding them for « a store written by an older build » protects almost nobody. A single catalogue-pruning issue with a source test.
 3. **Merge « Lignes denses » (row 30) and « Mode compact » (L5)** into one density setting and promote it out of Expérimental.
 4. **Promote or remove each Expérimental option** (rows 28-31, 33, 34) at the end of #903, and rename the page: an app whose identity is « HFR β » needs a rule for how long an option stays experimental.
-5. **Prune the per-year season keys** (rows 22, 23): 13 keys a year accumulate with no reader after the season ends. Keep only the current and previous year.
+5. **Prune the per-year season keys** (rows 22, 23): 15 keys a year (13 after #1040) accumulate with no reader after the season ends. Keep only the current and previous year.
 6. **Offline reading** (row 36): decide #846 (build it or delete the disabled code and its section).
 7. **A way to see the surface**: a test that every `SettingKey.all` key is either shown in Réglages, listed as state, or marked retired, so this audit does not go stale. Not written here (no app code in this change).
-8. **Unreachable catalogue keys with a UI-less role**: `theme_*_color_love` and `theme_*_color_superfavori` (#937): decide whether the love and super-favourite colours get a row in the Swift theme or the keys go.
+8. **Love and super-favourite colour keys** (`theme_*_color_love`, `theme_*_color_superfavori`): keep. #937 is planned to read them in the Swift and OG themes; nothing to decide here.
