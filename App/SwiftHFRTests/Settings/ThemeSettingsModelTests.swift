@@ -97,9 +97,12 @@ struct ThemeSettingsModelTests {
     }
 
     @Test func anUnknownStoredTintReadsAsViolet() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore(["theme_id": .string("swift"), "theme_tint": .string("magenta")]))
+        let store = InMemorySettingsStore(["theme_id": .string("swift"), "theme_tint": .string("magenta")])
+        let model = ThemeSettingsModel(store: store)
         #expect(model.tint == .violet)
         #expect(model.appearance.themeVariants == model.theme.variants)
+        // Left as stored, never rewritten.
+        #expect(store.rawValue(forKey: "theme_tint") == .string("magenta"))
     }
 
     @Test(arguments: [ThemeTint.navy, .cyan, .green])

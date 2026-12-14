@@ -27,7 +27,7 @@ struct ThemeSettingsView: View {
                     }
                 }
             }
-            // The Swift theme's four accent tints (#1027): only while Swift is the theme drawn.
+            // The Swift theme's four accent tints (#1027): only while Swift is the gallery's theme.
             if theme.theme.isTintable { ThemeTintPicker() }
             // Swift alone, then Rétro, OG Web…, each its own group.
             ThemeGallery()

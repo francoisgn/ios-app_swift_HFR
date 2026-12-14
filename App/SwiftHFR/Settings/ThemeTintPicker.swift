@@ -1,4 +1,5 @@
 import HFRModels
+import HFRStorage
 import SwiftUI
 
 // Port of none @ 87fe0d1c: legacy had an accent hue slider that belonged to the Legacy theme and went with it (#1026); this
@@ -10,13 +11,19 @@ struct ThemeTintPicker: View {
     @Environment(ThemeSettingsModel.self) private var theme
     @Environment(\.colorScheme) private var scheme
 
+    /// The tint's accent in the appearance shown.
+    private func dotColor(of tint: ThemeTint) -> Color {
+        let accent: ThemeRGB = tint.colors(inLight: scheme == .light).accent
+        return Color(uiColor: ThemeColor(rgb: accent).uiColor)
+    }
+
     var body: some View {
         ThemedSection("Teinte") {
             ForEach(ThemeTint.allCases, id: \.self) { tint in
                 Button { theme.select(tint) } label: {
                     HStack(spacing: 12) {
                         Circle()
-                            .fill(Color(uiColor: ThemeColor(rgb: tint.colors(inLight: scheme == .light).accent).uiColor))
+                            .fill(dotColor(of: tint))
                             .frame(width: 22, height: 22)
                             .overlay { Circle().strokeBorder(.separator, lineWidth: 1) }
                         Text(tint.title).foregroundStyle(.primary)

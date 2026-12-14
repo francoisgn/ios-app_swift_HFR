@@ -23,10 +23,12 @@ struct ThemeScreenSectionsTests {
 
     @Test func theScreenOrdersTheGalleryThenSeasonsLast() throws {
         let text = try Self.source("ThemeSettingsView.swift")
-        let marks = ["ThemeGallery()", "SeasonalThemesSection(model: seasonal)"]
+        let marks = ["ThemeTintPicker()", "ThemeGallery()", "SeasonalThemesSection(model: seasonal)"]
         let positions = try marks.map { try #require(text.range(of: $0), "missing \($0)").lowerBound }
         #expect(positions == positions.sorted())
         #expect(!text.contains("if seasonal.isSelectable {"), "the seasonal section shows all year")
+        // #1027: the tint rows show only while Swift is the gallery's theme.
+        #expect(text.contains("if theme.theme.isTintable { ThemeTintPicker() }"))
     }
 
     @Test func theSeasonalPickIsInSeasonOnlyAndTheTogglesStay() throws {
