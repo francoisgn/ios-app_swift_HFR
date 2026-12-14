@@ -1,13 +1,9 @@
 import Foundation
 
-/// The themes the app offers (LOT-188): the decoded theme files, Legacy always first, the others by family then name.
+/// The themes the app offers (LOT-188): the decoded theme files, by family then name. The default theme is always among them
+/// (`builtInDefault` when no file carries it), so every id reads as a theme with colours (#1026).
 public struct ThemeCatalog: Sendable, Equatable {
-    /// The Legacy theme as the app knows it even without its file: today's look (LOT-121/122), credited to Ezzz (THEMES.md §2).
-    public static let legacy = ThemeDefinition(
-        id: ThemeDefinition.legacyID, name: "Legacy", family: "Classiques", author: "Ezzz", variants: nil
-    )
-
-    /// Every theme, Legacy first.
+    /// Every theme, by family then name.
     public let themes: [ThemeDefinition]
 
     /// A file that could not be decoded, or whose id was already taken; the catalog leaves it out.
@@ -24,7 +20,8 @@ public struct ThemeCatalog: Sendable, Equatable {
     public let rejections: [Rejection]
 
     /// Builds the catalog from theme files (`source` names each one in `rejections`). A file that does not decode, or a
-    /// second file with an id already seen, is left out; a missing Legacy file is replaced by `legacy`.
+    /// second file with an id already seen, is left out (the old Legacy file, which has no variants, among them); a missing
+    /// default file is replaced by `builtInDefault`.
     public init(files: [(source: String, data: Data)]) {
         var byID: [String: ThemeDefinition] = [:]
         var rejections: [Rejection] = []
@@ -40,17 +37,18 @@ public struct ThemeCatalog: Sendable, Equatable {
                 rejections.append(Rejection(source: file.source, reason: String(describing: error)))
             }
         }
-        let legacy = byID.removeValue(forKey: ThemeDefinition.legacyID) ?? Self.legacy
-        themes = [legacy] + byID.values.sorted(by: Self.galleryOrder)
+        if byID[ThemeDefinition.defaultID] == nil { byID[ThemeDefinition.defaultID] = Self.builtInDefault }
+        themes = byID.values.sorted(by: Self.galleryOrder)
         self.rejections = rejections
     }
 
-    /// The theme stored under `id`, or Legacy for nil or an id no file has (THEMES.md: unknown id reads as Legacy).
+    /// The theme stored under `id`, or the default theme for nil or an id no file has (THEMES.md §2): the retired Legacy theme's
+    /// `legacy` reads as the default (#1026), never as a crash.
     public func theme(id: String?) -> ThemeDefinition {
-        id.flatMap { id in themes.first { $0.id == id } } ?? themes[0]
+        id.flatMap { id in themes.first { $0.id == id } } ?? themes.first { $0.id == ThemeDefinition.defaultID } ?? Self.builtInDefault
     }
 
-    /// The themes the gallery lists, grouped by family in `ThemeDefinition.familyOrder` (Legacy's family first); seasonal
+    /// The themes the gallery lists, grouped by family in `ThemeDefinition.familyOrder`; seasonal
     /// families are left out (their window is LOT-166's).
     public var galleryFamilies: [(family: String, themes: [ThemeDefinition])] {
         let shown = themes.filter { !ThemeDefinition.seasonalFamilies.contains($0.family) }

@@ -14,7 +14,7 @@ import Testing
         variants["light"] = light
         json["variants"] = variants
         let theme = try JSONDecoder().decode(ThemeDefinition.self, from: JSONSerialization.data(withJSONObject: json))
-        return try #require(theme.variants?.light)
+        return theme.variants.light
     }
 
     @Test func bothTokensAreOptionalAndFallBackToTheAppsColours() throws {
@@ -57,7 +57,7 @@ import Testing
     @Test func ogGrisNeedsItsOwnTokensAndMeetsEveryRuleWithThem() throws {
         let catalog = ThemeCatalog(files: try ThemeDefinitionTests.bundledFiles())
         let theme = try #require(catalog.themes.first { $0.id == "og-gris" })
-        guard case .single(let grey)? = theme.variants else {
+        guard case .single(let grey) = theme.variants else {
             Issue.record("OG gris is a single variant")
             return
         }

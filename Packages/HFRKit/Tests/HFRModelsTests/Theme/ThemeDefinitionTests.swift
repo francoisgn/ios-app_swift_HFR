@@ -40,7 +40,7 @@ import Testing
     @Test func theTestThemeDecodesWithBothVariantsAndMeetsEveryRule() throws {
         let theme = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("test-theme"))
         #expect(theme.id == "test-theme" && theme.family == "Classiques" && theme.author == "user1" && theme.fontDesign == .rounded)
-        let variants = try #require(theme.variants)
+        let variants = theme.variants
         #expect(variants.light.background == ThemeRGB(hex: "#E6EEF8") && variants.dark.background == ThemeRGB(hex: "#101820"))
         #expect(variants.light.isLight && !variants.dark.isLight)
         #expect(theme.contrastViolations.isEmpty, "\(theme.contrastViolations.map { "\($0.variant) \($0.violation)" })")
@@ -57,13 +57,15 @@ import Testing
         #expect(theme.contrastViolations.first?.violation.description == "link on surface: 1.64:1, needs 4.5:1")
     }
 
-    /// Every bundled theme file decodes, has a unique id, and meets every contrast rule; Legacy is one of them.
+    /// Every bundled theme file decodes, has a unique id, and meets every contrast rule; the default theme is one of them, and
+    /// the Legacy theme is gone (#1026).
     @Test func everyBundledThemeDecodesAndMeetsEveryRule() throws {
         let files = try Self.bundledFiles()
         let catalog = ThemeCatalog(files: files)
         #expect(catalog.rejections.isEmpty, "\(catalog.rejections)")
         #expect(catalog.themes.count == files.count)
-        #expect(catalog.themes.first?.id == ThemeDefinition.legacyID && catalog.themes.first?.variants == nil)
+        #expect(catalog.themes.contains { $0.id == ThemeDefinition.defaultID })
+        #expect(!catalog.themes.contains { $0.id == "legacy" })
         for theme in catalog.themes {
             #expect(theme.contrastViolations.isEmpty, "\(theme.id): \(theme.contrastViolations.map { "\($0.variant) \($0.violation)" })")
         }
@@ -80,13 +82,13 @@ import Testing
         let catalog = ThemeCatalog(files: try Self.bundledFiles())
         let swift = try #require(catalog.themes.first { $0.id == "swift" })
         #expect(swift.name == "Swift" && swift.family == "Classiques" && swift.fontDesign == .default)
-        guard case .lightDark? = swift.variants else {
+        guard case .lightDark = swift.variants else {
             Issue.record("Swift has a light and a dark variant")
             return
         }
         let retro = try #require(catalog.themes.first { $0.id == "retro-5250" })
         #expect(retro.name == "Rétro 5250" && retro.family == "Rétro" && retro.fontDesign == .monospaced)
-        guard case .single? = retro.variants else {
+        guard case .single = retro.variants else {
             Issue.record("Rétro 5250 is a single variant")
             return
         }
@@ -100,7 +102,7 @@ import Testing
         let theme = try #require(catalog.themes.first { $0.id == "og-clair" })
         #expect(theme.name == "OG clair" && theme.family == "OG Web" && theme.fontDesign == .default)
         #expect(theme.author == nil && theme.credit == "d'après le forum HFR (thème web)")
-        guard case .single(let tokens)? = theme.variants else {
+        guard case .single(let tokens) = theme.variants else {
             Issue.record("OG clair is a single variant")
             return
         }
@@ -116,7 +118,7 @@ import Testing
         let catalog = ThemeCatalog(files: try Self.bundledFiles())
         let theme = try #require(catalog.themes.first { $0.id == "og-gris" })
         #expect(theme.name == "OG gris" && theme.family == "OG Web" && theme.credit == "d'après le forum HFR (thème web)")
-        guard case .single(let tokens)? = theme.variants else {
+        guard case .single(let tokens) = theme.variants else {
             Issue.record("OG gris is a single variant")
             return
         }
@@ -140,7 +142,7 @@ import Testing
 
     /// The text of a band falls back to `textPrimary`, and the rule follows it.
     @Test func aBandTextTokenFallsBackToTextPrimaryAndIsChecked() throws {
-        let tokens = try #require(ThemeCatalog(files: try Self.bundledFiles()).themes.first { $0.id == "swift" }?.variants?.light)
+        let tokens = try #require(ThemeCatalog(files: try Self.bundledFiles()).themes.first { $0.id == "swift" }?.variants.light)
         #expect(tokens.resolvedOnHeaderBand == tokens.textPrimary && tokens.resolvedOnPageBar == tokens.textPrimary)
         let rules = ThemeTokens.contrastRules
         #expect(rules.contains { $0.foreground == "onHeaderBand" && $0.background == "headerBand" })
@@ -172,8 +174,8 @@ import Testing
         #expect(throws: DecodingError.self) { try decode { editDark(&$0) { $0["link"] = "blue" } } }
         // An optional token is accepted and used instead of its fallback.
         let banded = try decode { editDark(&$0) { $0["headerBand"] = "#000000" } }
-        #expect(banded.variants?.dark.resolvedHeaderBand == ThemeRGB(red: 0, green: 0, blue: 0))
-        #expect(banded.variants?.light.resolvedHeaderBand == ThemeRGB(hex: "#FFFFFF"))
+        #expect(banded.variants.dark.resolvedHeaderBand == ThemeRGB(red: 0, green: 0, blue: 0))
+        #expect(banded.variants.light.resolvedHeaderBand == ThemeRGB(hex: "#FFFFFF"))
         // A translucent colour in a contrast pair breaks its rule.
         let translucent = try decode { editDark(&$0) { $0["link"] = "#8CC8FF80" } }
         #expect(!translucent.contrastViolations.isEmpty && translucent.contrastViolations.allSatisfy { $0.violation.ratio == 0 })
@@ -196,7 +198,7 @@ import Testing
     /// Pairs the app draws beyond THEMES.md §3's table: a link that passes on the page but not on a quote, the reader's even
     /// message, an optional table token.
     @Test func theRulesCoverEveryPairTheAppDraws() throws {
-        let tokens = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("test-theme")).variants?.light
+        let tokens = try JSONDecoder().decode(ThemeDefinition.self, from: Self.fixture("test-theme")).variants.light
         let light = try #require(tokens)
         // #767676 is 4.54:1 on white: it passes on the page and fails on the quote (#F2F2F7) and the code (#EAEAF0) backgrounds.
         let grey = try #require(ThemeRGB(hex: "#767676"))
@@ -269,37 +271,59 @@ import Testing
         let variants = try #require(source["variants"] as? [String: Any])
         let dark = try #require(variants["dark"])
         let single = try decode(["any": dark])
-        #expect(single.variants?.light == single.variants?.dark && single.variants?.light.isLight == false)
+        #expect(single.variants.light == single.variants.dark && single.variants.light.isLight == false)
         #expect(single.fontDesign == .default && single.author == nil)
         #expect(throws: DecodingError.self) { try decode(["light": dark]) }
         #expect(throws: DecodingError.self) { try decode(["light": dark, "dark": dark, "any": dark]) }
         #expect(throws: DecodingError.self) { try decode([:]) }
-        // Only Legacy goes without variants, and Legacy has none.
-        #expect(throws: DecodingError.self) { try decode(["any": dark], id: "legacy") }
-        let bare = try JSONSerialization.data(withJSONObject: ["id": "x", "name": "X", "family": "Rétro"])
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ThemeDefinition.self, from: bare) }
+        // Every theme has variants (#1026): the old Legacy file, which had none, no longer decodes.
+        for id in ["x", "legacy"] {
+            let bare = try JSONSerialization.data(withJSONObject: ["id": id, "name": "X", "family": "Classiques", "author": "Ezzz"])
+            #expect(throws: DecodingError.self) { try JSONDecoder().decode(ThemeDefinition.self, from: bare) }
+        }
         #expect(throws: DecodingError.self) { try decode(["any": dark], id: "Not Kebab") }
     }
 
-    @Test func theCatalogKeepsLegacyFirstOrdersByFamilyAndReadsAnUnknownIDAsLegacy() throws {
+    @Test func theCatalogOrdersByFamilyAndReadsAnUnknownOrRetiredIDAsTheDefault() throws {
         func theme(_ id: String, _ name: String, _ family: String) throws -> (source: String, data: Data) {
             let source = try #require(try JSONSerialization.jsonObject(with: Self.fixture("test-theme")) as? [String: Any])
             var json = source
             (json["id"], json["name"], json["family"]) = (id, name, family)
             return ("\(id).theme.json", try JSONSerialization.data(withJSONObject: json))
         }
+        // The Legacy file of the builds before #1026: no variants, so it is left out like any file that does not decode.
+        let legacy = try JSONSerialization.data(withJSONObject: ["id": "legacy", "name": "Legacy", "family": "Classiques"])
         let files = [
             try theme("og-clair", "OG clair", "OG Web"), try theme("retro-5250", "Rétro 5250", "Rétro"),
             try theme("swift", "Swift", "Classiques"), try theme("noel-soft", "Noël soft", "Noël"),
-            try theme("zz", "Zed", "Autre"), ("bad.theme.json", Data("{".utf8)), try theme("swift", "Swift bis", "Classiques")
+            try theme("zz", "Zed", "Autre"), ("bad.theme.json", Data("{".utf8)), try theme("swift", "Swift bis", "Classiques"),
+            ("legacy.theme.json", legacy)
         ]
         let catalog = ThemeCatalog(files: files)
-        // No Legacy file: the built-in Legacy still comes first.
-        #expect(catalog.themes.map(\.id) == ["legacy", "swift", "retro-5250", "og-clair", "zz", "noel-soft"])
-        #expect(catalog.rejections.map(\.source).sorted() == ["bad.theme.json", "swift.theme.json"])
-        #expect(catalog.theme(id: nil).isLegacy && catalog.theme(id: "gone").isLegacy && catalog.theme(id: "swift").name == "Swift")
+        #expect(catalog.themes.map(\.id) == ["swift", "retro-5250", "og-clair", "zz", "noel-soft"])
+        #expect(catalog.rejections.map(\.source).sorted() == ["bad.theme.json", "legacy.theme.json", "swift.theme.json"])
+        // Nothing stored, an id no file has, and the retired Legacy id all read as the default theme (#1663, #1026).
+        for id in [nil, "gone", "legacy"] {
+            #expect(catalog.theme(id: id).id == ThemeDefinition.defaultID, "\(id ?? "nil")")
+        }
+        #expect(catalog.theme(id: "swift").name == "Swift")
         // The gallery hides seasonal families (LOT-166 owns their window).
         #expect(catalog.galleryFamilies.map(\.family) == ["Classiques", "Rétro", "OG Web", "Autre"])
-        #expect(catalog.galleryFamilies[0].themes.map(\.id) == ["legacy", "swift"])
+        #expect(catalog.galleryFamilies[0].themes.map(\.id) == ["swift"])
+    }
+
+    /// Without the default theme's file the catalog still has it (the built-in copy), so every id reads as a theme with colours:
+    /// there is no theme without tokens any more (#1026).
+    @Test func aCatalogWithoutTheDefaultFileStillHasTheDefaultTheme() throws {
+        for catalog in [ThemeCatalog(files: []), ThemeCatalog(files: [("bad.theme.json", Data("{".utf8))])] {
+            #expect(catalog.themes.map(\.id) == [ThemeDefinition.defaultID])
+            #expect(catalog.theme(id: nil).id == ThemeDefinition.defaultID && catalog.theme(id: "legacy").id == ThemeDefinition.defaultID)
+        }
+        let builtIn = ThemeCatalog.builtInDefault
+        #expect(builtIn.id == ThemeDefinition.defaultID && builtIn.name == "OG clair")
+        #expect(builtIn.contrastViolations.isEmpty, "\(builtIn.contrastViolations.map { "\($0.variant) \($0.violation)" })")
+        // A bundled default file wins over the built-in copy.
+        let fromFile = ThemeCatalog(files: try Self.bundledFiles()).theme(id: nil)
+        #expect(fromFile.id == ThemeDefinition.defaultID)
     }
 }
