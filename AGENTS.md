@@ -11,7 +11,7 @@ It is a living document: when a lot teaches us something, it is written here (se
 2. Look at the [issues of this repository](https://github.com/francoisgn/ios-app_swift_HFR/issues), not memory: the ones you claimed (a `/claim` comment with your session id), then `status: ready` issues nobody claimed (§7). [`docs/LOTS.md`](docs/LOTS.md) is the plan (scope, dependencies, routing) and links each lot to its issue.
 3. Work only under an issue you claimed (§5). Every PR names its issue (`Closes #N`, or `Refs #N` for partial work; the only exceptions are a `Direct-PR: <reason>` small fix and Dependabot), and a lot PR its lot (`LOT-XXX`) (§8).
 4. Get the PR reviewed by another model and handle bot rounds per REVIEW-ROUNDS. The author merges once the PR is merge-ready; risky flows and PRs whose author has no write access are merged by the core orchestrator or the maintainer (§8).
-5. Before you stop: say where each lot you own stands (on its PR), and give back what you will not finish (`/release` on its issue, §5).
+5. Before you stop: say where each lot you own stands (on its PR), and give back what you will not finish (`/release` on its issue, or `/unclaim` from a cloud session, §5).
 
 ---
 
@@ -19,7 +19,7 @@ It is a living document: when a lot teaches us something, it is written here (se
 
 The **operator** is the human driving an agent session. Agents act on the operator's behalf and within the operator's permissions on this repository.
 
-- **Routine work needs no extra confirmation**: your own branches, PRs, fixes to your open PRs, replies on your PRs, `/claim` and `/release` comments, and comments on the issues you claimed.
+- **Routine work needs no extra confirmation**: your own branches, PRs, fixes to your open PRs, replies on your PRs, `/claim`, `/release` and `/unclaim` comments, and comments on the issues you claimed.
 - **Consequential actions are confirmed by the operator first** (draft, show, wait): merges outside the §8 merge policy, releases and tags, anything on another repository, editing or closing what someone else wrote (back up, show the diff, apply, re-read), repository settings, new dependencies, disclosing a security finding, messages outside GitHub.
 - How strictly confirmations apply, and whether they carry over to child sessions, is **the operator's call**. Personal rules belong in an untracked `CLAUDE.local.md` (or your tool's equivalent), not in this file.
 - Merges to `dev-swift` happen through PRs with green checks; who may merge is governed by repository permissions.
@@ -116,7 +116,7 @@ When a behaviour is unclear, **read the legacy code** instead of guessing, and c
 Each lot of `docs/LOTS.md` has one issue (`type: lot`) and follows exactly this loop ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims)):
 
 1. **Claim** — comment `/claim <session-id>` on the lot's issue **before** writing code. When an orchestrator session is active, it claims for you instead. The session id is `<host>/<name>`, e.g. `cloud/c12-sonnet`, `mac/M1`, `human/<login>`; keep it for the whole lot. Check first that the issue is `status: ready` (every dependency done, inputs available) and not `status: claimed`, `status: blocked`, `status: on-hold` or `status: needs-decision` (§7); the first claim wins. While GitHub Actions are disabled on this repository (2026-12-11), `issue-claims.yml` does not run: the orchestrator or the maintainer sets `status: claimed` by hand (ORCHESTRATION).
-   Stuck or stopping? Say on your PR and the issue what is done and what is left, then comment `/release`. A claim that looks abandoned for 24 h: ask the maintainer, never take it over.
+   Stuck or stopping? Say on your PR and the issue what is done and what is left, then comment `/release` (or `/unclaim` from a cloud session: its proxy rewrites `/release`). A claim that looks abandoned for 24 h: ask the maintainer, never take it over.
 2. **Spec** — write/complete `docs/lots/LOT-XXX-*.md`: legacy sources (file:line), inputs/outputs, edge cases, intentional differences from legacy, *pending capture* states. Verified protocol facts go to `docs/HFR-PROTOCOL.md` §6c under the lot's own `###` subsection.
 3. **Fixtures** — real pages + legacy parser output (the oracle), anonymized. **Both must exist before you claim a parser lot** (LESSONS 35). A state that was not captured is listed as *pending capture* and opened as a capture issue (`host: mac`, `type: chore`) naming the lots that want it; never hand-build it in the cloud (LESSONS 36).
 4. **Port** — implement in the right module, Swift-native, no ObjC.

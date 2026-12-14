@@ -350,7 +350,7 @@ extension ReplyComposerView {
     }
 
     private var title: String {
-        model.isEdit ? "Edition" : model.isNewTopic ? "Nouveau sujet" : model.isNewMessage ? "Nouveau message" : "Répondre"
+        ComposerTitle.title(for: model.target)
     }
 }
 
