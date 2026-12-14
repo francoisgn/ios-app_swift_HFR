@@ -180,7 +180,7 @@ struct NoelPackingTests {
         let store = InMemorySettingsStore()
         let (clock, model) = packingLaunch(store: store)
         model.packing.finish()
-        store.set(ThemeDefinition.legacyID, for: SettingKey.noelPreviousThemeID(year: 2026))
+        store.set("legacy", for: SettingKey.noelPreviousThemeID(year: 2026))
         store.set(2026, for: SettingKey.noelActiveYear)
         clock.move(to: 28, 12, 2026)
         let later = clock.model(store: store)
@@ -191,7 +191,7 @@ struct NoelPackingTests {
 
     /// The keyboard, a sheet or an alert stops the elves; past their first second the theme they packed stays drawn (the
     /// decorations hidden) until the screen is clear again, so the screens it wraps are never rebuilt while input comes up
-    /// (Noël abusé over Legacy changes the fill's structure); then it goes.
+    /// (Noël abusé over another theme changes the fill's structure); then it goes.
     @Test(arguments: [SeasonalTheme.noelSoft, .noelAbuse])
     func aSheetOrTheKeyboardStopsTheElvesAndHoldsTheThemeUntilTheScreenIsClear(theme: SeasonalTheme) {
         let (clock, model) = packingLaunch()

@@ -3,16 +3,15 @@ import HFRModels
 @testable import SwiftHFR
 import Testing
 
-/// #1833: Réglages › Thème reads Legacy first (its theme, the import, its own options), then Swift on its own, Rétro and OG Web,
-/// and « Thèmes de saison » last, with the two toggles all year.
+/// #1833: Réglages › Thème reads Swift on its own, then Rétro and OG Web, and « Thèmes de saison » last, with the two toggles all
+/// year (#1026: the Legacy section left with the Legacy theme).
 @MainActor
 struct ThemeScreenSectionsTests {
-    @Test func classiquesIsSplitSoLegacyAndSwiftStandAlone() {
+    @Test func classiquesIsSplitSoSwiftStandsAlone() {
         let groups = ThemeGallery.groups(of: ThemeCatalog.bundled.galleryFamilies)
-        #expect(groups.map(\.title) == ["Legacy", "Swift", "Rétro", "OG Web"])
-        #expect(groups[0].themes.map(\.id) == ["legacy"])
-        #expect(groups[1].themes.map(\.id) == ["swift"])
-        #expect(groups[2].themes.count >= 1)
+        #expect(groups.map(\.title) == ["Swift", "Rétro", "OG Web"])
+        #expect(groups[0].themes.map(\.id) == ["swift"])
+        #expect(groups[1].themes.count >= 1)
     }
 
     private static func source(_ file: String) throws -> String {
@@ -22,12 +21,9 @@ struct ThemeScreenSectionsTests {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
-    @Test func theScreenOrdersLegacySwiftThenSeasonsLast() throws {
+    @Test func theScreenOrdersTheGalleryThenSeasonsLast() throws {
         let text = try Self.source("ThemeSettingsView.swift")
-        let marks = [
-            "ThemedSection(\"Legacy\")", "ThemeGallery(scope: .others)",
-            "SeasonalThemesSection(model: seasonal)"
-        ]
+        let marks = ["ThemeGallery()", "SeasonalThemesSection(model: seasonal)"]
         let positions = try marks.map { try #require(text.range(of: $0), "missing \($0)").lowerBound }
         #expect(positions == positions.sorted())
         #expect(!text.contains("if seasonal.isSelectable {"), "the seasonal section shows all year")

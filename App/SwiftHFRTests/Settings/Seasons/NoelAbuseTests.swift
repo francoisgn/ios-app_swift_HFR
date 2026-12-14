@@ -14,7 +14,7 @@ struct NoelAbuseTests {
         try #require(ThemeCatalog.bundled.themes.first { $0.id == SeasonalTheme.noelAbuse.rawValue })
     }
 
-    /// The test theme and the bundled Noël abusé file (Legacy is built in when its file is not given).
+    /// The test theme and the bundled Noël abusé file (the default theme is built in when its file is not given).
     private func catalogWithNoelAbuse() throws -> ThemeCatalog {
         let url = try #require(Bundle.main.url(forResource: "noel-abuse.theme", withExtension: "json"))
         return ThemeCatalog(files: [
@@ -28,7 +28,7 @@ struct NoelAbuseTests {
         #expect(theme.family == "Noël")
         #expect(theme.fontDesign == .rounded)
         #expect(theme.decorations == SeasonalTheme.noelAbuseDecorations)
-        guard case .single? = theme.variants else {
+        guard case .single = theme.variants else {
             Issue.record("Noël abusé is « clair = sombre »")
             return
         }
@@ -78,7 +78,7 @@ struct NoelAbuseTests {
     func aMissingOrUnknownThemeIDReadsAsNoelSoft(stored: String?) {
         let clock = SeasonTestClock(10, 12, 2026)
         let store = InMemorySettingsStore()
-        store.set(ThemeDefinition.legacyID, for: SettingKey.noelPreviousThemeID(year: 2026))
+        store.set("legacy", for: SettingKey.noelPreviousThemeID(year: 2026))
         store.set(2026, for: SettingKey.noelActiveYear)
         store.set(stored, for: SettingKey.noelThemeID(year: 2026))
         #expect(clock.model(store: store).activeTheme == .noelSoft)
@@ -123,7 +123,7 @@ struct NoelAbuseTests {
 
     // MARK: Appearance
 
-    /// Over Legacy or a gallery theme, Noël abusé's tokens, font and art replace the theme drawn; the stored keys stay.
+    /// Over the default or another gallery theme, Noël abusé's tokens, font and art replace the theme drawn; the stored keys stay.
     @Test(arguments: [false, true])
     func itsTokensReplaceTheUsersTheme(gallery: Bool) throws {
         let store = InMemorySettingsStore()
@@ -133,7 +133,7 @@ struct NoelAbuseTests {
         let stored = store.value(for: SettingKey.themeID)
         let noel = model.appearance.applying(.noelAbuse, catalog: catalog)
         let theme = try noelAbuse()
-        guard case let .single(tokens)? = theme.variants else {
+        guard case let .single(tokens) = theme.variants else {
             Issue.record("Noël abusé is single-variant")
             return
         }
@@ -152,7 +152,7 @@ struct NoelAbuseTests {
     /// back with Noël soft or no seasonal theme (`appTheme` reads `colorScheme(drawing:)`).
     @Test func noelAbuseImposesTheDarkSchemeOverTheUsersChoice() throws {
         let catalog = try catalogWithNoelAbuse()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         model.mode = .light
         // What `appTheme` draws: the model's appearance with the seasonal theme, from the model's own catalog.
         let abuse = model.appearance(drawing: .noelAbuse)
@@ -167,7 +167,7 @@ struct NoelAbuseTests {
     /// A build whose bundle lacks the file draws the user's theme unchanged rather than a half theme.
     @Test func withoutItsFileTheUsersThemeIsDrawn() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         #expect(model.appearance.applying(.noelAbuse, catalog: catalog) == model.appearance)
     }
 
@@ -175,7 +175,7 @@ struct NoelAbuseTests {
     /// (rule 7): the system label and secondary label of the dark appearance Noël abusé imposes (section headers and footers
     /// are the secondary label, 60 % of #EBEBF5), and the tint.
     @Test func theArtKeepsTheTextOnTheBackgroundReadable() throws {
-        guard case let .single(tokens)? = try noelAbuse().variants else {
+        guard case let .single(tokens) = try noelAbuse().variants else {
             Issue.record("Noël abusé is single-variant")
             return
         }

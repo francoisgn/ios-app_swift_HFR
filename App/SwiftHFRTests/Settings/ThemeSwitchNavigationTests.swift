@@ -5,8 +5,9 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1673: a change made on Réglages › Thème keeps the user there. A change between Legacy and a gallery theme changed the structure
-/// of `appScreenBackground()` around the Plus tab's root, so the stack dropped what it had pushed: Réglages and Thème.
+/// #1673: a change made on Réglages › Thème keeps the user there. A change between the Legacy theme (gone since #1026) and a gallery
+/// theme changed the structure of `appScreenBackground()` around the Plus tab's root, so the stack dropped what it had pushed:
+/// Réglages and Thème.
 @MainActor
 @Suite(.serialized)
 struct ThemeSwitchNavigationTests {
@@ -83,36 +84,31 @@ struct ThemeSwitchNavigationTests {
         HostedAccessibility.elements(under: window).contains { $0.accessibilityLabel == label && $0.accessibilityActivate() }
     }
 
-    /// A change the Thème screen makes: a theme of the gallery (Legacy is « par Ezzz », the operator's « ezzz »; gallery themes of
-    /// one family and of two), or one of Legacy's pickers, the dark style and the light style (« Doux »).
+    /// A change the Thème screen makes: a theme of the gallery (themes of one family and of two variants), or the mode.
     enum Change: CaseIterable, CustomTestStringConvertible {
-        case legacyToOGGris, ogGrisToLegacy, ogClairToOGGris, legacyToSwift, standardToDarker, darkerToStandard, blancToDoux
+        case ogClairToOGGris, ogGrisToSwift, swiftToOGClair, darkToLight
 
         var testDescription: String { "\(self)" }
 
         /// The state the screen opens in.
         @MainActor func start(_ model: ThemeSettingsModel) {
             switch self {
-            case .legacyToOGGris, .legacyToSwift: model.select(model.catalog.theme(id: "legacy"))
-            case .ogGrisToLegacy: model.select(model.catalog.theme(id: "og-gris"))
             case .ogClairToOGGris: model.select(model.catalog.theme(id: "og-clair"))
-            case .standardToDarker: model.mode = .dark
-            case .darkerToStandard:
+            case .ogGrisToSwift: model.select(model.catalog.theme(id: "og-gris"))
+            case .swiftToOGClair: model.select(model.catalog.theme(id: "swift"))
+            case .darkToLight:
+                model.select(model.catalog.theme(id: "swift"))
                 model.mode = .dark
-                model.darkStyle = .darker
-            case .blancToDoux: model.mode = .light
             }
         }
 
-        /// The change, as the screen's gallery or picker makes it.
+        /// The change, as the screen's gallery or mode tiles make it.
         @MainActor func apply(_ model: ThemeSettingsModel) {
             switch self {
-            case .legacyToOGGris, .ogClairToOGGris: model.select(model.catalog.theme(id: "og-gris"))
-            case .ogGrisToLegacy: model.select(model.catalog.theme(id: "legacy"))
-            case .legacyToSwift: model.select(model.catalog.theme(id: "swift"))
-            case .standardToDarker: model.darkStyle = .darker
-            case .darkerToStandard: model.darkStyle = .standard
-            case .blancToDoux: model.lightStyle = .doux
+            case .ogClairToOGGris: model.select(model.catalog.theme(id: "og-gris"))
+            case .ogGrisToSwift: model.select(model.catalog.theme(id: "swift"))
+            case .swiftToOGClair: model.select(model.catalog.theme(id: "og-clair"))
+            case .darkToLight: model.mode = .light
             }
         }
     }
@@ -124,12 +120,12 @@ struct ThemeSwitchNavigationTests {
 
     /// Opens Réglages › Thème, makes the change, and checks that the same screens are shown, Thème on top. On dev-swift 5e378ff2
     /// a theme change from or to Legacy left the Plus tab on the Plus list (Réglages and Thème popped); a change between two
-    /// gallery themes (OG clair → OG gris) kept them.
+    /// gallery themes (OG clair → OG gris) kept them, as every change now does.
     @Test(arguments: Change.allCases, Layout.allCases)
     func aThemeChangeKeepsTheThemeScreenOpen(change: Change, layout: Layout) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
-        let theme = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
+        let theme = ThemeSettingsModel(store: InMemorySettingsStore())
         change.start(theme)
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

@@ -4,18 +4,17 @@ import SwiftUI
 import Testing
 
 /// LOT-193: the gallery row's VoiceOver label and its credit text come from `ThemeDefinition.creditLine`: « d'après … » for the OG
-/// themes (no « par »), « par Ezzz » for Legacy.
+/// themes (no « par »).
 @MainActor
 struct ThemeGalleryCreditTests {
     private func row(_ id: String) throws -> ThemeGalleryRow {
         let theme = try #require(ThemeCatalog.bundled.themes.first { $0.id == id })
-        return ThemeGalleryRow(theme: theme, legacy: .standard, isSelected: false, select: {})
+        return ThemeGalleryRow(theme: theme, isSelected: false, select: {})
     }
 
     @Test func theVoiceOverLabelReadsTheCreditLine() throws {
         #expect(try row("og-clair").accessibilityLabel == "OG clair, d'après le forum HFR (thème web), clair = sombre")
         #expect(try row("og-gris").accessibilityLabel == "OG gris, d'après le forum HFR (thème web), clair = sombre")
-        #expect(try row("legacy").accessibilityLabel == "Legacy, par Ezzz")
         #expect(try row("og-gris").accessibilityLabel.contains("par ") == false)
     }
 

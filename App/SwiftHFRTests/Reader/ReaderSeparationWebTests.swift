@@ -102,7 +102,7 @@ struct ReaderSeparationWebTests: ReaderWebTesting {
         #expect(seen.rule != seen.quiet, "the message rule is stronger than the quiet separator")
     }
 
-    // Under Legacy the rule is the header's own top border (`ReaderLegacySheetWebTests`); here `reader.css`'s rule below a message.
+    // `reader.css`'s rule below a message.
     @Test func inLightNoMessageHasATintAndTheRuleIsStrongerThanTheQuietSeparator() async {
         await check(style: .light, theme: .modern, token: 1)
     }

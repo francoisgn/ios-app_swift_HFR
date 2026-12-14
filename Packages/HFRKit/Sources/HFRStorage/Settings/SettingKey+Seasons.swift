@@ -19,8 +19,6 @@ extension SettingKey {
         .bool("event.fete-nationale.\(year)", default: false)
     }
 
-
-
     /// The Noël keys of one season. They stay out of `all`, which lists fixed keys; all are device-only (ADR 0013 matrix E).
     public static func noelSeason(year: Int) -> [any CatalogueSetting] {
         [

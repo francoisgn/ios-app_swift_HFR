@@ -28,11 +28,8 @@ struct AppThemeTests {
 
     @Test func aManualThemeOverridesIOSThenAutomaticFollowsItAgainLive() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        // Distinct accents: red in light, blue in dark.
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme([
-            "theme_day_color_action": .string("{1.000, 0.000, 0.000, 1.000}"),
-            "theme_night_color_action": .string("{0.000, 0.000, 1.000, 1.000}")
-        ]))
+        // The Swift theme: distinct accents in light and dark (#1026: the Legacy theme's stored accents left with it).
+        let model = try Self.swiftModel(InMemorySettingsStore())
         let probe = Probe()
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 300)
@@ -46,10 +43,11 @@ struct AppThemeTests {
         #expect(await until { probe.window != nil && probe.traitCollection.userInterfaceStyle == system })
         // UIKit chrome (alerts) reads the window's tint: the accent of the variant shown.
         func tintIsAccent() -> Bool {
-            let dark = window.traitCollection.userInterfaceStyle == .dark
-            let accent = UIColor(red: dark ? 0 : 1, green: 0, blue: dark ? 1 : 0, alpha: 1)
+            let accent = model.appearance.accentUIColor.resolvedColor(with: window.traitCollection)
             return window.tintColor?.resolvedColor(with: window.traitCollection).isEqual(accent) == true
         }
+        let light = model.appearance.accentUIColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        #expect(!light.isEqual(model.appearance.accentUIColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))))
         #expect(await until { tintIsAccent() }, "tint at the system style")
         model.mode = other
         #expect(await until { probe.traitCollection.userInterfaceStyle == otherStyle }, "manual theme not applied")
@@ -58,7 +56,20 @@ struct AppThemeTests {
         #expect(await until { probe.traitCollection.userInterfaceStyle == system }, "automatic theme did not follow iOS again")
     }
 
-    /// A real window with a navigation stack and a list: the dark style paints the screen, light mode and "standard" do not.
+    /// The bundled Swift theme (a light and a dark variant) on `store`.
+    static func swiftModel(_ store: InMemorySettingsStore) throws -> ThemeSettingsModel {
+        let model = ThemeSettingsModel(store: store)
+        model.select(try #require(ThemeCatalog.bundled.themes.first { $0.id == "swift" }))
+        return model
+    }
+
+    /// The Swift theme's `background` red channel: `#1C1F2B` dark, `#F2F3F9` light (`swift.theme.json`).
+    static let swiftDarkRed = 0x1C, swiftLightRed = 0xF2
+
+    /// Within the rounding of a colour space conversion.
+    static func near(_ value: Int, _ expected: Int) -> Bool { abs(value - expected) <= 2 }
+
+    /// A real window with a navigation stack and a list: the theme's background paints the screen.
     struct ListRoot: View {
         let model: ThemeSettingsModel
         /// Shows a pushed screen (which carries `appScreenBackground()` like the root, plus a red marker) instead of the root.
@@ -104,36 +115,28 @@ struct AppThemeTests {
         return pixel.prefix(3).map(Int.init)
     }
 
-    @Test func theDarkerStylePaintsTheScreenBehindAListAndLightModeIsUntouched() async throws {
+    @Test func theThemesBackgroundPaintsTheScreenBehindAListInDarkAndLight() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let store = InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
-        let model = ThemeSettingsModel(store: store)
+        let model = try Self.swiftModel(InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
         window.rootViewController = UIHostingController(rootView: ListRoot(model: model))
         window.isHidden = false
         defer { window.isHidden = true }
 
-        func darkIs(_ expected: Int) async -> Bool {
-            await until { window.traitCollection.userInterfaceStyle == .dark && bottomPixel(of: window)[0] == expected }
-        }
-        #expect(await darkIs(11), "darker: \(bottomPixel(of: window))")
-        model.darkStyle = .standard
-        #expect(await darkIs(0), "standard: \(bottomPixel(of: window))")
-        model.darkStyle = .oled
-        #expect(await darkIs(0), "oled: \(bottomPixel(of: window))")
-        model.darkStyle = .darker
+        #expect(await until {
+            window.traitCollection.userInterfaceStyle == .dark && Self.near(bottomPixel(of: window)[0], Self.swiftDarkRed)
+        }, "dark: \(bottomPixel(of: window))")
         model.mode = .light
-        // Light: the system's grouped-list grey, not the dark style's.
-        #expect(await until { window.traitCollection.userInterfaceStyle == .light && bottomPixel(of: window)[0] > 200 })
+        #expect(await until {
+            window.traitCollection.userInterfaceStyle == .light && Self.near(bottomPixel(of: window)[0], Self.swiftLightRed)
+        }, "light: \(bottomPixel(of: window))")
     }
 
     /// A screen pushed on a container whose root carries `appScreenBackground()` shows the same background.
     @Test func aPushedScreenKeepsTheDarkBackground() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(
-            ["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)]
-        ))
+        let model = try Self.swiftModel(InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 600)
         window.rootViewController = UIHostingController(rootView: ListRoot(model: model, pushed: true))
@@ -142,7 +145,7 @@ struct AppThemeTests {
         // Wait until the pushed screen is the one shown (its red band, 250 pt from the top), then read its background.
         let pushed = await until { pixel(of: window, x: 150, y: 350) == 255 }
         #expect(pushed, "pushed screen not shown: \(pixel(of: window, x: 150, y: 350))")
-        #expect(bottomPixel(of: window)[0] == 11, "pushed: \(bottomPixel(of: window))")
+        #expect(Self.near(bottomPixel(of: window)[0], Self.swiftDarkRed), "pushed: \(bottomPixel(of: window))")
     }
 
     /// A three-column split view as the iPad layout builds it, with each column a list.
@@ -180,18 +183,18 @@ struct AppThemeTests {
         return Int(data[0])
     }
 
-    /// iPad: the sidebar, the content and the detail column of a split view all show the dark style.
-    @Test func everySplitViewColumnShowsTheDarkStyle() async throws {
+    /// iPad: the sidebar, the content and the detail column of a split view all show the theme's dark background.
+    @Test func everySplitViewColumnShowsTheThemesDarkBackground() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        let store = InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1), "theme_dark_style": .int(1)])
+        let model = try Self.swiftModel(InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 1100, height: 700)
-        window.rootViewController = UIHostingController(rootView: SplitRoot(model: ThemeSettingsModel(store: store)))
+        window.rootViewController = UIHostingController(rootView: SplitRoot(model: model))
         window.isHidden = false
         defer { window.isHidden = true }
         // Left, middle and right thirds: the three columns.
         let columnXs: [CGFloat] = [60, 500, 900]
-        let shown = await until { columnXs.allSatisfy { pixel(of: window, x: $0) == 11 } }
+        let shown = await until { columnXs.allSatisfy { Self.near(pixel(of: window, x: $0), Self.swiftDarkRed) } }
         #expect(shown, "columns: \(columnXs.map { pixel(of: window, x: $0) })")
     }
 }
