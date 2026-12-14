@@ -197,7 +197,7 @@ struct SidebarList: View {
         .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
     }
 
-    /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
+    /// The labels' colour: the system's primary without a theme, as before; a theme's `textPrimary` (#842).
     private var primaryText: Color { appearance.listColors.map { Color(uiColor: $0.text) } ?? Color.primary }
 
     /// A sidebar list selects an optional; deselecting keeps the current destination, and the row already shown reloads its list (#426).

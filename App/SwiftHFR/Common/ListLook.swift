@@ -70,26 +70,19 @@ extension EnvironmentValues {
 private struct ListLookModifier: ViewModifier {
     @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @Environment(\.screenPaintsLists) private var painted
-    @Environment(\.themeAppearance) private var appearance
-    @Environment(\.colorScheme) private var scheme
-    /// Legacy's palette on this list (Catégories, Favoris, category lists; the other lists have none in legacy).
-    let legacyPalette: Bool
 
     func body(content: Content) -> some View {
         let look = ListLook.current(experimental)
-        // Legacy's list background at the brightness slider (`Common.swift:833-843` @ 87fe0d1c); nil leaves the system's.
-        let legacyBackground = legacyPalette && look == .classic ? appearance.legacyListFill(.background, scheme: scheme) : nil
         // EXPERIMENTAL(denseRows, #1107): the dense look replaces the grouped background by the plain list's, unless a theme or
         // a dark style already paints the screen behind the list. The classic value is the one `AppScreenBackground` set (hidden
         // where it paints, the system's elsewhere), so the classic look is unchanged.
-        let hidesBackground = painted || look == .dense || legacyBackground != nil
+        let hidesBackground = painted || look == .dense
         content
             .listStyle(.insetGrouped)
             .scrollContentBackground(hidesBackground ? .hidden : .automatic)
-            .background(look == .dense && !painted ? DenseListLook.plainBackground : (legacyBackground ?? Color.clear))
+            .background(look == .dense && !painted ? DenseListLook.plainBackground : Color.clear)
             .densityListMargins()
             .environment(\.listLook, look)
-            .environment(\.listUsesLegacyPalette, legacyPalette)
     }
 }
 
@@ -98,7 +91,6 @@ private struct ListLookRows: ViewModifier {
     @Environment(\.listLook) private var look
     @Environment(\.themeAppearance) private var appearance
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.listUsesLegacyPalette) private var legacyPalette
 
     @ViewBuilder func body(content: Content) -> some View {
         if appearance.listColors != nil {
@@ -110,7 +102,7 @@ private struct ListLookRows: ViewModifier {
                 .listRowBackground(
                     look == .dense
                         ? DenseListLook.rowBackground
-                        : appearance.lightCardFill(scheme) ?? (legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
+                        : appearance.lightCardFill(scheme)
                 )
                 .lightStyleSeparators()
         }
@@ -128,7 +120,6 @@ struct ListLookRow: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.backgroundProminence) private var backgroundProminence
-    @Environment(\.listUsesLegacyPalette) private var legacyPalette
 
     /// What a selected row draws (#1679). In a stack (the tab root's split collapsed: iPhone, a large iPhone in landscape, a narrow
     /// iPad window; `TabSplitWidth` says so) the selection is the moment before the push, not a row that stays selected: the tint
@@ -167,7 +158,6 @@ struct ListLookRow: ViewModifier {
                         : look.rowBackground(
                             isSelected: isSelected, scheme: scheme, contrast: contrast,
                             cardFill: appearance.lightCardFill(scheme)
-                                ?? (legacyPalette ? appearance.legacyListFill(.row, scheme: scheme) : nil)
                         )
                 )
                 .lightStyleSeparators()
@@ -178,9 +168,7 @@ struct ListLookRow: ViewModifier {
 extension View {
     /// The look of a list (#1107): the inset-grouped style, its margins, and the look its rows and headers read. Every list of
     /// #572's definition sets it instead of its own style.
-    /// `legacyPalette` is for the three lists whose legacy screen sets `AppThemePalette` (Catégories, Favoris, the category lists):
-    /// under Legacy in dark, their background, cards and head rows follow the brightness slider (#1846).
-    func listLook(legacyPalette: Bool = false) -> some View { modifier(ListLookModifier(legacyPalette: legacyPalette)) }
+    func listLook() -> some View { modifier(ListLookModifier()) }
 
     /// The rows' background in the list's look: put it once around the whole content of the list (`List { Group { … }
     /// .listLookRows() }`), so no row keeps the card in the dense look. A row's own `listRowBackground` (a selected row's accent)

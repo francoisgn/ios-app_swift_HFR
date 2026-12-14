@@ -45,7 +45,7 @@ struct PlusView: View {
         .accountMenuToolbarItem()
     }
 
-    /// The labels' colour: the system's primary for Legacy, as before; a theme's `textPrimary` (#842).
+    /// The labels' colour: the system's primary without a theme, as before; a theme's `textPrimary` (#842).
     private var primaryText: Color { appearance.listColors.map { Color(uiColor: $0.text) } ?? Color.primary }
 }
 

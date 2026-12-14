@@ -180,9 +180,9 @@ a { color: var(--link); }
 .message .date { color: var(--secondary); font-size: var(--fs-9); line-height: calc(14 * var(--px)); margin: calc(10 * var(--px)) 0 0 auto; flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 /* Message style (`theme_style`, LOT-106; legacy MessagesView.swift:1363-1400 @ 2440d79, ObjCTopicHTMLRenderer.m:83): modern
    (default) leaves the ordinary header untinted, classic tints it at 15 % and adds the 8 px content padding legacy gave it. Legacy draws
-   the modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c), and
-   so does the Legacy theme (no `data-app-theme`: 0 %, operator, 2026-12-09, #1829; it was 3 %, then 1 % from #1680). A gallery theme
-   sets `--header-tint` from its file's `readerHeaderTint` (1 % unless it says otherwise, Swift 3 %). My own posts keep their 3 % (`.message.me`, below). */
+   the modern header on the message's own background (`--color-message-header-background`, `style-liste-light.css:39` @ 87fe0d1c): with
+   no `data-app-theme` the tint is 0 % (#1829). A gallery theme sets `--header-tint` from its file's `readerHeaderTint` (1 % unless it
+   says otherwise, Swift 3 %). My own posts keep their 3 % (`.message.me`, below). */
 .style-modern .message .header { background: color-mix(in srgb, var(--action) var(--header-tint, 0%), transparent); }
 .style-classic .message .header { background: color-mix(in srgb, var(--action) 15%, transparent); }
 .style-modern .message .content { padding-top: 0; }
@@ -440,7 +440,7 @@ table.quote-blocked.quote-hide-author:not(.open) > * > tr > td > b.s1 > a { disp
 table.quote-blocked.quote-hide-author:not(.open) > * > tr > td > b.s1::before { content: "Citation masquée"; }
 
 /* A gallery theme (LOT-188, THEMES.md §3): the app sets --app-theme-{light,dark}-* and data-app-theme on <html>
-   (ThemeAppearance.readerScript); Legacy removes the attribute, so none of the rules below applies and its page is the one above.
+   (ThemeAppearance.readerScript); without a theme (no tokens) it removes the attribute, so none of the rules below applies.
    The page is the theme's surface; #568's --separator-strong stays derived from --text and --background. */
 :root[data-app-theme] {
   --text: var(--app-theme-light-text);

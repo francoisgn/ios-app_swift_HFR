@@ -31,7 +31,7 @@ enum MessageTitleTone: Equatable {
 struct ReadTitleStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.backgroundProminence == .increased { return AnyShapeStyle(.primary) }
-        // A gallery theme's `textSecondary`, which holds 4.5:1 on its rows and selection (#842); Legacy: the colour below.
+        // A gallery theme's `textSecondary`, which holds 4.5:1 on its rows and selection (#842); without a theme: the colour below.
         if let themed = environment.themeAppearance.listColors?.secondaryText { return AnyShapeStyle(Color(uiColor: themed)) }
         return AnyShapeStyle(Self.color)
     }

@@ -2,7 +2,7 @@ import HFRModels
 import HFRStorage
 import SwiftUI
 
-/// The light style of the Legacy theme (#1213) and what the « Thème » tiles draw. « Blanc » is today's light look and sends and
+/// The light style without a theme (#1213) and what the « Thème » tiles draw. « Blanc » is today's light look and sends and
 /// paints nothing; « Doux » is a warm, low-glare light look.
 extension ThemeAppearance {
     /// The background of every screen in the light theme, or nil for the system's (« Blanc »).
@@ -50,7 +50,7 @@ extension ThemeAppearance {
         return LightListColors(row: Color(uiColor: Self.douxRow.uiColor), separator: Color(uiColor: Self.douxSeparator.uiColor))
     }
 
-    /// « Doux »'s card for a Legacy row in `scheme`: nil in dark, for « Blanc » and for a theme (the system's card).
+    /// « Doux »'s card for a row without a theme in `scheme`: nil in dark, for « Blanc » and for a theme (the system's card).
     func lightCardFill(_ scheme: ColorScheme) -> Color? { scheme == .light ? lightListColors?.row : nil }
 
     /// « Doux »'s list separator in `scheme`, nil where the system's stays: in dark, and with Increase Contrast (the system's line
@@ -98,7 +98,7 @@ struct LightListColors {
 }
 
 extension View {
-    /// « Doux »'s row and section separators on a Legacy list (#1221); nothing for « Blanc », a gallery theme and dark.
+    /// « Doux »'s row and section separators on a list without a theme (#1221); nothing for « Blanc », a gallery theme and dark.
     func lightStyleSeparators() -> some View { modifier(LightStyleSeparators()) }
 }
 

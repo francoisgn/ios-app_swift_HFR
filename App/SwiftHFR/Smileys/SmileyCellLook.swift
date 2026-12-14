@@ -6,7 +6,7 @@ import UIKit
 // 2026-12-07): legacy draws a cell on `themePalette.tertiaryBackgroundColor` (:2629); here the cells sit on a distinct background
 // coloured by the theme, with an edge where the colour alone does not tell them apart.
 /// What the smiley picker's cells are drawn with, and what they sit on: a cell on the card colour of the look (white on the
-/// grouped background in Legacy's light, the system's elevated colour in its dark, « Doux »'s warm card, a theme's `surface`
+/// grouped background in light without a theme, the system's elevated colour in dark, « Doux »'s warm card, a theme's `surface`
 /// on its `background`), and an edge where the cell would not stand out by its colour alone (a flat theme) or the system asks for
 /// more (Increase Contrast). Pure: every colour is a dynamic `UIColor`, resolved by the trait collection that draws it.
 struct SmileyCellLook {
@@ -14,12 +14,12 @@ struct SmileyCellLook {
     let fill: UIColor
     /// What the cells sit on: the screen's own fill, or the grouped background where the screen paints none.
     let page: UIColor
-    /// Whether the picker fills `page` itself: the screen paints nothing for Legacy in its standard look.
+    /// Whether the picker fills `page` itself: the screen paints nothing without a theme in its standard look.
     let paintsPage: Bool
-    /// The 1 pt edge of a cell; nil for Legacy and « Doux » in the standard contrast. A theme whose card does not stand out from
+    /// The 1 pt edge of a cell; nil without a theme and « Doux » in the standard contrast. A theme whose card does not stand out from
     /// its page draws its `groupOutline` (#1456; clear where the card stands out); with Increase Contrast every look draws one that
     /// holds 3:1 on the page (WCAG 1.4.11): the theme's `textSecondary` (4.6:1 or more on every bundled `background`), the system's
-    /// gray (its high-contrast variant) for Legacy.
+    /// gray (its high-contrast variant) without a theme.
     let edge: UIColor?
 
     /// The look of `appearance` in `scheme` and `contrast`.
