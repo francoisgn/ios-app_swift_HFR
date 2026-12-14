@@ -2,9 +2,20 @@ import Foundation
 
 /// A theme as its `theme.json` describes it (THEMES.md §3, LOT-188): identity, credit, font design and its colour variants.
 public struct ThemeDefinition: Sendable, Hashable, Identifiable, Decodable {
-    /// The theme of a device with nothing stored (#1663, operator 2026-12-04): « OG clair », the web forum's light skin. An id no
-    /// theme has, such as the retired Legacy theme's `legacy` (#1026), reads as this one too (`ThemeCatalog.theme(id:)`).
+    /// The default theme (#1663, operator 2026-12-04): « OG clair », the web forum's light skin, what a device with nothing stored
+    /// shows under Clair and Système (under Sombre, `darkFallbackID`). An id no theme has, such as the retired Legacy theme's
+    /// `legacy` (#1026), reads the same way (`ThemeCatalog.theme(id:appearanceIsDark:)`, #1028).
     public static let defaultID = "og-clair"
+
+    /// The OG theme a stored id that no bundled theme has reads as when the appearance is dark (#1028, operator 2026-12-14): « OG
+    /// gris », the forum's grey skin; `defaultID` otherwise. « OG gris » is not a dark mode (THEMES.md §2): it is only the closer one.
+    public static let darkFallbackID = "og-gris"
+
+    /// The id a stored id that no bundled theme has (nothing, empty, the retired `legacy`, unknown) reads as: `darkFallbackID` when
+    /// the appearance read is dark, `defaultID` otherwise. Pure: nothing is stored.
+    public static func fallbackID(appearanceIsDark: Bool) -> String {
+        appearanceIsDark ? darkFallbackID : defaultID
+    }
 
     /// The text style family the theme asks for.
     public enum FontDesign: String, Sendable, Hashable, Decodable {

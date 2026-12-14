@@ -5,7 +5,7 @@ import Testing
 import UIKit
 
 /// #1663 (operator, 2026-12-04): a device with nothing stored opens with « H plein cadre » and « OG clair »; one with a stored or
-/// imported choice keeps it.
+/// imported choice keeps it. #1028: a stored `legacy` or unknown theme reads as OG gris under Sombre, OG clair otherwise.
 @MainActor @Suite(.timeLimit(.minutes(5)))
 struct NewDefaultsTests {
     // MARK: Icon
@@ -83,11 +83,20 @@ struct NewDefaultsTests {
         #expect(model.theme.id == id)
     }
 
-    /// #1026: an upgrade that held a look (`DefaultLookMigration` stored `legacy` for it) opens on the default theme and keeps its mode.
-    @Test func anUpgradeThatHeldALookOpensOnTheDefaultTheme() {
-        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_id": .string("legacy")])
+    /// #1026, #1028: an upgrade that held a look (`DefaultLookMigration` stored `legacy` for it) opens on the OG theme of its mode
+    /// (Sombre: OG gris; Clair and Système: OG clair), keeps its mode, and nothing is written.
+    @Test(arguments: [(0, 1, "og-gris"), (0, 0, "og-clair"), (3, 1, "og-clair"), (3, 0, "og-clair")])
+    func anUpgradeThatHeldALookOpensOnTheOGThemeOfItsMode(autoTheme: Int, theme: Int, expected: String) {
+        let store = InMemorySettingsStore(["auto_theme": .int(autoTheme), "theme": .int(theme), "theme_id": .string("legacy")])
         let model = ThemeSettingsModel(store: store)
-        #expect(model.theme.id == ThemeDefinition.defaultID)
-        #expect(model.mode == .dark)
+        #expect(model.theme.id == expected)
+        #expect(model.mode == (autoTheme == 3 ? .system : theme == 1 ? .dark : .light))
+        #expect(store.rawValue(forKey: "theme_id") == .string("legacy"))
+    }
+
+    /// #1028: a known stored theme is kept whatever the mode.
+    @Test func aKnownThemeIsKeptUnderSombre() {
+        let store = InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1), "theme_id": .string("og-clair")])
+        #expect(ThemeSettingsModel(store: store).theme.id == "og-clair")
     }
 }
