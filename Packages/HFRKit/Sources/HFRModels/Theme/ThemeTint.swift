@@ -41,25 +41,29 @@ public enum ThemeTint: String, Sendable, Hashable, CaseIterable {
         public let onAccent: ThemeRGB
         /// `selection`: the selected row, a pale (light) or deep (dark) wash of the tint.
         public let selection: ThemeRGB
+
+        /// The colours written as `#RRGGBB`; a malformed one reads as black (the table above is held by `ThemeTintTests`).
+        init(_ accent: String, _ accentText: String, _ onAccent: String, _ selection: String) {
+            func color(_ hex: String) -> ThemeRGB { ThemeRGB(hex: hex) ?? ThemeRGB(red: 0, green: 0, blue: 0) }
+            self.accent = color(accent)
+            self.accentText = color(accentText)
+            self.onAccent = color(onAccent)
+            self.selection = color(selection)
+        }
     }
 
     /// The colours of this tint in the light (`inLight`) or dark variant of the Swift theme.
     public func colors(inLight: Bool) -> Colors {
-        let hexes: (accent: String, accentText: String, onAccent: String, selection: String) = switch (self, inLight) {
-        case (.violet, true): ("#5B4BE0", "#5B4BE0", "#FFFFFF", "#E6E3FB")
-        case (.violet, false): ("#C26BF2", "#DCA9F7", "#1C1F2B", "#3A2F55")
-        case (.navy, true): ("#2F4F9E", "#2F4F9E", "#FFFFFF", "#DDE5F7")
-        case (.navy, false): ("#7F9FE8", "#A9BEF0", "#1C1F2B", "#2A3A5E")
-        case (.cyan, true): ("#006E8F", "#006E8F", "#FFFFFF", "#D6EEF6")
-        case (.cyan, false): ("#3FB6DC", "#8AD3EB", "#1C1F2B", "#1B3B49")
-        case (.green, true): ("#26704A", "#26704A", "#FFFFFF", "#DAF0E2")
-        case (.green, false): ("#58C27F", "#8EDBA9", "#1C1F2B", "#1B422E")
+        switch (self, inLight) {
+        case (.violet, true): Colors("#5B4BE0", "#5B4BE0", "#FFFFFF", "#E6E3FB")
+        case (.violet, false): Colors("#C26BF2", "#DCA9F7", "#1C1F2B", "#3A2F55")
+        case (.navy, true): Colors("#2F4F9E", "#2F4F9E", "#FFFFFF", "#DDE5F7")
+        case (.navy, false): Colors("#7F9FE8", "#A9BEF0", "#1C1F2B", "#2A3A5E")
+        case (.cyan, true): Colors("#006E8F", "#006E8F", "#FFFFFF", "#D6EEF6")
+        case (.cyan, false): Colors("#3FB6DC", "#8AD3EB", "#1C1F2B", "#1B3B49")
+        case (.green, true): Colors("#26704A", "#26704A", "#FFFFFF", "#DAF0E2")
+        case (.green, false): Colors("#58C27F", "#8EDBA9", "#1C1F2B", "#1B422E")
         }
-        func color(_ hex: String) -> ThemeRGB { ThemeRGB(hex: hex) ?? ThemeRGB(red: 0, green: 0, blue: 0) }
-        return Colors(
-            accent: color(hexes.accent), accentText: color(hexes.accentText), onAccent: color(hexes.onAccent),
-            selection: color(hexes.selection)
-        )
     }
 }
 
