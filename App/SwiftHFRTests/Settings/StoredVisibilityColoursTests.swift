@@ -89,24 +89,57 @@ struct StoredVisibilityColoursTests {
 
     // MARK: Super favourite row
 
-    @Test func aStoredSuperFavouriteColourIsTheSuperFavouritePillsFillPerVariant() throws {
+    @Test func aStoredSuperFavouriteColourTakesTheDefaultStrengthPerVariant() throws {
         let appearance = try model([
-            "theme_day_color_superfavori": .string("{1.000, 0.900, 0.500, 1.000}"),
+            "theme_day_color_superfavori": .string("{1.000, 0.900, 0.500, 0.300}"),
             "theme_night_color_superfavori": .string("{0.200, 0.150, 0.000, 1.000}")
         ]).appearance
-        let tint = RowTint(isSuperFavorite: true)
-        #expect(appearance.superFavoriteColor(dark: false) == ThemeColor(red: 1, green: 0.9, blue: 0.5))
+        #expect(appearance.superFavoriteColor(dark: false) == ThemeColor(red: 1, green: 0.9, blue: 0.5, alpha: 0.3))
         #expect(appearance.superFavoriteColor(dark: true) == ThemeColor(red: 0.2, green: 0.15, blue: 0))
-        // The pill reads the colour of the variant it is drawn in; only a super favourite's pill does.
-        #expect(tint.storedFill(appearance: appearance, scheme: .light) == appearance.daySuperFavoriteColor)
-        #expect(tint.storedFill(appearance: appearance, scheme: .dark) == appearance.nightSuperFavoriteColor)
-        #expect(RowTint().storedFill(appearance: appearance, scheme: .light) == nil)
+        let pill = RowTint(isSuperFavorite: true)
+        for scheme in [ColorScheme.light, .dark] {
+            for contrast in [ColorSchemeContrast.standard, .increased] {
+                let fill = pill.fill(appearance: appearance, scheme: scheme, contrast: contrast)
+                // The opacity applied to the stored colour is the default tint's (its own alpha of 0.3 is not used).
+                #expect(fill.opacity == RowTint.strength(scheme: scheme, contrast: contrast), "\(scheme) \(contrast)")
+                #expect(fill.opacity == RowTint().fill(appearance: .standard, scheme: scheme, contrast: contrast).opacity)
+            }
+        }
+        #expect(pill.fill(appearance: appearance, scheme: .light, contrast: .standard).color != RowTint().tint)
+        // Only a super favourite's pill takes the stored colour.
+        #expect(RowTint().fill(appearance: appearance, scheme: .light, contrast: .standard).color == RowTint().tint)
     }
 
     @Test func withNothingStoredThePillKeepsTheDefaultTint() throws {
         let appearance = try model().appearance
-        #expect(RowTint(isSuperFavorite: true).storedFill(appearance: appearance, scheme: .light) == nil)
-        #expect(RowTint(isSuperFavorite: true).storedFill(appearance: appearance, scheme: .dark) == nil)
+        for scheme in [ColorScheme.light, .dark] {
+            let fill = RowTint(isSuperFavorite: true).fill(appearance: appearance, scheme: scheme, contrast: .standard)
+            #expect(fill.color == RowTint().tint)
+        }
+    }
+
+    // MARK: Legacy's own defaults
+
+    /// Legacy writes its defaults to the store when it first reads a key (`ThemeColors.m:33-52` @ 87fe0d1c): they are not a choice.
+    @Test(arguments: [
+        ("theme_day_color_love", "{1.000, 0.900, 0.960, 1.000}"),
+        ("theme_night_color_love", "{0.300, 0.030, 0.192, 1.000}"),
+        ("theme_day_color_superfavori", "{1.000, 0.982, 0.920, 1.000}"),
+        ("theme_night_color_superfavori", "{0.200, 0.180, 0.000, 1.000}")
+    ])
+    func legacysOwnDefaultReadsAsNothingStored(key: String, serialized: String) throws {
+        let legacy = try #require(ThemeColor(serialized: serialized))
+        let matching = ThemeAppearance.legacyDefaults[key]
+        #expect(matching != nil)
+        // The serialized form legacy writes is within the rounding slack of the colour it defaults to.
+        #expect(ThemeAppearance.readAsStored(legacy, legacyDefault: try #require(matching)) == nil)
+        var appearance = ThemeAppearance.standard
+        appearance.readStoredColours(from: InMemorySettingsStore([key: .string(serialized)]))
+        #expect(appearance.dayLoveColor == nil && appearance.nightLoveColor == nil)
+        #expect(appearance.daySuperFavoriteColor == nil && appearance.nightSuperFavoriteColor == nil)
+        // A neighbouring colour is a choice.
+        let other = ThemeColor(red: legacy.red, green: legacy.green, blue: legacy.blue == 0 ? 0.5 : legacy.blue / 2)
+        #expect(ThemeAppearance.readAsStored(other, legacyDefault: try #require(matching)) == other)
     }
 
     @Test func onlyTheSuperFavouritesRowTintAsksForTheStoredColour() throws {
