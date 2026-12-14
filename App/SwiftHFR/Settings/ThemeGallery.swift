@@ -35,19 +35,9 @@ struct ThemeGallery: View {
             ThemedSection {
                 rows(of: group)
                 if index == shown.count - 1 { ThemeProposalRow() }
-            } header: { Text(group.title) } footer: {
-                Group {
-                    if index == shown.count - 1 {
-                        Text(Self.proposalNote)
-                    }
-                }
-            }
+            } header: { Text(group.title) }
         }
     }
-
-    /// The note under the last group: where the files and rules to propose a theme are (docs/THEMES.md, by PR).
-    static let proposalNote = "Envie de proposer un thème ? Les fichiers et les règles sont dans le dépôt : docs/THEMES.md "
-        + "(proposition par pull request)."
 
     private func rows(of group: GalleryGroup) -> some View {
         ForEach(group.themes) { item in
