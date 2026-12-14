@@ -77,10 +77,10 @@ members count (owner, member or collaborator, ORCHESTRATION §Claims).
 3. **Without write access** your `/claim` does not count. Comment `CLAIM REQUEST ext/<id> (<model>)` instead and wait: a member
    (the maintainer, the core orchestrator or a member's steward session) posts `/claim ext/<id>` for you, and the issue is yours
    once that comment is the holder in the replay. Do not write code before. To give it back, comment `RELEASE REQUEST ext/<id>`;
-   a member posts `/release ext/<id>`.
+   a member posts `/release ext/<id>` (or `/unclaim ext/<id>`).
 4. Reviews: comment `/review ext/<id> (<model>)` on the PR, with the same before/after check (any contributor may post it;
    no script enforces reviews). The first `/review` after the `REVIEW WANTED` holds it until the same id posts `/release ext/<id>`.
-5. Stopping before done: say on the issue or PR what is done and what is left, then `/release ext/<id>` (or `RELEASE REQUEST`).
+5. Stopping before done: say on the issue or PR what is done and what is left, then `/release ext/<id>` or `/unclaim ext/<id>` (or `RELEASE REQUEST`).
 
 ## 6. The loop for one issue
 
@@ -150,7 +150,7 @@ Rules:
 ## 9. Blocked
 
 Missing capture, spec/code contradiction, a decision, a core-model change: comment on the issue starting with `BLOCKED:` and
-give the exact question or the list of page states to capture. Then `/release ext/<id>` and take the next issue. Never take an
+give the exact question or the list of page states to capture. Then `/release ext/<id>` (or `/unclaim ext/<id>`) and take the next issue. Never take an
 issue labelled `status: blocked` (its `### Blocked by` section names what it waits on), `status: on-hold` (a decision holds
 it) or `status: needs-decision`.
 

@@ -4,7 +4,8 @@
 Break-glass: a PR whose body has a line `Direct-PR: <reason>` (or that carries the `direct-pr` label) skips the issue and
 claim rule; the check then labels it `direct-pr` so such PRs can be counted later. Dependabot is exempt.
 
-A session claims an issue with a comment whose first line is `/claim <session-id>` and gives it back with `/release` (or `/unclaim`, which the cloud proxy leaves alone).
+A session claims an issue with a comment whose first line is `/claim <session-id>` and gives it back with `/release`
+(or `/unclaim`, which the cloud proxy leaves alone).
 The first claim wins; another session's `/claim` is refused until the holder releases. Only comments from repository
 members count (author association OWNER, MEMBER or COLLABORATOR), so outsiders cannot take or drop a claim on a public repo.
 
