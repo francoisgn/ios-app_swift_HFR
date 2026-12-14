@@ -5,7 +5,6 @@ import HFRStorage
 /// name it (AGENTS.md §7: `git grep` lists every one).
 enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     // Declared in the order of the page's sections (`ExperimentalTheme`): the page lists them by theme, and a test checks this order.
-    case modernComposer
     case uploaderV2
     case searchTab
     case denseRows
@@ -18,7 +17,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     /// The option's device key (ADR 0013 matrix E, Device-only).
     var setting: Setting<Bool> {
         switch self {
-        case .modernComposer: SettingKey.experimentalModernComposer
         case .searchTab: SettingKey.experimentalSearchTab
         case .mpDarkTopic: SettingKey.experimentalMPDarkTopic
         case .denseRows: SettingKey.experimentalDenseRows
@@ -42,7 +40,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     /// The issue that owns the option.
     var issue: Int {
         switch self {
-        case .modernComposer: 904
         case .searchTab: 896
         case .mpDarkTopic: 1014
         case .denseRows: 905
@@ -55,7 +52,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     /// The section that lists it.
     var theme: ExperimentalTheme {
         switch self {
-        case .modernComposer: .composer
         case .searchTab: .navigation
         case .mpDarkTopic: .messages
         case .denseRows: .lists
@@ -68,7 +64,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     /// The switch's label.
     var title: String {
         switch self {
-        case .modernComposer: "Composer moderne"
         case .searchTab: "Recherche dans la barre"
         case .mpDarkTopic: MPDarkTopic.title
         case .denseRows: "Lignes denses"
@@ -81,9 +76,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     /// What the switch changes, shown under the ⓘ and read by VoiceOver.
     var explanation: String {
         switch self {
-        case .modernComposer:
-            "Sur iPhone, le composer s’ouvre en carte compacte posée sur le clavier, la page restant visible au-dessus, avec des "
-                + "boutons flottants. Désactivé : le composer s’ouvre en plein écran, comme l’app historique."
         case .searchTab:
             "Ajoute un onglet Recherche à gauche de Plus (cinq onglets). Désactivé : la barre à quatre onglets de l’app historique."
         case .mpDarkTopic: MPDarkTopic.explanation

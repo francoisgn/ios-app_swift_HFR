@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// EXPERIMENTAL(modernComposer, #904): what the docked card's growth limit reads of the screen (#1136).
+/// What the docked card's growth limit reads of the screen (#1136).
 /// The window and the keyboard as the docked card's room sees them (`ComposerCardLayout.room`).
 enum ComposerScreen {
     /// The key window's height and top safe-area inset; nil without a window (a preview).

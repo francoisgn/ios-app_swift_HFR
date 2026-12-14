@@ -7,6 +7,7 @@ import Observation
 /// The "Général" settings, one instance for the whole app (`SwiftHFRApp` owns it): each property reads its legacy key at
 /// creation and writes it back on every change, so what the screen shows is what the store holds (LOT-119).
 ///
+/// Also « Ouvrir en plein écran par défaut » of Réglages › Rédaction (#1034), read by every composer.
 /// Settings of other lots are not here: favourites options (LOT-124), the app icon (LOT-123, `AppIconSettingsModel`), theme (LOT-121),
 /// blocklists (LOT-118), maintenance and about (LOT-120).
 @MainActor
@@ -57,6 +58,14 @@ final class GeneralSettingsModel {
         didSet { if hapticsEnabled != oldValue { store.set(hapticsEnabled, for: SettingKey.haptics) } }
     }
 
+    /// Réglages › Rédaction › « Ouvrir en plein écran par défaut » (`composer.opensFullScreen`, default off, #1034): a reply, a
+    /// quote or an edit opens the composer at full height. `ReplyComposerView` reads it at every opening.
+    var composerOpensFullScreen: Bool {
+        didSet {
+            if composerOpensFullScreen != oldValue { store.set(composerOpensFullScreen, for: SettingKey.composerOpensFullScreen) }
+        }
+    }
+
     /// The app-wide type scale of `textSizePercent`.
     var textScale: TextScale { TextScale(percent: textSizePercent) }
     /// The list density of `compactMode`.
@@ -105,6 +114,7 @@ final class GeneralSettingsModel {
         minimizesTabBarOnScroll = store.value(for: SettingKey.tabBarMinimizesOnScroll)
         filterMinimumQuotes = store.value(for: SettingKey.quoteFilterMinimumCount)
         filterIncludesAllowlist = store.value(for: SettingKey.quoteFilterExceptions).contains(.allowlistedAuthors)
+        composerOpensFullScreen = store.value(for: SettingKey.composerOpensFullScreen)
     }
 
     private static func clamp(_ percent: Int) -> Int {

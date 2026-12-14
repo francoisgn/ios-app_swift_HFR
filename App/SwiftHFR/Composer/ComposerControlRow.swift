@@ -107,7 +107,7 @@ struct ComposerControlRow: View {
         ComposerToolSize(metrics: metrics, inCard: inCard)
     }
 
-    // EXPERIMENTAL(modernComposer, #904): replaces the bare glyphs of the card's tools by round chips (#895 D), in the card only.
+    /// The modern composer's round chip under each of the card's tools (#895 D), in the card only; legacy's row keeps bare glyphs.
     @ViewBuilder
     private func chip(_ size: ComposerToolSize) -> some View {
         if inCard {

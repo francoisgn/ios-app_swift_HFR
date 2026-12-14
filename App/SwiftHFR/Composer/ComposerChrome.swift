@@ -3,14 +3,14 @@ import SwiftUI
 
 /// Where the composer's controls sit (#854, operator 2026-11-12, reference: the Claude app's composer): on an iPhone the control
 /// row inside the text card's bottom edge, and close, drafts and send as small floating glass buttons; an iPad keeps legacy's
-/// bar and the row under the card, and so does an iPhone with Réglages › Expérimental › « Composer moderne » off (#903).
+/// bar and the row under the card. The modern composer is an iPhone's only one since #1034 (it left Réglages › Expérimental).
 enum ComposerChrome: Equatable {
     /// An iPhone: the lighter composer docked on the keyboard.
     case docked
-    /// An iPad, or an iPhone with the modern composer off: legacy's top bar and control row.
+    /// An iPad: legacy's top bar and control row.
     case sheet
 
-    /// `isPhone`: the composer is the modern one (`ModernComposer.isActive`: an iPhone with the option on).
+    /// `isPhone`: the composer is the modern one, an iPhone's (`ComposerPlacement.isPhone`).
     init(isPhone: Bool) { self = isPhone ? .docked : .sheet }
 
     /// The control row sits inside the text card, on its bottom edge.
@@ -24,7 +24,7 @@ enum ComposerChrome: Equatable {
 /// app's card and the keyboard), between the floating buttons and the screen's sides, between them and the text card, at the
 /// card's sides and under it down to the keyboard. A floating button's capsule is drawn smaller than its 44 pt hit area: the
 /// hit area's slack counts toward the gap, so what the eye sees is the gap, and the hit area stays 44 pt. The legacy chrome (an
-/// iPad, or the option off) keeps the paddings it had.
+/// iPad) keeps the paddings it had.
 extension ComposerChrome {
     /// Around the text card: the gap at its sides and under it, nothing above (the floating buttons' bottom inset is the gap, or
     /// `gapAboveCard` after a banner or the fields).

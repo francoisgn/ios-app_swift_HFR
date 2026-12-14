@@ -236,10 +236,17 @@ public enum SettingKey {
         key: "season.samain.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
     )
 
+    // MARK: Composer (#1034)
+
+    /// `composer.opensFullScreen` (new, #1034): « Ouvrir en plein écran par défaut », a reply, a quote, an edit or an MP opens
+    /// the composer at full height instead of partial (the toggle still reduces it). Off by default. Device-only.
+    public static let composerOpensFullScreen = Setting.bool("composer.opensFullScreen", default: false)
+
     // MARK: Experimental (#903)
 
-    /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Off by default
-    /// since #855 (operator, 2026-11-14): the default is legacy's full-screen composer. Device-only.
+    /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Retired by #1034
+    /// (operator, 2026-12-13): the modern composer is the only one, so the key is no longer shown nor read by the app, and stays
+    /// here so a store written by a build that had it still decodes. Device-only.
     public static let experimentalModernComposer = Setting.bool("experimental.modernComposer", default: false)
     /// `experimental.searchTab` (new, #903/#896): a fifth tab, Recherche. Device-only.
     public static let experimentalSearchTab = Setting.bool("experimental.searchTab", default: false)
@@ -287,7 +294,7 @@ public enum SettingKey {
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
         experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
-        experimentalPageBubble, experimentalUploaderV2
+        experimentalPageBubble, experimentalUploaderV2, composerOpensFullScreen
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.
