@@ -363,11 +363,10 @@ extension ReaderWebController {
         URL(string: "\(TopicHTMLBuilder.scheme)://page/\(token)") ?? URL(fileURLWithPath: "/")
     }
 
-    /// The two sheets of the page: `reader.css`, and the Legacy theme's layer over it (`reader-legacy.css`, #1832), whose rules all
-    /// sit under `:root:not([data-app-theme])`, so a gallery theme draws `reader.css` alone.
+    /// The page's one sheet, `reader.css` (the Legacy theme's layer, `reader-legacy.css`, went with it, #1026).
     private static let stylesheets: [String: Data] = {
         var sheets: [String: Data] = [:]
-        for name in ["reader", "reader-legacy"] {
+        for name in ["reader"] {
             if let url = Bundle.main.url(forResource: name, withExtension: "css"), let data = try? Data(contentsOf: url) {
                 sheets["/\(name).css"] = data
             }

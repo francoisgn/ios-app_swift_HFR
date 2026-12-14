@@ -116,9 +116,10 @@ public enum SettingKey {
     public static let manualTheme = Setting.integerEnum("theme", default: ThemeVariant.light, fallback: { _ in .light }).synced
     /// `theme_style`.
     public static let themeStyle = Setting.integerEnum("theme_style", default: ThemeStyle.modern).synced
-    /// `theme_day_color_action`: nil means the computed default.
+    /// `theme_day_color_action`: nil means the computed default. Retired with the Legacy theme (#1026): kept and synced, drawn by
+    /// no screen.
     public static let dayActionColor = colorSetting("theme_day_color_action")
-    /// `theme_night_color_action`.
+    /// `theme_night_color_action`. Retired with the Legacy theme (#1026), like `dayActionColor`.
     public static let nightActionColor = colorSetting("theme_night_color_action")
     /// `theme_day_color_love`.
     public static let dayLoveColor = colorSetting("theme_day_color_love")
@@ -128,16 +129,18 @@ public enum SettingKey {
     public static let daySuperFavoriteColor = colorSetting("theme_day_color_superfavori")
     /// `theme_night_color_superfavori`.
     public static let nightSuperFavoriteColor = colorSetting("theme_night_color_superfavori")
-    /// `theme_night_brightness`: nil means the computed default.
+    /// `theme_night_brightness`: nil means the computed default. Retired with the Legacy theme (#1026): kept, drawn by no screen.
     public static let nightBrightness = Setting.optionalDouble("theme_night_brightness").synced
     /// `theme_dark_style` (LOT-122, new): standard, darker or OLED black dark surfaces. Device-only: whether black saves power
-    /// or smears is a property of the screen (ADR 0013 matrix E).
+    /// or smears is a property of the screen (ADR 0013 matrix E). Retired with the Legacy theme (#1026): kept, drawn by no screen.
     public static let darkStyle = Setting.integerEnum("theme_dark_style", default: DarkStyle.standard)
     /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
-    /// screen looks in light is a property of the screen (ADR 0013 matrix E).
+    /// screen looks in light is a property of the screen (ADR 0013 matrix E). Retired with the Legacy theme (#1026): kept, drawn
+    /// by no screen.
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored reads as « OG clair »
-    /// (#1663), an id no bundled theme has as Legacy, and is left in the store. Device-only, like the dark style (ADR 0013 matrix E).
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored, an id no bundled theme has and the
+    /// retired `legacy` all read as the default theme, « OG clair » (#1663, #1026), and an id is left in the store. Device-only,
+    /// like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
 
     // MARK: Messages

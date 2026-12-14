@@ -4,18 +4,16 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// Turning a seasonal theme off gives back the user's theme and accent exactly (LOT-166 acceptance): Noël soft is drawn over the
-/// "Thème" settings and never writes them.
+/// Turning a seasonal theme off gives back the user's theme exactly (LOT-166 acceptance): Noël soft is drawn over the "Thème"
+/// settings and never writes them.
 @MainActor
 struct SeasonalThemeRestoreTests {
     /// A user with every "Thème" key set away from its default.
     static func customisedStore() -> InMemorySettingsStore {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         let theme = ThemeSettingsModel(store: store)
         theme.mode = .dark
-        theme.accentHue = 0.42
-        theme.darkStyle = .oled
-        theme.darkBrightness = 0.8
+        if let swift = ThemeCatalog.bundled.themes.first(where: { $0.id == "swift" }) { theme.select(swift) }
         return store
     }
 
@@ -31,7 +29,7 @@ struct SeasonalThemeRestoreTests {
         let clock = SeasonTestClock(1, 12, 2026)
         let model = clock.model(store: store)
         model.sceneDidBecomeActive()
-        #expect(appearance.applying(model.activeTheme) != appearance)
+        #expect(model.activeTheme == .noelSoft)
         model.answerArrival(disable: true)
         #expect(Self.snapshot(store) == before)
         #expect(ThemeSettingsModel(store: store).appearance == appearance)
@@ -52,16 +50,12 @@ struct SeasonalThemeRestoreTests {
         #expect(Self.snapshot(store) == before)
     }
 
-    /// Legacy's Christmas mode tinted with `.red` in both variants (`Common.swift:610-612, 625-627` @ 87fe0d1c); the rest of
-    /// the appearance (dark style, brightness) is the user's.
-    @Test func noelSoftHasLegacysRedAccentOverTheUsersAppearance() {
+    /// #1026: legacy's red Christmas accent (`Common.swift:610-612, 625-627` @ 87fe0d1c) was drawn over the Legacy theme only;
+    /// Noël soft now changes no colour of the user's theme (decision (a), THEMES.md §5).
+    @Test func noelSoftChangesNoColourOfTheUsersTheme() {
         let appearance = ThemeSettingsModel(store: Self.customisedStore()).appearance
-        let noel = appearance.applying(.noelSoft)
-        let red = ThemeColor(red: 1, green: 0, blue: 0)
-        #expect(noel.dayAccent == red)
-        #expect(noel.nightAccent == red)
-        #expect(noel.darkStyle == appearance.darkStyle)
-        #expect(noel.darkBrightness == appearance.darkBrightness)
+        #expect(appearance.themeVariants != nil)
+        #expect(appearance.applying(.noelSoft) == appearance)
         #expect(appearance.applying(nil) == appearance)
     }
 }

@@ -79,8 +79,9 @@ private struct CollapsedSplitRoot: View {
     }
 }
 
-/// #1673: a screen outlives a change of theme or style, so the container's own fill must come back when it goes back to the
-/// system's (`ScreenFillCarrier`), pixel for pixel against the same screen without the modifier, over a red host view.
+/// #1673: a screen outlives a change of theme, so after the change it must look exactly as the same screen shown on the new theme
+/// from the start, pixel for pixel, over a red host view. (Before #1026 the change went back to the Legacy theme's system fill,
+/// `ScreenFillCarrier`; that look left with the Legacy theme.)
 extension AppThemeTests {
     nonisolated static let liveKinds = ["list", "plain", "pushed", "split", "sheet", "cover", "popped", "plus-tab", "collapsed"]
 
@@ -95,7 +96,8 @@ extension AppThemeTests {
         }
     }
 
-    /// The window of `kind`: an iPhone's compact width for the Plus tab and the collapsed split, as `aCollapsedSplitViewShowsTheDarkStyle`.
+    /// The window of `kind`: an iPhone's compact width for the Plus tab and the collapsed split, as
+    /// `aCollapsedSplitViewShowsTheThemesBackground`.
     private func liveSize(_ kind: String) -> CGSize {
         ["plus-tab", "collapsed"].contains(kind) ? CGSize(width: 320, height: 600) : CGSize(width: 1100, height: 700)
     }
@@ -110,11 +112,11 @@ extension AppThemeTests {
         return window
     }
 
-    /// The control: the same screen without the modifier, in Standard, a popped stack already on its root.
+    /// The control: the same screen shown on the Swift theme from the start, a popped stack already on its root.
     private func control(_ kind: String, mode: Int, scheme: UIUserInterfaceStyle) async throws -> [[Int]] {
         let path = StackPath()
         path.screens = []
-        let window = try await showLive(kind, themeModel(mode: mode, style: 0), themed: false, path: path)
+        let window = try await showLive(kind, themeModel(mode: mode), themed: true, path: path)
         defer { window.isHidden = true }
         return await settled(window, scheme)
     }
@@ -133,39 +135,38 @@ extension AppThemeTests {
         return "\(differing.count) of 48, \(differing.prefix(3).map { "\($0.offset): \($0.element.0) vs \($0.element.1)" })"
     }
 
-    /// Changes a shown screen from a theme or Legacy's Darker to Standard. `start` is `<from> <mode>`, mode 0 light, 1 dark. On
-    /// 5e378ff2 and on 8febf433 a stack root and a pushed screen showed the red host over the whole window.
-    @Test(arguments: AppThemeTests.liveKinds, ["og-gris 0", "og-gris 1", "darker 0", "darker 1"])
-    func afterALiveChangeToStandardAScreenIsPixelIdenticalToOneWithoutTheModifier(kind: String, start: String) async throws {
+    /// Changes a shown screen from another theme to Swift. `start` is `<from> <mode>`, mode 0 light, 1 dark. On 5e378ff2 and on
+    /// 8febf433 a change of fill showed the red host over a stack root and a pushed screen.
+    @Test(arguments: AppThemeTests.liveKinds, ["og-gris 0", "og-gris 1", "og-clair 0", "og-clair 1"])
+    func afterALiveChangeAScreenIsPixelIdenticalToOneShownOnTheNewTheme(kind: String, start: String) async throws {
         let parts = start.split(separator: " ")
         let from = String(parts[0]), mode = Int(parts[1]) ?? 0
         let scheme: UIUserInterfaceStyle = mode == 1 ? .dark : .light
-        let model = themeModel(mode: mode, style: from == "darker" ? 1 : 0)
-        if from != "darker" { model.select(model.catalog.theme(id: from)) }
+        let model = themeModel(mode: mode, theme: from)
         let path = StackPath()
         let window = try await showLive(kind, model, themed: true, path: path)
         defer { window.isHidden = true }
-        let before = await settled(window, from == "og-gris" ? window.traitCollection.userInterfaceStyle : scheme)
-        model.select(model.catalog.theme(id: "legacy"))
-        model.darkStyle = .standard
+        // OG gris and OG clair have one variant: they impose their scheme.
+        let before = await settled(window, window.traitCollection.userInterfaceStyle)
+        model.select(model.catalog.theme(id: "swift"))
         _ = await settled(window, scheme)
         // The « popped » root was covered during the change; it comes back now.
         path.screens = []
         let after = await settled(window, scheme)
         let control = try await control(kind, mode: mode, scheme: scheme)
-        #expect(after == control, "\(kind), \(from) → Standard, mode \(mode): \(report(after, control))")
-        // The check can fail: the screen showed the theme or the style before the change (Darker in light paints a stack as the
-        // system does; the cover has no container to paint).
-        if from != "darker" || mode == 1, kind != "cover" {
-            #expect(before != control, "\(kind): \(from), mode \(mode) showed nothing")
+        #expect(after == control, "\(kind), \(from) → Swift, mode \(mode): \(report(after, control))")
+        // The check can fail: the screen showed the first theme before the change (the cover has no container to paint, so it
+        // shows the system's cover on every theme).
+        if kind != "cover" {
+            #expect(before != control, "\(kind): \(from), mode \(mode) showed the same screen as Swift")
         }
     }
 
-    /// A Legacy user trying a theme: Standard → OG gris → Standard, then iOS flips the appearance. The fill given back follows the
-    /// flip (review r2: a colour captured at first sight could have been resolved for one appearance).
+    /// Swift → OG gris → Swift, then iOS flips the appearance. The fill given back follows the flip (review r2: a colour captured
+    /// at first sight could have been resolved for one appearance).
     @Test(arguments: ["plain", "pushed", "popped", "plus-tab", "collapsed"], [0, 1])
     func aFillGivenBackFollowsALaterFlip(kind: String, mode: Int) async throws {
-        let model = themeModel(mode: mode, style: 0)
+        let model = themeModel(mode: mode)
         let first: UIUserInterfaceStyle = mode == 1 ? .dark : .light, flipped: UIUserInterfaceStyle = mode == 1 ? .light : .dark
         let path = StackPath()
         let window = try await showLive(kind, model, themed: true, path: path)
@@ -173,7 +174,7 @@ extension AppThemeTests {
         _ = await settled(window, first)
         model.select(model.catalog.theme(id: "og-gris"))
         try? await Task.sleep(for: .milliseconds(600))
-        model.select(model.catalog.theme(id: "legacy"))
+        model.select(model.catalog.theme(id: "swift"))
         _ = await settled(window, first)
         path.screens = []
         _ = await settled(window, first)

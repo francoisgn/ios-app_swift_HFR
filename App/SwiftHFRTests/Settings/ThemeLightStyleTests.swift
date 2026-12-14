@@ -111,7 +111,7 @@ struct ThemeLightStyleTests {
             #expect(blanc.lightCardFill(.light) == nil)
             #expect(blanc.lightSeparator(.light) == nil)
         }
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        let theme = try #require(ThemeCatalog.bundled.themes.first)
         var appearance = doux
         appearance.themeVariants = theme.variants
         #expect(appearance.lightListColors == nil)
@@ -119,7 +119,7 @@ struct ThemeLightStyleTests {
 
     /// A gallery theme has its own palette: Doux is ignored there, like the dark style.
     @Test func aGalleryThemeIgnoresTheLightStyle() throws {
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        let theme = try #require(ThemeCatalog.bundled.themes.first)
         var appearance = doux
         appearance.themeVariants = theme.variants
         #expect(appearance.lightScreenBackground != nil) // the style is still stored…
@@ -138,31 +138,16 @@ struct ThemeLightStyleTests {
 
     // MARK: The setting
 
-    @Test func theLightStyleDefaultsToBlancPersistsAndFeedsTheAppearance() {
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+    /// #1026: « Style du thème clair » was the Legacy theme's: a stored Doux stays in the store, decodable, and is drawn nowhere.
+    @Test func aStoredLightStyleStaysStoredAndIsNotDrawn() {
+        let store = InMemorySettingsStore(["theme_light_style": .int(1)])
         let model = ThemeSettingsModel(store: store)
-        #expect(model.lightStyle == .blanc)
-        #expect(model.appearance.lightStyle == .blanc)
-        #expect(store.rawValue(forKey: "theme_light_style") == nil)
-        model.lightStyle = .doux
         #expect(store.value(for: SettingKey.lightStyle) == .doux)
-        #expect(ThemeSettingsModel(store: store).lightStyle == .doux)
-        // The stored style is drawn under no theme (#1842).
         #expect(model.appearance.lightStyle == .blanc)
     }
 
     @Test func anUnknownStoredLightStyleReadsAsBlanc() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["theme_light_style": .int(9)]))
-        #expect(model.lightStyle == .blanc)
-    }
-
-    // MARK: The controls follow « Thème »
-
-    @Test func eachModeShowsOnlyItsOwnControls() {
-        // No « Style du thème clair »: Legacy draws legacy's white only (#1842).
-        #expect(ThemeSettingsModel.Mode.light.controls.isEmpty)
-        #expect(ThemeSettingsModel.Mode.dark.controls == [.darkStyle, .darkBrightness])
-        #expect(ThemeSettingsModel.Mode.system.controls == [.darkStyle, .darkBrightness])
+        #expect(InMemorySettingsStore(["theme_light_style": .int(9)]).value(for: SettingKey.lightStyle) == .blanc)
     }
 
     // MARK: The tiles
@@ -171,7 +156,7 @@ struct ThemeLightStyleTests {
     /// screen shows them.
     @Test func choosingATileSetsTheModeAndTheStoredSetting() {
         #expect(ThemeModeTiles.order == [.light, .dark, .system])
-        let store = InMemorySettingsStore.holdingLegacyTheme()
+        let store = InMemorySettingsStore()
         let model = ThemeSettingsModel(store: store)
         var chosen = model.mode
         let binding = Binding(get: { chosen }, set: { chosen = $0; model.mode = $0 })
@@ -213,10 +198,10 @@ struct ThemeLightStyleTests {
 
     /// A gallery theme draws its own tokens in the tiles.
     @Test func aGalleryThemeDrawsItsOwnTokensInTheTiles() throws {
-        let theme = try #require(ThemeCatalog.bundled.themes.first { !$0.isLegacy })
+        let theme = try #require(ThemeCatalog.bundled.themes.first)
         var appearance = ThemeAppearance.standard
         appearance.themeVariants = theme.variants
-        let variants = try #require(theme.variants)
+        let variants = theme.variants
         #expect(appearance.tileLook(dark: false).surface == ThemeColor(rgb: variants.light.surface))
         #expect(appearance.tileLook(dark: true).surface == ThemeColor(rgb: variants.dark.surface))
     }

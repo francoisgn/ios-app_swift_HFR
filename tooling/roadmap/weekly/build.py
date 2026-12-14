@@ -822,9 +822,9 @@ def slide_today(D):
 
 ORIENTATION = [
     ('palette', "Une feuille de style par thème", "Chaque thème a sa propre feuille de style, jusque dans le lecteur."),
-    ('home', "Le thème d'ezzz reprend l'app courante", "Sa feuille de style et ses réglages restent au plus près du 1:1 : le lecteur et les variables classique / moderne de l'app courante."),
+    ('home', "Le thème de l'app courante est retiré", "HFR β n'a plus le thème d'ezzz (#1026, ADR 0017) : s'il était choisi, l'app ouvre le thème par défaut."),
     ('shield', "Ce qui peut encore différer", "Un écart de parité, l'accessibilité du système, la règle de contraste des liens, ou une décision de l'opérateur avec sa ligne au registre."),
-    ('sparkle', "Les autres thèmes sont libres", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
+    ('sparkle', "Chaque thème est libre", "Swift, OG, Rétro et les autres peuvent avoir leur propre feuille de style et leur propre look."),
 ]
 
 

@@ -1,16 +1,17 @@
 import HFRStorage
 import SwiftUI
 
-/// The colour of a body link in Legacy's reader (#1374). The accent is a fill colour (saturation 0.65, brightness 1 by day), so as
-/// text it was 1.5:1 on white at the default hue; a link takes the accent moved toward black (light) or white (dark) until it holds
-/// `linkContrast` on every surface a link can sit on. The accent itself keeps painting fills, controls and the app tint.
+/// The colour of a body link in the reader without a theme (#1374). The accent is a fill colour (saturation 0.65, brightness 1
+/// by day), so as text it was 1.5:1 on white at the default hue; a link takes the accent moved toward black (light) or white
+/// (dark) until it holds `linkContrast` on every surface a link can sit on. The accent itself keeps painting fills, controls and
+/// the app tint.
 extension ThemeAppearance {
     /// What a link must reach: WCAG's 4.5:1 plus a margin for the surfaces the page composites in CSS (tints over tints).
     static let linkContrast = 4.7
     /// `.continuation { opacity: 0.75 }` in `reader.css`.
     static let continuationOpacity = 0.75
 
-    /// The reader's variables of the link colour, for Legacy only: a gallery theme brings its own `link` token (THEMES.md §3).
+    /// The reader's variables of the link colour, without a theme only: a gallery theme brings its own `link` token (THEMES.md §3).
     var readerLinkVariables: [(name: String, value: String)] {
         guard themeVariants == nil else { return [] }
         return [("--app-link-light", linkColor(dark: false).cssRGB), ("--app-link-dark", linkColor(dark: true).cssRGB)]

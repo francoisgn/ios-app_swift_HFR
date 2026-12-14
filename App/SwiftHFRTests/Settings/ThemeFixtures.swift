@@ -12,9 +12,9 @@ enum ThemeFixtures {
         return try Data(contentsOf: folder.appending(path: "\(name).theme.json"))
     }
 
-    /// The app's Legacy file plus the fixture `name`.
+    /// The fixture `name`, with the catalog's built-in default theme (OG clair, #1026).
     static func catalog(adding name: String = "test-theme") throws -> ThemeCatalog {
-        ThemeCatalog(files: [("\(name).theme.json", try data(name))] + legacyFile())
+        ThemeCatalog(files: [("\(name).theme.json", try data(name))])
     }
 
     /// The test theme with its dark variant alone (`any`): a single-variant, « clair = sombre », theme.
@@ -23,17 +23,11 @@ enum ThemeFixtures {
               let variants = json["variants"] as? [String: Any], let dark = variants["dark"] else { throw Malformed() }
         json["variants"] = ["any": dark]
         json["id"] = "single-theme"
-        return ThemeCatalog(files: [("single-theme.theme.json", try JSONSerialization.data(withJSONObject: json))] + legacyFile())
+        return ThemeCatalog(files: [("single-theme.theme.json", try JSONSerialization.data(withJSONObject: json))])
     }
 
     /// The decoded test theme.
     static func testTheme() throws -> ThemeDefinition {
         try JSONDecoder().decode(ThemeDefinition.self, from: data("test-theme"))
-    }
-
-    private static func legacyFile() -> [(source: String, data: Data)] {
-        guard let url = Bundle.main.url(forResource: "legacy.theme", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return [] }
-        return [("legacy.theme.json", data)]
     }
 }
