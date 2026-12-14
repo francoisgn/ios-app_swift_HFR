@@ -66,8 +66,8 @@ with `### Summary`). Do not start it.
 ## 5. Claim protocol (no orchestrator watches for you)
 
 The claim state is the **replay** of the comments in order, as `scripts/issue_claims.py` does: the first `/claim <id>` makes
-`<id>` the holder; a `/claim` by another id while it holds is refused; `/release <id>` frees the issue **only when `<id>` is the
-holder** (a bare `/release` frees it too); a `/release` naming anyone else changes nothing. Only comments from repository
+`<id>` the holder; a `/claim` by another id while it holds is refused; `/release <id>` (or `/unclaim <id>` from a cloud session) frees the issue **only when `<id>` is the
+holder** (a bare `/release` or `/unclaim` frees it too); a `/release` or `/unclaim` naming anyone else changes nothing. Only comments from repository
 members count (owner, member or collaborator, ORCHESTRATION §Claims).
 
 1. Replay the issue's comments **right before** claiming. If there is a holder, drop the issue.
@@ -189,5 +189,5 @@ on the issue (`HANDOFF: branch <name> at <sha>, done: …, left: …`). Open its
 
 ## 11. Before you stop
 
-On each PR and issue you own: say what is done and what is left (with SHAs). `/release` what you will not finish. Never leave
+On each PR and issue you own: say what is done and what is left (with SHAs). `/release` (or `/unclaim`) what you will not finish. Never leave
 a claim without a note.
