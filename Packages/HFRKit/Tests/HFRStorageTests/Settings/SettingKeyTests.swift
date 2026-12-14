@@ -54,7 +54,9 @@ import Testing
             // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
             "last_check_aq",
             // #1034: « Ouvrir en plein écran par défaut » of the composer, new.
-            "composer.opensFullScreen"
+            "composer.opensFullScreen",
+            // #1027: the Swift theme's accent tint, new.
+            "theme_tint"
         ]
         #expect(Set(SettingKey.allKeys) == legacy)
     }

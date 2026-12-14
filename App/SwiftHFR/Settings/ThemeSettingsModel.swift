@@ -61,6 +61,18 @@ final class ThemeSettingsModel {
     /// otherwise, Système included (#1028; the system's scheme is not known here, so only the stored choice counts). Never written
     /// on read: it stays stored until the user picks a theme.
     private(set) var themeID: String?
+    /// The stored Swift tint (`theme_tint`, #1027), as stored. Nil (nothing stored) and a value no tint has read as soft violet.
+    private(set) var tintValue: String?
+    /// The Swift theme's accent tint: the stored one, soft violet when nothing, or nothing a tint matches, is stored.
+    var tint: ThemeTint { ThemeTint(storedValue: tintValue) }
+
+    /// Selects `tint` and stores it; it applies to the Swift theme only (`ThemeDefinition.isTintable`) and is kept when another
+    /// theme is picked.
+    func select(_ tint: ThemeTint) {
+        guard tint.rawValue != tintValue else { return }
+        tintValue = tint.rawValue
+        store.set(tint.rawValue, for: SettingKey.themeTint)
+    }
     /// The bundled themes (LOT-188).
     let catalog: ThemeCatalog
     /// The gallery's theme: the stored one, or the OG theme of the picker when nothing, or nothing the catalog has, is stored.
@@ -98,7 +110,7 @@ final class ThemeSettingsModel {
     var appearance: ThemeAppearance {
         let selected = self.theme
         var appearance = ThemeAppearance.standard
-        appearance.themeVariants = selected.variants
+        appearance.themeVariants = selected.variants(tinted: tint)
         appearance.themeFontDesign = selected.fontDesign
         appearance.themeDecorations = selected.decorations
         appearance.themeListStyle = selected.listStyle
@@ -113,6 +125,7 @@ final class ThemeSettingsModel {
         self.store = store
         self.catalog = catalog
         themeID = store.value(for: SettingKey.themeID)
+        tintValue = store.value(for: SettingKey.themeTint)
         mode = switch store.value(for: SettingKey.autoTheme) {
         case .system: .system
         case .manual: store.value(for: SettingKey.manualTheme) == .dark ? .dark : .light

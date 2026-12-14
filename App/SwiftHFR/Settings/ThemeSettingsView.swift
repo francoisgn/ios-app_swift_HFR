@@ -27,6 +27,8 @@ struct ThemeSettingsView: View {
                     }
                 }
             }
+            // The Swift theme's four accent tints (#1027): only while Swift is the gallery's theme.
+            if theme.theme.isTintable { ThemeTintPicker() }
             // Swift alone, then Rétro, OG Web…, each its own group.
             ThemeGallery()
             // At the bottom: in season the pick and the toggles, out of season the toggles only (legacy's Noël cell,

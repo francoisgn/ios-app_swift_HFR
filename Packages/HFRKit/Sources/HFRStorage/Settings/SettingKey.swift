@@ -143,6 +143,10 @@ public enum SettingKey {
     /// #1028), and an id is left in the store. Device-only,
     /// like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
+    /// `theme_tint` (#1027, new): the Swift theme's accent tint (`violet`, `navy`, `cyan`, `green`), as a string so the storage
+    /// needs no theme type. Nothing stored and a value no tint has read as soft violet (`ThemeTint(storedValue:)`); a value is
+    /// left in the store. Device-only, like the theme it tints (ADR 0013 matrix E).
+    public static let themeTint = Setting.optionalString("theme_tint")
 
     // MARK: Messages
 
@@ -292,7 +296,7 @@ public enum SettingKey {
         privateMessageBadge, mpCheckInterval, mpNotificationsEnabled, startupScreen, mpListDisplay, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
-        nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
+        nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, themeTint, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
         mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,

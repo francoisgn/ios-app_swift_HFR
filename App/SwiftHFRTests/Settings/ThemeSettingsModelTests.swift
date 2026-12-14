@@ -85,4 +85,37 @@ struct ThemeSettingsModelTests {
             #expect(store.rawValue(forKey: "theme_id") == before)
         }
     }
+
+    // MARK: Swift tint (#1027)
+
+    @Test func aSwiftChoiceWithNoTintReadsAsVioletAndWritesNothing() {
+        let store = InMemorySettingsStore(["theme_id": .string("swift")])
+        let model = ThemeSettingsModel(store: store)
+        #expect(model.tint == .violet && model.tintValue == nil)
+        #expect(model.appearance.themeVariants == model.theme.variants)
+        #expect(store.rawValue(forKey: "theme_tint") == nil)
+    }
+
+    @Test func anUnknownStoredTintReadsAsViolet() {
+        let store = InMemorySettingsStore(["theme_id": .string("swift"), "theme_tint": .string("magenta")])
+        let model = ThemeSettingsModel(store: store)
+        #expect(model.tint == .violet)
+        #expect(model.appearance.themeVariants == model.theme.variants)
+        // Left as stored, never rewritten.
+        #expect(store.rawValue(forKey: "theme_tint") == .string("magenta"))
+    }
+
+    @Test(arguments: [ThemeTint.navy, .cyan, .green])
+    func selectingATintStoresItAndTintsTheSwiftThemeOnly(tint: ThemeTint) {
+        let store = InMemorySettingsStore(["theme_id": .string("swift")])
+        let model = ThemeSettingsModel(store: store)
+        model.select(tint)
+        #expect(store.rawValue(forKey: "theme_tint") == .string(tint.rawValue))
+        #expect(model.appearance.themeVariants == model.theme.variants(tinted: tint))
+        #expect(model.appearance.themeVariants != model.theme.variants)
+        // Another theme keeps its own accent, and the tint stays stored for when Swift comes back.
+        model.select(model.catalog.theme(id: "og-gris"))
+        #expect(model.appearance.themeVariants == model.theme.variants)
+        #expect(model.tint == tint)
+    }
 }
