@@ -5,7 +5,7 @@
 - `elements.json` uses the compact element format of the Excalidraw MCP that drew the diagram.
 - `export.html` and `export.js` are the architecture diagram's exporter (`docs/architecture/source`), with the output renamed. They regenerate `roadmap-milestones.svg` and `roadmap-milestones.excalidraw` with the Virgil font embedded, so GitHub renders the SVG without fetching fonts.
 
-The figures in the boxes (percentages, lot counts) are a snapshot. Live state is on the milestone boards: [#166](https://github.com/ezzz/HFRnow/issues/166) (M1) and [#324](https://github.com/ezzz/HFRnow/issues/324) (M2–M5).
+The figures in the boxes (percentages, lot counts) are a snapshot. The former milestone boards are [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1, snapshot 2026-12-01) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2–M5, snapshot 2026-12-09); nothing rebuilds them since the tooling still reads ezzz/HFRnow.
 
 Regenerate (Node + Playwright with Chromium):
 
