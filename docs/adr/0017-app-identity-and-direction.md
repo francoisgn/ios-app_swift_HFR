@@ -19,7 +19,7 @@ This repository became an independent project on 2026-12-11 ([ADR 0016](0016-ind
 | App Store Connect record | « HFR β », Apple ID 6846205254 | created by the operator on 2026-12-13 for `com.francois-g.hfr`; its name is the one set there |
 | Xcode configuration, scheme | `Beta` (`App/Config/Beta.xcconfig`), scheme `SwiftHFR Beta` | `Release` (and `Debug` for local builds), scheme `SwiftHFR` |
 | Branch that ships it | `beta`, by Xcode Cloud | `master` |
-| Primary icon | `Icon-BETA` (#1013) | `Icon-GLASS-H` until the fork's own icon is decided |
+| Primary icon | `Icon-GLASS-H` (operator, 2026-12-15, [#1076](https://github.com/francoisgn/ios-app_swift_HFR/issues/1076); `Icon-BETA` from #1013 until then, still an alternate icon) | `Icon-GLASS-H` until the fork's own icon is decided |
 
 - « HFR β » is the name shown wherever the app's name can be set: home screen, Settings, TestFlight, the store page where App Store Connect accepts it: « You can use an app name for one app per localization » ([App Store Connect Help, Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app), FAQ), so the two records of one account cannot both be named « HFR β ». The test of « where possible » is the field's own rule, nothing else.
 - The reverse-DNS prefix `com.francois-g` comes from the operator's domain `francois-g.com`.
