@@ -94,6 +94,7 @@ struct SettingsView: View {
                 Toggle("Rotation d’écran", isOn: $general.allowsRotation)
                 Toggle("Retours haptiques", isOn: $general.hapticsEnabled)
                 DefaultBrowserRow(general: general)
+                QualityAlertsConfirmedRow(general: general)
             }
             // #1686: every display setting in one place. Legacy keeps « Thème » as its own section after « Général » and the text
             // size, compact mode and tab bar inside « Général » (`AppSettingsView.swift:376, 422` @ 87fe0d1c).

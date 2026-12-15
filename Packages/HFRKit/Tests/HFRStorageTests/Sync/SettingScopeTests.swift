@@ -45,6 +45,8 @@ import Testing
         "mp_notifications_enabled": .device,
         // LOT-133: the last time this device showed the Alertes Qualitay list (ADR 0013 appendix E: "AQ counter and last check", No).
         "last_check_aq": .device,
+        // #1067: which AQs the badge counts is a choice of this device, like its last check.
+        "aq_confirmed_only": .device,
         // #1034: how the composer opens is a presentation of this device's screen, like the text size.
         "composer.opensFullScreen": .device
     ]
