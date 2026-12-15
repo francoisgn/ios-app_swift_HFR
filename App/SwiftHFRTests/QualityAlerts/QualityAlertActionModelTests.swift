@@ -110,14 +110,14 @@ struct QualityAlertActionModelTests {
     }
 
     @Test func aThirdCreateWithinTheMinuteIsNotSentAndSaysWhy() async throws {
-        // #1066: the device's write limit (2 in 60 s) refuses the third before any request; the message invites no retry.
+        // #1066: the device's write limit (2 in 90 s) refuses the third before any request; the message invites no retry.
         let rig = try Support.rig(alerts: "T52-aq-alerts-empty-local.xml", create: "T53-aq-create-ok-local.txt", accepted: true)
         for numreponse in [700_101, 700_102, 700_103] {
             await rig.model.create(Support.draft(numreponse: numreponse), title: "Titre")
         }
         #expect(await rig.transport.posts == 2)
         #expect(rig.messages == [QualityAlertMessages.created, QualityAlertMessages.created, QualityAlertMessages.tooSoon])
-        #expect(!QualityAlertMessages.tooSoon.contains("Réessaie"))
+        #expect(!QualityAlertMessages.tooSoon.lowercased().contains("réessa"))
     }
 
     @Test func aSecondPickWaitsWhileTheFirstRuns() async throws {

@@ -273,7 +273,8 @@ enum QualityAlertMessages {
     /// Nothing sent (#1066): the device's write limit keeps it under the service's anti-flood ban, which blocks every user of the
     /// same network address. No invitation to retry: the limit, not the member, decides when the next one may leave.
     static let tooSoon =
-        "Rien n'a été envoyé : deux Alertes Qualitay par minute au plus depuis cet appareil, pour ne pas faire bloquer le service."
+        "Rien n'a été envoyé : deux Alertes Qualitay au plus en une minute et demie depuis cet appareil, "
+            + "pour ne pas faire bloquer le service."
 
     /// The notice N1 (LOT-071 T3): the host and who runs it, what is sent, what becomes public, the operator's own records.
     static func notice(host: String) -> String {

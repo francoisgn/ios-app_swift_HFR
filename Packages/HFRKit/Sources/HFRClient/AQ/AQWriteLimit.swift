@@ -8,19 +8,24 @@ import Synchronization
 /// carrier's NAT) every subscriber then loses the service. At most `maximumWrites` writes, creations and additions alike, in
 /// any `window`, keeps this device one AQ short of the ban. A write counts when it is handed to the network, whatever its
 /// answer: an unconfirmed one may have been recorded.
+///
+/// The window is longer than the server's: the client stamps a write when it leaves, the server dates it when it arrives,
+/// up to `AQClient.createTimeout` later (a stalled write may land just before the next pair). The time is the system's
+/// uptime, which a clock change does not move. The limit lives in memory: an app killed and relaunched inside the window
+/// starts it again (HFR-PROTOCOL §8).
 public final class AQWriteLimit: Sendable {
     /// Writes allowed in any `window`.
     public static let maximumWrites = 2
-    /// Length of the window, in seconds: the server's own (`addAlerte.php:68-69`).
-    public static let window: Double = 60
+    /// Length of the window, in seconds: the server's 60 s (`addAlerte.php:68-69`), plus the create's timeout and slack.
+    public static let window: Double = 90
     /// The device's limit: every `AQClient` shares it unless a test injects its own.
     public static let shared = AQWriteLimit()
 
-    private let sent = Mutex<[Date]>([])
-    private let now: @Sendable () -> Date
+    private let sent = Mutex<[Double]>([])
+    private let now: @Sendable () -> Double
 
-    /// Creates a limit; `now` is an injection point for tests.
-    public init(now: @escaping @Sendable () -> Date = { Date() }) {
+    /// Creates a limit; `now` (seconds on a monotonic clock) is an injection point for tests.
+    public init(now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.now = now
     }
 
@@ -29,10 +34,9 @@ public final class AQWriteLimit: Sendable {
     func reserve() -> Double? {
         let instant = now()
         return sent.withLock { times -> Double? in
-            // A clock set back keeps the earlier writes: an earlier write is dropped only once a whole window is behind it.
-            times.removeAll { instant.timeIntervalSince($0) >= Self.window }
+            times.removeAll { instant - $0 >= Self.window }
             if times.count >= Self.maximumWrites, let oldest = times.min() {
-                return max(Self.window - instant.timeIntervalSince(oldest), 0)
+                return max(Self.window - (instant - oldest), 0)
             }
             times.append(instant)
             return nil
