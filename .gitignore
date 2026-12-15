@@ -40,6 +40,12 @@ docs/assets/source/roadmap/excalidraw-utils.min.js
 docs/assets/source/roadmap/Virgil-Regular.woff2
 docs/assets/source/roadmap/preview.png
 docs/assets/source/roadmap/roadmap-milestones.*
+docs/assets/source/build-loop/package/
+docs/assets/source/build-loop/*.tgz
+docs/assets/source/build-loop/excalidraw-utils.min.js
+docs/assets/source/build-loop/Virgil-Regular.woff2
+docs/assets/source/build-loop/preview.png
+docs/assets/source/build-loop/build-loop.*
 tooling/roadmap/out/
 
 # Release pipeline output (scripts/release-testflight.sh, LOT-161): archives, IPAs, logs

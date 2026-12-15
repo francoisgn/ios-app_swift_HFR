@@ -70,7 +70,7 @@
 HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow** (HFRnow is published on the App Store as Super HFR+). Each time maintainers moved on, someone forked it and carried on.
 The result works, but it mixes Objective-C, abandoned vendor libraries and newer SwiftUI screens.
 
-**HFR β does not compete with Super HFR+.** The maintainer of this repository writes the native Swift engine, `HFRKit`, and the native SwiftUI interface, and offers them to Super HFR+ ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)): its next, native Swift version builds on them (written on HFRnow's `dev-swift` until HFR β forked at `fork-base`, [ADR 0017](docs/adr/0017-app-identity-and-direction.md)). HFR β is where the maintainer then carries on, trying new UI and UX directions. The Super HFR+ build on the App Store today is still the legacy app, the reference `HFRKit` is tested against.
+**HFR β does not compete with Super HFR+.** The maintainer of this repository writes the native Swift engine, `HFRKit`, and the native SwiftUI interface, and offers them to Super HFR+ ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)): its next, native Swift version builds on them. HFR β is where the maintainer then carries on, trying new UI and UX directions. The Super HFR+ build on the App Store today is still the legacy app, the reference `HFRKit` is tested against.
 
 HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones. It is its own app, not a 1:1 port: the legacy app stays the functional oracle of the engine (parsing, protocol, flows), but the interface no longer has to look like it ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 
@@ -83,11 +83,6 @@ HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modul
 | **Secure** | SAST, SCA, secret scanning and AI code review on every change. |
 
 ## Where we are
-
-> [!NOTE]
-> **No public build yet.** M1 (MVP), M2 (read & reply) and M3 (engine) are complete; M4 (final version) is at 95 %. TestFlight ships from `beta` (`com.francois-g.hfrbeta`), the App Store from `master` (`com.francois-g.hfr`); until then the app is tested on the maintainers' devices from Xcode builds.
->
-> **HFR β's own direction** ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)): the run [#1037](https://github.com/francoisgn/ios-app_swift_HFR/issues/1037) freed the app from the legacy look: the Legacy theme is gone, the Swift and OG themes replace it, the modern composer is the only one.
 
 Progress on **2026-12-15**. Phases 0 to 2 prepared the port; the milestones M1 to M5 carry the engine (M3) and the app (M1, M2, M4) and what comes next (M5). A milestone's progress counts its lot issues: a lot is done when its issue is closed as completed, grouped as in [`tooling/roadmap/`](tooling/roadmap/README.md). Details and exit criteria: [roadmap](docs/ROADMAP.md).
 
@@ -135,16 +130,11 @@ Boundaries are enforced by `Package.swift` and checked in CI. Details: [ARCHITEC
 HFR β is developed by people **and AI agents** working in parallel, under rules written for both: **[AGENTS.md](AGENTS.md)**.
 Every piece of the migration follows the same loop:
 
-```mermaid
-flowchart LR
-  A[Claim an issue] --> B[Spec from legacy code]
-  B --> C[Real pages as fixtures]
-  C --> D[Port in Swift]
-  D --> E[Differential tests vs legacy]
-  E --> F[CI, CodeQL, secret scan]
-  F --> G[Review by another model and CodeRabbit]
-  G --> H[Merge]
-```
+<p align="center">
+  <a href="docs/assets/build-loop.svg"><img src="docs/assets/build-loop.svg" alt="How each piece of HFR β is built: 1 claim an issue, 2 spec from legacy code, 3 real pages as fixtures, 4 port in Swift, 5 differential tests against the legacy oracle, 6 CI, CodeQL and secret scan, 7 review by another model and CodeRabbit, 8 merge through the merge gate; every lesson becomes a rule" width="100%"></a>
+</p>
+
+<sub>Full size: <a href="docs/assets/build-loop.svg">build-loop.svg</a>. Source: <a href="docs/assets/source/build-loop/">elements.json</a>, from which <a href="docs/assets/build-loop.excalidraw">build-loop.excalidraw</a> is regenerated (edit the source, not the export).</sub>
 
 - **The legacy app is the oracle of the engine**: new parsers must reproduce its output on real, anonymized pages ([ADR 0004](docs/adr/0004-legacy-app-as-oracle.md)); the UI is HFR β's own ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 - **Orchestrator and child sessions**: an orchestrator session claims each issue it hands out and passes that id to the child session working it ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [child sessions](docs/agents/ORCHESTRATION.md#child-sessions-cloud)).
