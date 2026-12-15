@@ -39,4 +39,4 @@ The screen is an image slot (`hero.html?screen=<file>`); the phone takes the ima
 
 No real member name, avatar, post or cookie appears in either image.
 
-The other files of this folder are the sources of the diagrams (`*.excalidraw`, `roadmap/`).
+The other files of this folder are the sources of the diagrams (`*.excalidraw`, `roadmap/`, `build-loop/`).

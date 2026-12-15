@@ -1,0 +1,319 @@
+[
+{
+"type": "text",
+"id": "title",
+"x": 440,
+"y": 10,
+"text": "How each piece of HFR β is built",
+"fontSize": 30,
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "text",
+"id": "subtitle",
+"x": 410,
+"y": 52,
+"text": "people and AI agents, one issue at a time, under the rules of AGENTS.md",
+"fontSize": 16,
+"strokeColor": "#757575"
+},
+{
+"type": "rectangle",
+"id": "s1",
+"x": 20,
+"y": 110,
+"width": 296,
+"height": 104,
+"backgroundColor": "#a5d8ff",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#4a9eed",
+"label": {
+"text": "1 · Claim an issue\n/claim <session-id>",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s2",
+"x": 362,
+"y": 110,
+"width": 296,
+"height": 104,
+"backgroundColor": "#ffec99",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#f08c00",
+"label": {
+"text": "2 · Spec from legacy code\nfile:line at a named commit",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s3",
+"x": 704,
+"y": 110,
+"width": 296,
+"height": 104,
+"backgroundColor": "#ffec99",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#f08c00",
+"label": {
+"text": "3 · Real pages as fixtures\ncaptured and anonymized",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s4",
+"x": 1046,
+"y": 110,
+"width": 296,
+"height": 104,
+"backgroundColor": "#b2f2bb",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#2f9e44",
+"label": {
+"text": "4 · Port in Swift\nHFRKit, Swift 6.2",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s5",
+"x": 1046,
+"y": 300,
+"width": 296,
+"height": 104,
+"backgroundColor": "#ffec99",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#f08c00",
+"label": {
+"text": "5 · Differential tests\nagainst the legacy oracle",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s6",
+"x": 704,
+"y": 300,
+"width": 296,
+"height": 104,
+"backgroundColor": "#d0bfff",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#7048e8",
+"label": {
+"text": "6 · CI, CodeQL, secret scan\nfull run once the PR is ready",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s7",
+"x": 362,
+"y": 300,
+"width": 296,
+"height": 104,
+"backgroundColor": "#d0bfff",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#7048e8",
+"label": {
+"text": "7 · Review by another model\nand CodeRabbit",
+"fontSize": 18
+}
+},
+{
+"type": "rectangle",
+"id": "s8",
+"x": 20,
+"y": 300,
+"width": 296,
+"height": 104,
+"backgroundColor": "#a5d8ff",
+"fillStyle": "solid",
+"roundness": {
+"type": 3
+},
+"strokeColor": "#4a9eed",
+"label": {
+"text": "8 · Merge\nthrough the merge gate",
+"fontSize": 18
+}
+},
+{
+"type": "arrow",
+"id": "a1",
+"x": 320,
+"y": 162.0,
+"points": [
+[
+0,
+0
+],
+[
+38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a2",
+"x": 662,
+"y": 162.0,
+"points": [
+[
+0,
+0
+],
+[
+38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a3",
+"x": 1004,
+"y": 162.0,
+"points": [
+[
+0,
+0
+],
+[
+38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a4",
+"x": 1194.0,
+"y": 218,
+"points": [
+[
+0,
+0
+],
+[
+0,
+78
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a5",
+"x": 1042,
+"y": 352.0,
+"points": [
+[
+0,
+0
+],
+[
+-38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a6",
+"x": 700,
+"y": 352.0,
+"points": [
+[
+0,
+0
+],
+[
+-38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "a7",
+"x": 358,
+"y": 352.0,
+"points": [
+[
+0,
+0
+],
+[
+-38,
+0
+]
+],
+"strokeColor": "#1e1e1e"
+},
+{
+"type": "arrow",
+"id": "loop",
+"x": 168.0,
+"y": 296,
+"points": [
+[
+0,
+0
+],
+[
+0,
+-78
+]
+],
+"strokeColor": "#757575",
+"strokeStyle": "dashed"
+},
+{
+"type": "text",
+"id": "loopL",
+"x": 182.0,
+"y": 240,
+"text": "every lesson becomes a rule (LESSONS)",
+"fontSize": 16,
+"strokeColor": "#757575"
+},
+{
+"type": "text",
+"id": "legend",
+"x": 20,
+"y": 434,
+"text": "blue: issue and merge · yellow: the legacy app as oracle · green: the port · violet: checks and reviews",
+"fontSize": 16,
+"strokeColor": "#757575"
+}
+]
