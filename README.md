@@ -67,10 +67,10 @@
 
 ## Why
 
-HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow**. Each time maintainers moved on, someone forked it and carried on.
+HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow** (HFRnow is published on the App Store as Super HFR+). Each time maintainers moved on, someone forked it and carried on.
 The result works, but it mixes Objective-C, abandoned vendor libraries and newer SwiftUI screens.
 
-**Super HFR+ and HFR β share the same Swift engine**, `HFRKit`, written by the maintainer of this repository: Super HFR+ is the forum's community app ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)); HFR β is where new UI and UX directions are tried on top of it.
+**HFR β and the next Super HFR+ share their roots.** The native Swift engine, `HFRKit`, and the native SwiftUI rewrite of the app were written by the maintainer of this repository on the `dev-swift` branch of HFRnow, the repository of Super HFR+ ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)), until HFR β forked at `fork-base` ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Super HFR+'s next, fully native version builds on that earlier version of the engine and of the UI; HFR β carries them on and is where new UI and UX directions are tried. The Super HFR+ build on the App Store today is still the legacy app, the reference `HFRKit` is tested against.
 
 HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones. It is its own app, not a 1:1 port: the legacy app stays the functional oracle of the engine (parsing, protocol, flows), but the interface no longer has to look like it ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 
