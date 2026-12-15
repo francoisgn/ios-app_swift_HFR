@@ -12,6 +12,7 @@ Two images are built here with `node render.js` (Node, Playwright with Chromium)
 ```sh
 cd docs/assets/source
 curl -o inter.woff2 https://fonts.gstatic.com/s/inter/v20/UcCo3FwrK3iLTcviYwY.woff2                        # Inter, SIL OFL 1.1
+curl -o inter-greek.woff2 https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2  # Inter, Greek subset (the β), SIL OFL 1.1
 curl -o jetbrains-mono.woff2 https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD7OwE.woff2   # JetBrains Mono, SIL OFL 1.1
 node render.js      # writes ../hero.jpg and ../social-preview.png
 ```
@@ -30,7 +31,7 @@ The screen is an image slot (`hero.html?screen=<file>`); the phone takes the ima
 | Asset | Origin | Licence |
 |---|---|---|
 | `hfr.webp` | Capture of the forum's public home page, logged out. The « Date du dernier message » and « Modérateur » columns are blanked: only category names, sub-category names and message counters remain | The page and the HARDWARE.FR banner belong to their owner; shown to say which forum the app is a client of, no endorsement implied |
-| Inter (`inter.woff2`), JetBrains Mono (`jetbrains-mono.woff2`) | Google Fonts, downloaded by the lines above, not committed | SIL Open Font License 1.1 |
+| Inter (`inter.woff2`, `inter-greek.woff2`), JetBrains Mono (`jetbrains-mono.woff2`) | Google Fonts, downloaded by the lines above, not committed | SIL Open Font License 1.1 |
 | Category icons in the stand-in | Read at render time from `App/SwiftHFR/Assets.xcassets/CategoryIcons/` (nothing copied here) | Legacy HFR+ images, credit icons8: [CREDITS.md](../../../CREDITS.md) |
 | Everything else (layout, phone slab, glyphs, text) | Drawn in the HTML sources | This repository's licence |
 
