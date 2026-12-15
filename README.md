@@ -112,15 +112,6 @@ The boards are kanbans: each lot is one issue with its own definition of done, s
 
 **🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. It is on hold: the old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Which on-hold lots HFR β takes, and when M5 opens, is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)); no M5 lot is claimable before.
 
-### Candidates for M5
-
-The on-hold lots wait for the operator's sort on [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036); the issue, not this list, is the source. The main ones:
-
-- **Home and navigation** — « À suivre » home ([#198](https://github.com/francoisgn/ios-app_swift_HFR/issues/198), [#199](https://github.com/francoisgn/ios-app_swift_HFR/issues/199)), page navigator and scrubber ([#166](https://github.com/francoisgn/ios-app_swift_HFR/issues/166), [#168](https://github.com/francoisgn/ios-app_swift_HFR/issues/168)), continuous scrolling ([#203](https://github.com/francoisgn/ios-app_swift_HFR/issues/203)), state restoration ([#200](https://github.com/francoisgn/ios-app_swift_HFR/issues/200)).
-- **Posting** — preview before send ([#207](https://github.com/francoisgn/ios-app_swift_HFR/issues/207), [#320](https://github.com/francoisgn/ios-app_swift_HFR/issues/320)), quote tray and quick reply ([#208](https://github.com/francoisgn/ios-app_swift_HFR/issues/208), [#391](https://github.com/francoisgn/ios-app_swift_HFR/issues/391)), emoji refusal ([#206](https://github.com/francoisgn/ios-app_swift_HFR/issues/206)), deleting a topic's first post ([#294](https://github.com/francoisgn/ios-app_swift_HFR/issues/294)).
-- **Lists, MPs and reader** — one swipe set in every list ([#296](https://github.com/francoisgn/ios-app_swift_HFR/issues/296)), MP group members and several recipients ([#300](https://github.com/francoisgn/ios-app_swift_HFR/issues/300), [#301](https://github.com/francoisgn/ios-app_swift_HFR/issues/301)), « On t'a cité » ([#209](https://github.com/francoisgn/ios-app_swift_HFR/issues/209)), post filters and quality-alert highlight ([#393](https://github.com/francoisgn/ios-app_swift_HFR/issues/393), [#390](https://github.com/francoisgn/ios-app_swift_HFR/issues/390)).
-- **Platform** — universal links and sharing ([#193](https://github.com/francoisgn/ios-app_swift_HFR/issues/193)), session expiry sheet ([#197](https://github.com/francoisgn/ios-app_swift_HFR/issues/197)), « Vérifier HFR » App Intent ([#196](https://github.com/francoisgn/ios-app_swift_HFR/issues/196)), keyboard shortcuts and Spotlight ([#204](https://github.com/francoisgn/ios-app_swift_HFR/issues/204), [#205](https://github.com/francoisgn/ios-app_swift_HFR/issues/205)), cache clearing ([#431](https://github.com/francoisgn/ios-app_swift_HFR/issues/431)).
-
 ## Architecture
 
 <p align="center">
