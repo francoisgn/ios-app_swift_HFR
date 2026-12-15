@@ -131,10 +131,10 @@ HFR β is developed by people **and AI agents** working in parallel, under rules
 Every piece of the migration follows the same loop:
 
 <p align="center">
-  <img src="docs/assets/build-loop.svg" alt="How each piece of HFR β is built: 1 claim an issue, 2 spec from legacy code, 3 real pages as fixtures, 4 port in Swift, 5 differential tests against the legacy oracle, 6 CI, CodeQL and secret scan, 7 review by another model and CodeRabbit, 8 merge through the merge gate; every lesson becomes a rule" width="100%">
+  <a href="docs/assets/build-loop.svg"><img src="docs/assets/build-loop.svg" alt="How each piece of HFR β is built: 1 claim an issue, 2 spec from legacy code, 3 real pages as fixtures, 4 port in Swift, 5 differential tests against the legacy oracle, 6 CI, CodeQL and secret scan, 7 review by another model and CodeRabbit, 8 merge through the merge gate; every lesson becomes a rule" width="100%"></a>
 </p>
 
-<sub>Editable source: <a href="docs/assets/build-loop.excalidraw">build-loop.excalidraw</a> (generated from <a href="docs/assets/source/build-loop/">its elements</a>).</sub>
+<sub>Full size: <a href="docs/assets/build-loop.svg">build-loop.svg</a>. Source: <a href="docs/assets/source/build-loop/">elements.json</a>, from which <a href="docs/assets/build-loop.excalidraw">build-loop.excalidraw</a> is regenerated (edit the source, not the export).</sub>
 
 - **The legacy app is the oracle of the engine**: new parsers must reproduce its output on real, anonymized pages ([ADR 0004](docs/adr/0004-legacy-app-as-oracle.md)); the UI is HFR β's own ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 - **Orchestrator and child sessions**: an orchestrator session claims each issue it hands out and passes that id to the child session working it ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [child sessions](docs/agents/ORCHESTRATION.md#child-sessions-cloud)).
