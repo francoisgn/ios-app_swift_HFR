@@ -157,21 +157,21 @@ One row per state-changing request the engine sends ([LOT-070](lots/LOT-070-pari
 
 ### 5.1 User-Agent (#1059)
 
-- **Requested by the forum's admin** (answer on the HFR-DEV topic, 2026-12-15, recorded in ForumHFR/hfr-dev#19,
-  `plateforme/2026-12-15-jeton-session-reponses.md`, point 6): the transition log of the new session token records the
-  User-Agent of the clients that still send the old cookie; a classic `product/version` form is enough, and the app
-  name and version must be stable and readable. Point 1 of the same answer: during the transition the server creates
-  no new session for one hour for the same account and User-Agent; the IP and the User-Agent are recorded for
-  information, never checked.
-- **What HFR β sends** (operator, 2026-12-15): `HFRBeta/<CFBundleShortVersionString> (iOS <major.minor>; <channel>)`,
-  ASCII only (an HTTP header value cannot hold « β »), on **every** request of an HFRKit transport, to the forum and to any host: account
-  sessions, their probes (session check, MP and flag polls, smiley search), the REST clients and the cookie-less
-  `AnonymousTransport`, background requests included. `<channel>` is `beta` for the bundle id of the TestFlight build,
-  `appstore` for the App Store build, `dev` for any other bundle id (local and CI builds). No account, device
-  identifier or personal value.
+- **Asked by the forum's admin for the tests on the new platform** (answer on the HFR-DEV topic, 2026-12-15, point 6;
+  scope stated by the operator, 2026-12-15): a stable, readable app name and version, in a classic `product/version`
+  form. The same answer (points 1 and 3, recorded in ForumHFR/hfr-dev#19,
+  `plateforme/2026-12-15-jeton-session-reponses.md`): the server records the IP and the User-Agent for information,
+  never checks them, and during the token transition creates no new session for one hour for the same account and
+  User-Agent.
+- **What HFR β sends** (operator, 2026-12-15: everywhere, not only to the test platform):
+  `HFRBeta/<CFBundleShortVersionString> (iOS <major.minor>; <channel>)`, ASCII only (an HTTP header value cannot hold
+  « β »), on **every** request of an HFRKit transport, to the forum and to any host: account sessions, their probes
+  (session check, MP and flag polls, smiley search), the REST clients and the cookie-less `AnonymousTransport`,
+  background requests included. `<channel>` is `beta` for the bundle id of the TestFlight build, `appstore` for the App
+  Store build, `dev` for any other bundle id (local and CI builds). No account, device identifier or personal value.
 - **Code**: the app builds the string (`ForumUserAgent`) and hands it to HFRKit at launch (`UserAgent.use(_:)`);
   `URLSessionTransport` puts it on each request after the caller's headers, so a header set on one request never
-  replaces it. A WebKit view is not an HFRKit transport and keeps WebKit's own User-Agent: the reader's web view, the
+  replaces it. A web view is not an HFRKit transport and keeps the system's own User-Agent: the reader's web view, the
   in-app Safari sheet (`SafariView`, opened by `WebLinkAction`, forum links included) and `VideoPlayerSheet`.
 
 ## 6. Transport behaviour
