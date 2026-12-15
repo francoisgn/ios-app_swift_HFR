@@ -41,6 +41,8 @@ struct SwiftHFRApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // First: every request the models below may send carries the one User-Agent (#1059).
+        ForumUserAgent.install()
         let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
         _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
