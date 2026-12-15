@@ -3,8 +3,8 @@ import HFRNetwork
 
 /// The User-Agent HFR β sends on every request to the forum (#1059): `HFRBeta/<version> (iOS <major.minor>; <channel>)`.
 ///
-/// The forum's admin reads it in the transition log of the new session token (HFR-PROTOCOL §5.1), so the name and the
-/// version stay stable and readable; it holds no account, device identifier or personal value, and only ASCII (an HTTP
+/// The forum's admin asked for it for the tests on the new platform, and HFR β sends it everywhere (HFR-PROTOCOL §5.1),
+/// so the name and the version stay stable and readable; it holds no account, device identifier or personal value, and only ASCII (an HTTP
 /// header value cannot hold « β »). The rule is pure (`make`), the reads of the bundle and of the system are in the thin
 /// overloads (AGENTS.md §11, LOT-119).
 enum ForumUserAgent {

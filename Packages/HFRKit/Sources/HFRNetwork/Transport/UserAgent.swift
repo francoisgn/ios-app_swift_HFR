@@ -6,8 +6,8 @@ import Synchronization
 
 /// The one `User-Agent` every request of the app sends to the forum (#1059).
 ///
-/// The forum's admin reads it in the transition log of the new session token (HFR-PROTOCOL §5.1). The app builds the
-/// string (bundle values are not HFRKit's to read) and hands it over once at launch with `use(_:)`.
+/// The forum's admin asked for it for the tests on the new platform; HFR β sends it everywhere (HFR-PROTOCOL §5.1).
+/// The app builds the string (bundle values are not HFRKit's to read) and hands it over once at launch with `use(_:)`.
 ///
 /// Why a process-wide value rather than a parameter: `HFRSession`, its probes, `AnonymousTransport` and the bare
 /// `URLSessionTransport` are built in many places (`HFRSession()` alone has dozens of call sites), each from its own
