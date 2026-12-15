@@ -169,6 +169,14 @@ struct AQParsersTests {
         #expect(items.dropFirst().allSatisfy { $0.reportCount == 1 })
     }
 
+    @Test("feed: T1071a, captured with minimal_votes=2, reads its counts as served: 2, 2, 2, 4, 2")
+    func feedReportCountCaptured() throws {
+        let items = try AQFeedParser.parse(try Fixture.capture("T1071a-aq-rss-feed-reported-twice", extension: "xml"))
+        #expect(items.map(\.reportCount) == [2, 2, 2, 4, 2])
+        // Every item of this capture was reported twice or more, so each one is confirmed.
+        #expect(items.allSatisfy { ($0.reportCount ?? 0) >= 2 })
+    }
+
     @Test("feed: a count that is absent, zero or not a number is unknown, and the item stays")
     func feedReportCountUnreadable() throws {
         let xml = try Self.feedXML()
