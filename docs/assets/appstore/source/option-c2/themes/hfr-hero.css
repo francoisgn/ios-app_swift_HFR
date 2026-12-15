@@ -1,8 +1,10 @@
-/* Thème « hfr-hero » : l'univers du hero du README et de l'aperçu social : orange #F2691C, marine #0B1B3D,
-   blanc, Inter 900, la page du forum en feuille imprimée vue en perspective (tableau dessiné, sans logo). */
-@font-face{font-family:Inter;font-weight:900;src:url(file:///tmp/claude-0/s/934780042813/scratchpad/gfx/node_modules/@fontsource/inter/files/inter-greek-900-normal.woff2);unicode-range:U+0370-03FF}
+/* Theme « hfr-hero »: the world of the README hero and the social preview: orange #F2691C, navy #0B1B3D, white,
+   Inter 900, the forum page as a printed sheet seen in perspective (a drawn table, no logo). */
+/* « β » is Greek and the tool loads only the latin subset of each font: before rendering, replace __GFX__ with the file://
+   URI of the appstore-visuals tool folder (the one holding node_modules); see docs/assets/appstore/README.md. */
+@font-face{font-family:Inter;font-weight:900;src:url(__GFX__/node_modules/@fontsource/inter/files/inter-greek-900-normal.woff2);unicode-range:U+0370-03FF}
 :root { --band: #001932; --link: #000080; --row: #F7F7F7; --alt: #DEDFDF; --line: #C0C0C0; --orange: #F18F18; --bar: #C2C3F4; }
-/* Tableau du forum : décor, et feuille de la proposition C. --k = échelle. */
+/* The forum table: decor, and the sheet of option C. --k = scale. */
 .tbl { position: absolute; border: calc(var(--k) * 1px) solid var(--line); background: #fff; }
 .tbl .th { display: flex; background: var(--band); color: #fff; font-weight: 700; font-size: calc(var(--k) * 11px);
   padding: calc(var(--k) * 5px) calc(var(--k) * 34px); justify-content: space-between; }
@@ -21,7 +23,7 @@
 .topband { position: absolute; left: 0; right: 0; top: 0; background: var(--band); border-bottom: 14px solid var(--orange); }
 .pagebar { position: absolute; left: 0; right: 0; background: var(--bar); color: var(--link); font-weight: 700; white-space: nowrap; overflow: hidden; }
 .veil { position: absolute; inset: 0; background: rgba(255,255,255,.5); }
-/* Panneau central : une « fenêtre » du forum, bandeau marine, corps clair, bordure franche. */
+/* Central panel: a forum « window », navy band, light body, sharp border. */
 .win { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff; border: 8px solid var(--band);
   box-shadow: 0 0 0 28px #fff; }
 .win .bar { background: var(--band); color: #fff; font-weight: 700; display: flex; justify-content: space-between;
@@ -44,7 +46,7 @@ body { background: #F2691C; font-family: Inter, sans-serif; }
 .lockup .t { font-weight: 600; letter-spacing: -.02em; line-height: 1.2; color: #0B1B3D; margin-top: .5em; white-space: nowrap; }
 .lockup .t b { color: #0B1B3D; font-weight: 900; }
 .foot { position: absolute; font-family: "JetBrains Mono", monospace; font-weight: 600; color: #0B1B3D; letter-spacing: .02em; line-height: 1.6; white-space: nowrap; }
-/* C2 : icône sans liseré (le H tient par son blanc et son ombre) ; redface en décor, rond, jamais en tuile d'icône. */
+/* C2: the icon without outline (the H holds by its white and its shadow); the redface as decor, round, never an icon tile. */
 .ico.plain { box-shadow: 0 .08em .22em rgba(70,20,0,.5); }
 .nod { position: absolute; filter: drop-shadow(0 30px 60px rgba(70,20,0,.35)); }
 .nod div { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; position: relative;

@@ -1,5 +1,5 @@
 {
- "_doc": "HFR β, proposition C2 « H + redface » : univers du hero, icône H dans la zone sûre, redface en décor.",
+ "_doc": "HFR β, option C2 « H + redface »: the world of the hero, the H icon in the safe area, the redface as decor.",
  "theme": "hfr-hero",
  "fonts": [
   {
@@ -23,15 +23,7 @@
  ],
  "icon": "img/icon-h.png",
  "images": {
-  "face": "img/redface-foreground.svg",
-  "face-black": "img/redface-foreground-black.svg",
-  "REDFACE": "img/prev-REDFACE.png",
-  "REDFACEBLUE": "img/prev-REDFACEBLUE.png",
-  "GLASS-DEFAULT": "img/prev-GLASS-DEFAULT.png",
-  "GLASS-FACE-DISC": "img/prev-GLASS-FACE-DISC.png",
-  "GLASS-FACE-RING": "img/prev-GLASS-FACE-RING.png",
-  "GLASS-REDFACE-BLUE": "img/prev-GLASS-REDFACE-BLUE.png",
-  "RedFace3D": "img/prev-RedFace3D.png"
+  "face-black": "img/redface-foreground-black.svg"
  },
  "captures": {},
  "assets": [
