@@ -43,16 +43,16 @@ Output: dependency graph, ordered lots in [LOTS.md](LOTS.md), first version of [
 Harness in the legacy app exporting parser output as JSON from real pages; capture on the maintainer's Mac; anonymization.
 **Exit:** fixtures + oracle output committed for every parsing lot.
 
-## Phase 3 — Engine port *(in progress — 49 of 67 engine lots done on 2026-11-01)*
+## Phase 3 — Engine port *(done — M3 complete, 43 of 43 lots on 2026-12-15)*
 Lots ported one by one with differential tests (`HFRModels`, `HFRNetwork`, parsers, reply posting, `HFRStorage`).
 **Exit:** all lots `done`; the engine covers every feature of the legacy app.
 
-## Phase 4 — App *(in progress — app target done by LOT-080; first usable build = LOT-080 to 083, see [LOTS.md](LOTS.md))*
+## Phase 4 — App *(in progress — M1 and M2 done, M4 at 35 of 37 lots on 2026-12-15: LOT-161 and LOT-165 left; app target done by LOT-080, see [LOTS.md](LOTS.md))*
 The iOS app target `App/SwiftHFR.xcodeproj` links `HFRKit` and is built and tested in CI ([ADR 0012](adr/0012-app-project-file-strategy.md)).
 Reuse and adapt the legacy SwiftUI views on top of `HFRKit`; remove everything unused.
 
-## Phase 5 — iOS 27 experience
-Column-based navigation and large/foldable layouts beyond what legacy has. The legacy iPhone Duo layout at `2fe43da3` is LOT-147, M4 (#655); the FEAT-016 additions (the cover-screen tab bar kept while reading, the sidebar modes; the tab rail is declined) are M5, on hold (operator 2026-11-19, #237), designed in the LOT-147 spec's appendix.
+## Phase 5 — iOS 27 experience *(folded into M5, on hold: #1036)*
+Column-based navigation and large/foldable layouts beyond what legacy has. Column navigation ships already (`RootSidebarView`); what is left is M5, which opens on the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)). The legacy iPhone Duo layout at `2fe43da3` is LOT-147, M4 (#655); the FEAT-016 additions (the cover-screen tab bar kept while reading, the sidebar modes; the tab rail is declined) are M5, on hold (operator 2026-11-19, #237), designed in the LOT-147 spec's appendix.
 
 ## App features (Phases 4–5)
 New app features (Home, page navigator, Shortcuts check, themes…) come from the [feature backlog](FEATURES.md); each goes through a feature issue, a spec and, when `HFRKit` lacks a capability, engine lots ([ADR 0011](adr/0011-contribution-model-and-feature-intake.md) §2).
