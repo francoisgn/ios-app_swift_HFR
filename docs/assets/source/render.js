@@ -38,7 +38,7 @@ async function assertImagesLoaded(page, file) {
 }
 
 (async () => {
-  for (const font of ['inter.woff2', 'jetbrains-mono.woff2']) {
+  for (const font of ['inter.woff2', 'inter-greek.woff2', 'jetbrains-mono.woff2']) {
     if (!fs.existsSync(here(font))) throw new Error(`${font} is missing: see README.md for the download line`);
   }
   const browser = await chromium.launch();
