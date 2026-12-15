@@ -1,0 +1,92 @@
+{
+ "_doc": "HFR β, proposition C « App / hero » : univers du hero du README et de l'aperçu social.",
+ "theme": "hfr-hero",
+ "fonts": [
+  {
+   "family": "Inter",
+   "pkg": "inter",
+   "weights": [
+    400,
+    600,
+    800,
+    900
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "pkg": "jetbrains-mono",
+   "weights": [
+    400,
+    600
+   ]
+  }
+ ],
+ "icon": "img/icon-redface.png",
+ "images": {
+  "face": "img/redface-foreground.svg",
+  "REDFACE": "img/prev-REDFACE.png",
+  "REDFACEBLUE": "img/prev-REDFACEBLUE.png",
+  "GLASS-DEFAULT": "img/prev-GLASS-DEFAULT.png",
+  "GLASS-FACE-DISC": "img/prev-GLASS-FACE-DISC.png",
+  "GLASS-FACE-RING": "img/prev-GLASS-FACE-RING.png",
+  "GLASS-REDFACE-BLUE": "img/prev-GLASS-REDFACE-BLUE.png",
+  "RedFace3D": "img/prev-RedFace3D.png"
+ },
+ "captures": {},
+ "assets": [
+  {
+   "id": "entete",
+   "w": 3840,
+   "h": 1646,
+   "safe": [
+    1097,
+    493,
+    1646,
+    661
+   ],
+   "items": [
+    {
+     "type": "html",
+     "html": "<div class=\"stage\"><div class=\"plane\" style=\"left:3330px;top:170px;width:3600px;height:2300px\"><div class=\"sheet\"><div class=\"tbl\" style=\"--k:3.6;left:3%;right:3%;top:5%\"><div class=\"th\"><span>Catégories</span><span>Nombre de messages</span></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware</b><span>Carte mère | Mémoire | Processeur | Carte graphique | Boitier | Alimentation | Disque dur</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware - Périphériques</b><span>Ecran | Imprimante | Scanner | Webcam | Clavier / Souris | Joys | Onduleur | Divers</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Ordinateurs portables</b><span>Portable | Ultraportable | Transportable | Netbook | Composant | Accessoire</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Overclocking, Cooling &amp; Modding</b><span>CPU | GPU | Air Cooling | Water &amp; Xtreme Cooling | Silence | Modding</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Electronique, domotique, DIY</b><span>Conception, dépannage, mods | Nano-ordinateur, microcontrôleurs, FPGA | Domotique et maison connectée</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Video &amp; Son</b><span>HiFi &amp; Home Cinema | Matériel | Traitement Audio | Traitement Vidéo</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Photo numérique</b><span>Appareil | Objectif | Accessoire | Photos | Technique | Logiciels &amp; Retouche | Argentique</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Jeux Video</b><span>PC | Consoles | Achat &amp; Ventes | Teams &amp; LAN | Tips &amp; Dépannage | Réalité virtuelle</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Réseaux grand public / SoHo</b><span>FAI | Réseaux | Sécurité | WiFi et CPL | Hébergement | Tutoriels</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Programmation</b><span>C++ | HTML/CSS | SQL/NoSQL</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Graphisme</b><span>Cours | Galerie | Infographie 2D | PAO / Desktop Publishing | Infographie 3D | Web design</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Emploi &amp; Etudes</b><span>Marché de l'emploi | Etudes / Orientation | Annonces d'emplois</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Discussions</b><span>Actualité | Politique | Société | Cinéma | Musique | Arts &amp; Lecture | Sciences | Santé | Sports</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware</b><span>Carte mère | Mémoire | Processeur | Carte graphique | Boitier | Alimentation | Disque dur</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware - Périphériques</b><span>Ecran | Imprimante | Scanner | Webcam | Clavier / Souris | Joys | Onduleur | Divers</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Ordinateurs portables</b><span>Portable | Ultraportable | Transportable | Netbook | Composant | Accessoire</span></div><div class=\"n\"><i></i></div></div></div></div></div></div>"
+    },
+    {
+     "type": "html",
+     "x": 1097,
+     "y": 493,
+     "w": 1646,
+     "h": 661,
+     "safe": true,
+     "style": "",
+     "html": "<div class=\"lockup\" style=\"gap:84px\"><img class=\"ico\" src=\"{icon}\" style=\"width:400px;font-size:400px\"><div><div class=\"n\" style=\"font-size:250px\">HFR <u>β</u></div><div class=\"t\" style=\"font-size:82px\">Un forum de <b>1997</b>.<br>Une app prête pour <b>2027</b>.</div></div></div>"
+    }
+   ]
+  },
+  {
+   "id": "recherche",
+   "w": 3840,
+   "h": 2560,
+   "safe": [
+    836,
+    765,
+    2168,
+    1030
+   ],
+   "items": [
+    {
+     "type": "html",
+     "html": "<div class=\"stage\"><div class=\"plane\" style=\"left:1950px;top:1400px;width:4200px;height:2600px\"><div class=\"sheet\"><div class=\"tbl\" style=\"--k:4.2;left:3%;right:3%;top:5%\"><div class=\"th\"><span>Catégories</span><span>Nombre de messages</span></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware</b><span>Carte mère | Mémoire | Processeur | Carte graphique | Boitier | Alimentation | Disque dur</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware - Périphériques</b><span>Ecran | Imprimante | Scanner | Webcam | Clavier / Souris | Joys | Onduleur | Divers</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Ordinateurs portables</b><span>Portable | Ultraportable | Transportable | Netbook | Composant | Accessoire</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Overclocking, Cooling &amp; Modding</b><span>CPU | GPU | Air Cooling | Water &amp; Xtreme Cooling | Silence | Modding</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Electronique, domotique, DIY</b><span>Conception, dépannage, mods | Nano-ordinateur, microcontrôleurs, FPGA | Domotique et maison connectée</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Video &amp; Son</b><span>HiFi &amp; Home Cinema | Matériel | Traitement Audio | Traitement Vidéo</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Photo numérique</b><span>Appareil | Objectif | Accessoire | Photos | Technique | Logiciels &amp; Retouche | Argentique</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Jeux Video</b><span>PC | Consoles | Achat &amp; Ventes | Teams &amp; LAN | Tips &amp; Dépannage | Réalité virtuelle</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Réseaux grand public / SoHo</b><span>FAI | Réseaux | Sécurité | WiFi et CPL | Hébergement | Tutoriels</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Programmation</b><span>C++ | HTML/CSS | SQL/NoSQL</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Graphisme</b><span>Cours | Galerie | Infographie 2D | PAO / Desktop Publishing | Infographie 3D | Web design</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Emploi &amp; Etudes</b><span>Marché de l'emploi | Etudes / Orientation | Annonces d'emplois</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Discussions</b><span>Actualité | Politique | Société | Cinéma | Musique | Arts &amp; Lecture | Sciences | Santé | Sports</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware</b><span>Carte mère | Mémoire | Processeur | Carte graphique | Boitier | Alimentation | Disque dur</span></div><div class=\"n\"><i></i></div></div><div class=\"tr\"><div class=\"fl\"><i></i></div><div class=\"c\"><b>Hardware - Périphériques</b><span>Ecran | Imprimante | Scanner | Webcam | Clavier / Souris | Joys | Onduleur | Divers</span></div><div class=\"n\"><i></i></div></div></div></div></div></div>"
+    },
+    {
+     "type": "html",
+     "x": 836,
+     "y": 765,
+     "w": 2168,
+     "h": 1030,
+     "safe": true,
+     "style": "",
+     "html": "<div class=\"lockup\" style=\"gap:110px\"><img class=\"ico\" src=\"{icon}\" style=\"width:540px;font-size:540px\"><div><div class=\"n\" style=\"font-size:330px\">HFR <u>β</u></div><div class=\"t\" style=\"font-size:108px\">Un forum de <b>1997</b>.<br>Une app prête pour <b>2027</b>.</div></div></div>"
+    }
+   ]
+  }
+ ]
+}

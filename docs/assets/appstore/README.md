@@ -1,8 +1,8 @@
 # App Store visuals (#1381)
 
-The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`, and `creative-direction.jpg` shows them with the art safe area drawn (written by `--guides`, below).
+The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`.
 
-![The two creative assets with their safe area](creative-direction.jpg)
+**Creative assets, option C (operator, 2026-12-15).** Of three proposals (classic web theme, redface, app/hero), the operator chose C, « App / hero »: the world of the README hero and the social preview, the redface icon next to « HFR β », and the caption « Un forum de 1997. / Une app prête pour 2027. », with no safe-area frame on the final images. `creative/product-page-header.png` and `creative/search-results.png` are now that option. It was rendered with the operator's `appstore-visuals` layout tool (layout as data, exact size, safe-area guard), from `source/option-c/` (`c.json`, the `hfr-hero` theme, the icon). `creative.html`, `creative-direction.jpg` and the `:o` paragraphs below describe the previous creative assets; they still hold for the screenshot cards. The icon shown is the redface: the store shows the build's primary icon, which is `Icon-GLASS-H` today (#1663), so the redface becomes the primary icon before these images go online.
 
 ![The phone frames with placeholders](art-direction.jpg)
 

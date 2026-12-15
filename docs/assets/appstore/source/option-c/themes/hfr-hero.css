@@ -1,0 +1,46 @@
+/* Thème « hfr-hero » : l'univers du hero du README et de l'aperçu social : orange #F2691C, marine #0B1B3D,
+   blanc, Inter 900, la page du forum en feuille imprimée vue en perspective (tableau dessiné, sans logo). */
+@font-face{font-family:Inter;font-weight:900;src:url(file:///tmp/claude-0/s/934780042813/scratchpad/gfx/node_modules/@fontsource/inter/files/inter-greek-900-normal.woff2);unicode-range:U+0370-03FF}
+:root { --band: #001932; --link: #000080; --row: #F7F7F7; --alt: #DEDFDF; --line: #C0C0C0; --orange: #F18F18; --bar: #C2C3F4; }
+/* Tableau du forum : décor, et feuille de la proposition C. --k = échelle. */
+.tbl { position: absolute; border: calc(var(--k) * 1px) solid var(--line); background: #fff; }
+.tbl .th { display: flex; background: var(--band); color: #fff; font-weight: 700; font-size: calc(var(--k) * 11px);
+  padding: calc(var(--k) * 5px) calc(var(--k) * 34px); justify-content: space-between; }
+.tbl .tr { display: flex; align-items: stretch; border-top: calc(var(--k) * 1px) solid var(--line); background: var(--row); }
+.tbl .tr:nth-child(odd) { background: var(--alt); }
+.tbl .fl { width: calc(var(--k) * 30px); display: flex; align-items: center; justify-content: center;
+  border-right: calc(var(--k) * 1px) solid var(--line); flex: none; }
+.tbl .fl i { width: calc(var(--k) * 11px); height: calc(var(--k) * 11px); border-radius: 50%; background: #F2D21B;
+  box-shadow: inset 0 0 0 calc(var(--k) * 1px) #B89B00; }
+.tbl .c { flex: 1; padding: calc(var(--k) * 6px) calc(var(--k) * 8px); white-space: nowrap; overflow: hidden; }
+.tbl .c b { display: block; color: var(--link); font-size: calc(var(--k) * 13px); font-weight: 700; }
+.tbl .c span { display: block; color: #000; font-size: calc(var(--k) * 9px); margin-top: calc(var(--k) * 2px); }
+.tbl .n { width: calc(var(--k) * 150px); flex: none; border-left: calc(var(--k) * 1px) solid var(--line); background: var(--alt);
+  display: flex; align-items: center; justify-content: center; }
+.tbl .n i { display: block; width: 40%; height: calc(var(--k) * 7px); background: #9AA0C8; border-radius: calc(var(--k) * 4px); }
+.topband { position: absolute; left: 0; right: 0; top: 0; background: var(--band); border-bottom: 14px solid var(--orange); }
+.pagebar { position: absolute; left: 0; right: 0; background: var(--bar); color: var(--link); font-weight: 700; white-space: nowrap; overflow: hidden; }
+.veil { position: absolute; inset: 0; background: rgba(255,255,255,.5); }
+/* Panneau central : une « fenêtre » du forum, bandeau marine, corps clair, bordure franche. */
+.win { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff; border: 8px solid var(--band);
+  box-shadow: 0 0 0 28px #fff; }
+.win .bar { background: var(--band); color: #fff; font-weight: 700; display: flex; justify-content: space-between;
+  align-items: center; padding: 0 .9em; height: 2.3em; flex: none; white-space: nowrap; }
+.win .bar em { font-style: normal; color: var(--orange); }
+.win .body { flex: 1; display: flex; align-items: center; gap: var(--gap); padding: 0 var(--pad); background: var(--row); }
+.win .n { color: var(--band); font-weight: 700; line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
+.win .n u { text-decoration: none; color: var(--orange); }
+.win .t { color: var(--link); font-weight: 700; line-height: 1.22; margin-top: .45em; white-space: nowrap; }
+body { background: #F2691C; font-family: Inter, sans-serif; }
+.asset { background: #F2691C; }
+.ico { display: block; border-radius: 22.5%; flex: none; box-shadow: 0 0 0 .028em #fff, 0 .08em .22em rgba(70,20,0,.45); }
+.stage { position: absolute; inset: 0; perspective: 7800px; }
+.plane { position: absolute; transform-style: preserve-3d; transform: rotateX(54deg) rotateZ(-27deg); transform-origin: 40% 50%; }
+.sheet { position: absolute; inset: 0; background: #fff; box-shadow: -90px 120px 210px rgba(70,20,0,.45); font-family: "DejaVu Sans", sans-serif; }
+.sheet .tbl { position: absolute; }
+.lockup { display: flex; align-items: center; }
+.lockup .n { font-weight: 900; letter-spacing: -.045em; line-height: .95; color: #0B1B3D; white-space: nowrap; }
+.lockup .n u { text-decoration: none; color: #fff; }
+.lockup .t { font-weight: 600; letter-spacing: -.02em; line-height: 1.2; color: #0B1B3D; margin-top: .5em; white-space: nowrap; }
+.lockup .t b { color: #0B1B3D; font-weight: 900; }
+.foot { position: absolute; font-family: "JetBrains Mono", monospace; font-weight: 600; color: #0B1B3D; letter-spacing: .02em; line-height: 1.6; white-space: nowrap; }
