@@ -164,14 +164,15 @@ One row per state-changing request the engine sends ([LOT-070](lots/LOT-070-pari
   no new session for one hour for the same account and User-Agent; the IP and the User-Agent are recorded for
   information, never checked.
 - **What HFR β sends** (operator, 2026-12-15): `HFRBeta/<CFBundleShortVersionString> (iOS <major.minor>; <channel>)`,
-  ASCII only (an HTTP header value cannot hold « β »), on **every** request to the forum and to any host: account
+  ASCII only (an HTTP header value cannot hold « β »), on **every** request of an HFRKit transport, to the forum and to any host: account
   sessions, their probes (session check, MP and flag polls, smiley search), the REST clients and the cookie-less
   `AnonymousTransport`, background requests included. `<channel>` is `beta` for the bundle id of the TestFlight build,
   `appstore` for the App Store build, `dev` for any other bundle id (local and CI builds). No account, device
   identifier or personal value.
 - **Code**: the app builds the string (`ForumUserAgent`) and hands it to HFRKit at launch (`UserAgent.use(_:)`);
   `URLSessionTransport` puts it on each request after the caller's headers, so a header set on one request never
-  replaces it. A WebKit view (the reader's web view) is not an HFRKit transport and keeps WebKit's own User-Agent.
+  replaces it. A WebKit view is not an HFRKit transport and keeps WebKit's own User-Agent: the reader's web view, the
+  in-app Safari sheet (`SafariView`, opened by `WebLinkAction`, forum links included) and `VideoPlayerSheet`.
 
 ## 6. Transport behaviour
 

@@ -47,8 +47,9 @@ struct ForumUserAgentTests {
         #expect(UserAgent.isValid(ForumUserAgent.current()))
     }
 
-    @Test func theBuildOfTheTestHostIsAUserAgentOfTheApp() {
-        let current = ForumUserAgent.current()
-        #expect(current.hasPrefix("HFRBeta/"))
+    /// The test host runs `SwiftHFRApp.init`, so HFRKit already holds the app's string: this fails if the launch
+    /// stops calling `ForumUserAgent.install()`.
+    @Test func theAppHandsItsUserAgentToHFRKitAtLaunch() {
+        #expect(UserAgent.current == ForumUserAgent.current())
     }
 }
