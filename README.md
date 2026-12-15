@@ -74,7 +74,7 @@ The result works, but it mixes Objective-C, abandoned vendor libraries and newer
 
 HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones. It is its own app, not a 1:1 port: the legacy app stays the functional oracle of the engine (parsing, protocol, flows), but the interface no longer has to look like it ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 
-| | |
+| Principle | In practice |
 |---|---|
 | **Native** | Swift 6.2 and SwiftUI, iOS 26+ (built with the iOS 27 SDK), strict concurrency. No Objective-C, no legacy vendor libraries. |
 | **Modular** | A UI-free engine, `HFRKit`, split into five modules with enforced boundaries. |
