@@ -53,9 +53,18 @@ public struct AQClient: Sendable {
 
     /// Number of `items` published at or after `lastCheck`, the "new since" badge (legacy `aqDate >= lastCheckDate`,
     /// `AQPlusView.swift:202-204` @ 2440d79). An item without a readable date is not counted: legacy dated it "now", so it
-    /// stayed new on every check and the badge never cleared. Filter the items first when the app hides a category.
-    public static func newCount(in items: [AQFeedItem], since lastCheck: Date) -> Int {
-        items.count { isNew($0, since: lastCheck) }
+    /// stayed new on every check and the badge never cleared. Filter the items first when the app hides a category. With
+    /// `confirmedOnly` (Réglages « Alertes confirmées seulement », #1067), only confirmed items count (`isConfirmed(_:)`).
+    public static func newCount(in items: [AQFeedItem], since lastCheck: Date, confirmedOnly: Bool = false) -> Int {
+        items.count { isNew($0, since: lastCheck) && (!confirmedOnly || isConfirmed($0)) }
+    }
+
+    /// Reports from which an alert counts as confirmed (operator, 2026-12-15, #1067: « signalée ≥ 2 fois »).
+    public static let confirmedReportCount = 2
+
+    /// Whether members reported `item` at least `confirmedReportCount` times; an item whose count is unknown is not confirmed.
+    public static func isConfirmed(_ item: AQFeedItem) -> Bool {
+        (item.reportCount ?? 0) >= confirmedReportCount
     }
 
     /// Whether `item` is new since `lastCheck` (see `newCount(in:since:)`).

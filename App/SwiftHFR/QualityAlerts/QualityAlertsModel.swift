@@ -35,6 +35,12 @@ final class QualityAlertsModel {
 
         /// The topic title as lists show it (legacy abbreviates "topic unique" and its spellings).
         var title: String { TopicTitle.displayed(item.topicTitle) }
+
+        /// « signalée N fois » when the feed gives the count (#1067), whatever the badge setting; nil otherwise.
+        var reportLabel: String? { item.reportCount.map { "signalée \($0) fois" } }
+
+        /// The info line's leading side: the initiator, then the report count when known.
+        var infoLeading: String { ["par \(item.initiator)", reportLabel].compactMap(\.self).joined(separator: " · ") }
     }
 
     /// The date before which nothing was ever checked (legacy default `Tue, 1 JAN 2010`, `AQTableViewController.m:303`).
@@ -66,6 +72,11 @@ final class QualityAlertsModel {
     @ObservationIgnored private let launchFeed: QualityAlertsLaunchFeed
     /// Taken by every request that may change `unreadCount`; only the newest one applies.
     @ObservationIgnored private var countTicket = 0
+    /// The visible items the badge was last counted from, so a change of « Alertes confirmées seulement » recounts them with no
+    /// request (#1067); nil until a feed was read.
+    @ObservationIgnored private var countedItems: [AQFeedItem]?
+    /// The « Alertes confirmées seulement » value `unreadCount` was counted with.
+    @ObservationIgnored private var countedConfirmedOnly = false
 
     /// Creates the model; `source` is nil when the build carries no AQ address.
     init(
@@ -85,6 +96,23 @@ final class QualityAlertsModel {
 
     /// The last time the list was shown.
     var lastCheck: Date { store.value(for: SettingKey.aqLastCheck) ?? Self.neverChecked }
+
+    /// « Alertes confirmées seulement » (#1067): the badge counts only new items reported at least twice.
+    var confirmedOnly: Bool { store.value(for: SettingKey.aqConfirmedOnly) }
+
+    /// Recounts the badge from the items it was last counted from when « Alertes confirmées seulement » changed, so the change shows
+    /// at once, with no request; nothing happens before a feed was read or when the setting did not change.
+    func reloadSettings() {
+        let confirmedOnly = self.confirmedOnly
+        guard confirmedOnly != countedConfirmedOnly, let countedItems else { return }
+        setCount(from: countedItems, since: lastCheck, confirmedOnly: confirmedOnly)
+    }
+
+    private func setCount(from visible: [AQFeedItem], since lastCheck: Date, confirmedOnly: Bool) {
+        countedItems = visible
+        countedConfirmedOnly = confirmedOnly
+        unreadCount = AQClient.newCount(in: visible, since: lastCheck, confirmedOnly: confirmedOnly)
+    }
 
     /// The count at launch: waits `delay` (legacy 3 s after the main window, `MainWindow.swift:1178-1192` @ 2440d79), then fetches
     /// the feed, logged out too, and sets the badge. A cancellation during the wait fetches nothing. Legacy reads the feed once per
@@ -121,7 +149,7 @@ final class QualityAlertsModel {
         guard let items = await read() else { return }
         let visible = await visibleItems(items)
         guard ticket == countTicket else { return }
-        unreadCount = AQClient.newCount(in: visible, since: lastCheck)
+        setCount(from: visible, since: lastCheck, confirmedOnly: confirmedOnly)
     }
 
     /// Loads the list, then marks it seen: the last check becomes now and the badge 0, after the rows are set (a failure, a stopped
@@ -140,6 +168,7 @@ final class QualityAlertsModel {
         // A count that started while this load ran read the old last check and may land after it: drop it too.
         countTicket += 1
         unreadCount = 0
+        countedConfirmedOnly = confirmedOnly
     }
 
     /// Stops the load in flight, keeping the rows (the window went away, #1404); true when there was one.
@@ -150,7 +179,9 @@ final class QualityAlertsModel {
         let items: [AQFeedItem]
         do throws(AQError) { items = try await source.feed() } catch { throw ListLoadError(error) }
         launchFeed.keep(items)
-        return await visibleItems(items).map { Row(item: $0, isNew: AQClient.isNew($0, since: lastCheck), target: Self.target(of: $0)) }
+        let visible = await visibleItems(items)
+        countedItems = visible
+        return visible.map { Row(item: $0, isNew: AQClient.isNew($0, since: lastCheck), target: Self.target(of: $0)) }
     }
 
     /// `items` without the hidden category when the viewer is logged out or is the review account (Q-7).

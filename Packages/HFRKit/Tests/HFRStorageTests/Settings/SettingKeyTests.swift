@@ -51,8 +51,8 @@ import Testing
             "mp_notifications_enabled",
             // #1058: the Favoris « Non lus / Tous » button, new.
             "favorites_unread_only",
-            // LOT-133: the Alertes Qualitay last check (legacy name, new encoding).
-            "last_check_aq",
+            // LOT-133: the Alertes Qualitay last check (legacy name, new encoding); #1067: « Alertes confirmées seulement », new.
+            "last_check_aq", "aq_confirmed_only",
             // #1034: « Ouvrir en plein écran par défaut » of the composer, new.
             "composer.opensFullScreen",
             // #1027: the Swift theme's accent tint, new.

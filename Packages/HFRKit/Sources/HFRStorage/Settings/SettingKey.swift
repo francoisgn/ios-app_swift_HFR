@@ -210,6 +210,9 @@ public enum SettingKey {
         },
         encode: { $0.map { .double($0.timeIntervalSince1970) } }
     )
+    /// `aq_confirmed_only` (#1067, new key): « Alertes confirmées seulement » of Réglages; on, the Plus badge counts only new
+    /// AQs reported at least twice. Off by default. Device only, like `last_check_aq`.
+    public static let aqConfirmedOnly = Setting.bool("aq_confirmed_only", default: false)
 
     // MARK: Search and rehost
 
@@ -298,7 +301,8 @@ public enum SettingKey {
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
         nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, themeTint, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
+        mpStorageLastSync, aqLastCheck, aqConfirmedOnly, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled,
+        appLockGraceSeconds,
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
         experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,

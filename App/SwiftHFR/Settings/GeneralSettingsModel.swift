@@ -25,6 +25,13 @@ final class GeneralSettingsModel {
             rotationChanged()
         }
     }
+    /// « Alertes confirmées seulement » (`aq_confirmed_only`, default off, #1067): the Plus badge counts only new AQs reported at
+    /// least twice. The badge follows through `RootModel.reloadSettings()`.
+    var qualityAlertsConfirmedOnly: Bool {
+        didSet {
+            if qualityAlertsConfirmedOnly != oldValue { store.set(qualityAlertsConfirmedOnly, for: SettingKey.aqConfirmedOnly) }
+        }
+    }
     /// True opens external links in the system browser instead of the in-app one.
     var opensLinksInDefaultBrowser: Bool {
         didSet {
@@ -108,6 +115,7 @@ final class GeneralSettingsModel {
         startupScreen = store.value(for: SettingKey.startupScreen)
         allowsRotation = store.value(for: SettingKey.landscapeMode) != .none
         opensLinksInDefaultBrowser = store.value(for: SettingKey.opensLinksInDefaultBrowser)
+        qualityAlertsConfirmedOnly = store.value(for: SettingKey.aqConfirmedOnly)
         textSizePercent = SettingKey.textSizePercent(from: store)
         compactMode = store.value(for: SettingKey.compactMode)
         hapticsEnabled = store.value(for: SettingKey.haptics)

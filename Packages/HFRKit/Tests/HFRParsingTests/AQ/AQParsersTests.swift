@@ -155,6 +155,28 @@ struct AQParsersTests {
         #expect(item.topicTitle == AQFeedParser.missingTopicTitle)
         #expect(item.initiator == AQFeedParser.missingInitiator)
         #expect(item.comment.isEmpty)
+        #expect(item.reportCount == nil)
+    }
+
+    @Test("feed: the report count is the N of « signalée <b>N fois</b> », 1 on every item of T01")
+    func feedReportCount() throws {
+        let xml = try Self.feedXML()
+        #expect(try AQFeedParser.parse(xml).map(\.reportCount) == Array(repeating: 1, count: 25))
+        // T01 holds no count above 1: the service writes the number with no separator (`toyo@96c0aea:rss.php:105`).
+        let twelve = xml.replacing("signalée <b>1 fois</b>", with: "signalée <b>12 fois</b>", maxReplacements: 1)
+        let items = try AQFeedParser.parse(twelve)
+        #expect(items.first?.reportCount == 12)
+        #expect(items.dropFirst().allSatisfy { $0.reportCount == 1 })
+    }
+
+    @Test("feed: a count that is absent, zero or not a number is unknown, and the item stays")
+    func feedReportCountUnreadable() throws {
+        let xml = try Self.feedXML()
+        for broken in ["signalée <b>0 fois</b>", "signalée <b>deux fois</b>", "signalée <b>-2 fois</b>", "signalée <b>2</b>", "vue"] {
+            let items = try AQFeedParser.parse(xml.replacing("signalée <b>1 fois</b>", with: broken, maxReplacements: 1))
+            #expect(items.count == 25, "\(broken)")
+            #expect(items.first?.reportCount == nil, "\(broken)")
+        }
     }
 
     @Test("feed: something that is not an RSS feed is an error, not an empty list")
