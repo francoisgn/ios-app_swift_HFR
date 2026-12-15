@@ -24,8 +24,7 @@
  "icon": "img/icon-h.png",
  "images": {
   "face": "img/redface-foreground.svg",
-  "disc": "img/redface-disc.svg",
-  "feat": "img/redface-features-red.svg",
+  "face-black": "img/redface-foreground-black.svg",
   "REDFACE": "img/prev-REDFACE.png",
   "REDFACEBLUE": "img/prev-REDFACEBLUE.png",
   "GLASS-DEFAULT": "img/prev-GLASS-DEFAULT.png",
@@ -53,7 +52,7 @@
     },
     {
      "type": "html",
-     "html": "<div class=\"nod\" style=\"left:130px;top:560px;width:800px;height:800px;transform:rotate(-12deg)\"><img src=\"{img:disc}\"><img src=\"{img:feat}\"></div>"
+     "html": "<div class=\"nod\" style=\"left:130px;top:560px;width:800px;height:800px;transform:rotate(-12deg)\"><div><img src=\"{img:face-black}\"></div></div>"
     },
     {
      "type": "html",
@@ -84,7 +83,7 @@
     },
     {
      "type": "html",
-     "html": "<div class=\"nod\" style=\"left:60px;top:1600px;width:760px;height:760px;transform:rotate(-12deg)\"><img src=\"{img:disc}\"><img src=\"{img:feat}\"></div>"
+     "html": "<div class=\"nod\" style=\"left:60px;top:1600px;width:760px;height:760px;transform:rotate(-12deg)\"><div><img src=\"{img:face-black}\"></div></div>"
     },
     {
      "type": "html",
