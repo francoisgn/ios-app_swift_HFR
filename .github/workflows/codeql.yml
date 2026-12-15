@@ -133,7 +133,8 @@ jobs:
 
   # The required check that is never skipped (#1010). Every other check of this workflow can report « skipped », which a
   # ruleset counts as passed: on a draft, a promotion, or a second PR on the same commit. This job alone says whether
-  # the commit was verified: it fails on any failed or cancelled job, on a draft, and on a PR into beta/master that is
+  # the commit was verified: it fails on any job result other than success or skipped (#1072), on a draft, and on a PR into
+  # beta/master that is
   # neither a promotion nor a hotfix; it passes a run where nothing ran only for a promotion (scripts/ci_scope.py).
   # Its draft-time failure also stays the newest result until a ready run has finished, so marking a draft ready and
   # merging at once is refused.
