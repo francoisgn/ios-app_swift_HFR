@@ -1,5 +1,7 @@
 # LOT-070 — Parity gates
 
+> Superseded in part by [ADR 0017](../adr/0017-app-identity-and-direction.md) (2026-12-13): HFR β ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super` (Q-1 below), so it does not read the legacy app's container; HFR β does not compete with Super HFR+ (AGENTS.md §1, #1063).
+
 - **Module:** docs/tests (`Packages/HFRKit/Tests`, this spec, `docs/HFR-PROTOCOL.md` §3.4)
 - **Difficulty / model:** medium (Opus → Fable)
 - **Issue:** [#94](https://github.com/ezzz/HFRnow/issues/94). Depends on LOT-055 (#81) and LOT-057 (#83); LOT-168 (#286) and LOT-184 (#449) do not gate it (operator, 2026-11-12, on #94).
