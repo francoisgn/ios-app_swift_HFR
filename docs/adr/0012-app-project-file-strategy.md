@@ -13,6 +13,7 @@ AGENTS.md ground rule 3 forbids a new dependency or tool without an ADR and the 
 - One **shared scheme** `SwiftHFR` (build, test, run, archive) is committed; per-user state (`xcuserdata/`, `*.xcuserstate`) is git-ignored.
 - Build settings live in the project file, not in `.xcconfig` files, until a setting must differ per machine. The untracked key configuration of [ADR 0007](0007-third-party-api-keys.md) is added as an `.xcconfig` when the first key-using feature lands.
 - Signing: **automatic**, team `QMG83DG7YP`, bundle id `hfrplus.red.super` ([audit Q-1](../audit/README.md)). No certificate, profile or account data is committed. CI builds **unsigned** (`CODE_SIGNING_ALLOWED=NO`) for the simulator and for a generic device.
+  - *Amendment (2026-12-12, operator, [#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)):* the identity line above is superseded. The fork has one app identity in every configuration: team `6CG7VUW5Q9`, bundle id `com.francois-g.hfrbeta` (tests `com.francois-g.hfrbeta.tests`), display name « HFR β », the App Store Connect record « HFR β » that TestFlight and the App Store both publish; `hfrplus.red.super` and `QMG83DG7YP` belong to the legacy app, the behaviour reference, never to this app. It follows the Beta identity of #1005 (ADR 0016) and extends it to Debug and Release. Signing stays automatic and CI stays unsigned.
 
 ## Alternatives rejected
 | Option | Why not |

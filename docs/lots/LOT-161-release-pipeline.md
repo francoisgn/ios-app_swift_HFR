@@ -55,7 +55,7 @@ Console: `[ok]` green, `[warn]` yellow, `[ko]` red, off without a TTY or with `N
 | `HFR_ASC_KEY_PATH` | path of `AuthKey_<id>.p8`, outside the repository (the script refuses a path inside it) | upload |
 | `HFR_SIGNING_STYLE` | `manual` (default, legacy habit) or `automatic` | export |
 | `HFR_SIGNING_CERTIFICATE` | certificate for manual signing; empty lets Xcode pick a valid distribution certificate (legacy used "iPhone Distribution") | export (optional) |
-| `HFR_PROFILE_NAME` | name of the App Store provisioning profile for `hfrplus.red.super` (manual), installed in Xcode; its distribution certificate and private key are in the login keychain (see `HFR_SIGNING_CERTIFICATE`) | export |
+| `HFR_PROFILE_NAME` | name of the App Store provisioning profile for `com.francois-g.hfrbeta` (manual; both runs, #1019), installed in Xcode; its distribution certificate and private key are in the login keychain (see `HFR_SIGNING_CERTIFICATE`) | export |
 | `HFR_TEAM_ID` | team id, when the archive's team is not the one to export with | export (optional) |
 | `HFR_ALLOW_PROVISIONING_UPDATES` | `1` lets xcodebuild create or update profiles with the API key (`-allowProvisioningUpdates`, needed by `automatic`), on archive and export, so a signed dry run then contacts Apple too (signing only, no upload). Opt-in: the operator, or an agent on the operator's Mac for team `6CG7VUW5Q9` (AGENTS.md §12, #1005); CI never sets it | export (automatic) |
 | `HFR_INTERNAL_ONLY` | `1` marks the build "TestFlight internal testing only" | optional |
@@ -71,6 +71,11 @@ The script never edits `project.pbxproj` nor the operator's signing settings: th
 App Store Connect refuses a version lower than the last one on the App Store and a build number already used for that version.
 The highest legacy values found are 4.0.3 (36) (above); what App Store Connect actually holds is only visible to the operator
 (TestFlight tab of the app record), and that is the real floor.
+
+> **Superseded (operator, 2026-12-12, [#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)):** the fork does not
+> update the legacy app's record; both runs publish the fork's own record « HFR β » (`com.francois-g.hfrbeta`, team `6CG7VUW5Q9`),
+> so there is no legacy floor any more: the script checks numeric values only, and App Store Connect refuses a version or build
+> already used. The table below is kept as the record of the question.
 
 | Option | First upload | Later builds |
 |---|---|---|
@@ -103,20 +108,29 @@ et stabilité, Recherche/favoris/messages, À tester en priorité), filled by th
 Operator decision of 2026-11-27 on #251: a minimal internal TestFlight now, before the in-place update of
 `hfrplus.red.super` (which stays the final release: ADR 0011 Q-1, ADR 0013 §5). Testers: ezzz and the operator, App Store
 Connect users in an internal group (internal testing needs no Beta App Review).
+The in-place update of `hfrplus.red.super` is no longer the plan (#1019, below).
 
 **Identity changed by the operator decision of 2026-12-11 (#1005):** the beta is `com.francois-g.hfrbeta` on the
 operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») in the operator's account, instead of
 `hfrplus-swift.red.super` on `QMG83DG7YP`. The App ID and the record are created by the operator, no longer by ezzz
 (ezzz/HFRnow#1134 stays about the store app). The verification notes further down keep the old id: they record what was run then.
 
+**One identity for the fork (operator, 2026-12-12, [#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)):**
+Debug, Release and Beta all carry `com.francois-g.hfrbeta` on team `6CG7VUW5Q9`, display name « HFR β »; TestFlight
+(`beta`) and the App Store (`master`) publish the same record « HFR β » ([DELIVERY](../DELIVERY.md)). The store run
+(`scripts/release-testflight.sh` without `--beta`) therefore expects that id too and has no legacy floor. The Beta configuration
+stays the TestFlight flavour (icon Icon-BETA, product name « HFR Beta », internal testing only, its build counter);
+`hfrplus.red.super` and `QMG83DG7YP` are the legacy app's, the behaviour reference, and never this app's identity.
+
 ### Configuration and scheme
 - Build configuration **`Beta`** (a copy of `Release`, project and both targets) and shared scheme **`SwiftHFR Beta`**
   (run, profile and archive in `Beta`; test stays `Debug`, like `SwiftHFR`). `SwiftHFR` and its Debug/Release are unchanged.
 - The beta's identity lives in `App/Config/Beta.xcconfig`, which includes `Shared.xcconfig` (so the API keys of
   `Secrets.xcconfig` reach the beta too): `PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta`,
-  `INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β`, `DEVELOPMENT_TEAM = 6CG7VUW5Q9`, `CODE_SIGN_STYLE = Automatic`. The
-  target's `Beta` configuration does **not** set the bundle id nor the display name: a target setting would win over the
-  xcconfig. `scripts/tests/test_beta_configuration.py` guards this, and that Debug/Release keep `hfrplus.red.super`.
+  `INFOPLIST_KEY_CFBundleDisplayName = HFR β`, `DEVELOPMENT_TEAM = 6CG7VUW5Q9`, `CODE_SIGN_STYLE = Automatic` (since
+  #1019 the same values as Debug and Release). The target's `Beta` configuration does **not** set the bundle id nor the
+  display name: a target setting would win over the xcconfig. `scripts/tests/test_beta_configuration.py` guards this, that
+  Debug/Release carry the same identity, and that no configuration carries `hfrplus.red.super` or `QMG83DG7YP`.
 - Same pattern as legacy's separate `hfrplus-legacy.red.super` (`SuperHFRplus.xcodeproj/project.pbxproj:6345,6410`
   @ `87fe0d1c`: its own bundle id, display name and build counter, `CURRENT_PROJECT_VERSION = 30`, `MARKETING_VERSION = 3.2`).
 - `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` are build-time overrides passed by the script, as for the store build.
@@ -124,7 +138,7 @@ operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») i
 ### What reads the bundle id at run time
 All derive from `Bundle.main.bundleIdentifier`, so the beta follows without code: the account keychain service
 (`AccountServices.swift`, `LegacyImportServices.swift`), the YouTube player `Referer` (`VideoPlayerSheet.appReferer`, test
-case added for the beta id). No app group, no notification category or background task identifier is derived from it
+case for the app's id). Their fallback, used only without a bundle id, is `com.francois-g.hfrbeta` (#1019). No app group, no notification category or background task identifier is derived from it
 (`com.hfrplus.refresh_mp` is a fixed per-app identifier).
 
 ### Capabilities of the beta App ID (operator, #1005)
@@ -151,8 +165,8 @@ by itself. Not wanted: Push Notifications, Associated Domains (out of scope abov
 - Tags: `swifthfr-beta-<version>-<build>`; the release notes list the changes since the last `swifthfr-beta-*` tag.
 
 ### What `--beta` changes in the script
-Scheme `SwiftHFR Beta`, configuration `Beta`; the archived bundle id must be `com.francois-g.hfrbeta` (and
-`hfrplus.red.super` without `--beta`: both runs now check it); default settings file `~/.config/swifthfr/release-beta.env`
+Scheme `SwiftHFR Beta`, configuration `Beta`; the archived bundle id must be `com.francois-g.hfrbeta` (without `--beta`
+too since #1019: both runs check it); default settings file `~/.config/swifthfr/release-beta.env`
 (same keys, `HFR_PROFILE_NAME` names the profile of the beta id; `HFR_BETA_RELEASE_CONFIG` overrides it, `HFR_RELEASE_CONFIG`
 is the store run's only; a file holding `HFR_CHANNEL=beta` is refused without `--beta` and `HFR_CHANNEL=store` with it); `HFR_INTERNAL_ONLY` forced to 1
 (`testFlightInternalTestingOnly`); output `build/release/beta-<version>-<build>/`. The upload prompt lists the app record,
@@ -188,12 +202,15 @@ tester; create the internal testing group with ezzz and the operator. The operat
    Test", tag `swifthfr-beta-5.0-N` (operator-confirmed push).
 
 ### Known limits of the beta id
-- **No legacy data migration test**: the beta has its own container and keychain service, so it never sees the data of
-  `hfrplus.red.super` (legacy HFR+); LOT-067/LOT-158 are tested on the in-place update only. Accounts are logged in again.
-- **Its own iCloud key-value store** (ADR 0013 line 115 derives it from the bundle id): once #447 lands, beta settings do
-  not sync with the store app's.
-- Same app icon as the store build: the home screen tells them apart by the display name « SwiftHFR β »; both can be
-  installed side by side.
+- **No legacy data migration test**: the app (every configuration since #1019) has its own container and keychain service,
+  so it never sees the data of `hfrplus.red.super` (the legacy app, behaviour reference); the legacy import (LOT-067/LOT-158)
+  finds nothing there. Accounts are logged in again.
+- **The app's iCloud key-value store** (ADR 0013 line 115 derives it from the bundle id): since #1019 TestFlight and store
+  builds share it, being one App ID.
+- **One record, two channels** (#1019): a store run's `--build` and the beta counter number builds of the same record;
+  App Store Connect refuses a build number already used for a version, so pick a store `--build` above the beta counter.
+- Since #1013 the beta has its own primary icon (Icon-BETA); since #1019 it is the same app as a store build (same id and
+  display name « HFR β »): installing one replaces the other.
 - The counter is per Mac (above).
 
 ### Measured (2026-11-27, mac/mac-mbp-w251, Xcode 27.2)
