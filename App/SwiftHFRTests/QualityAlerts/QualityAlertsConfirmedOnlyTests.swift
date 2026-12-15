@@ -112,3 +112,28 @@ struct QualityAlertsConfirmedOnlyTests {
         #expect(QualityAlertsConfirmedMessages.infoLabel.hasPrefix("À propos"))
     }
 }
+
+/// #1067: the wiring the model tests cannot see, read from the source: the Réglages row sits in « Général », and the AQ row's info
+/// line is `Row.infoLeading`, which carries the report count.
+struct QualityAlertsConfirmedOnlySourceTests {
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/\(path)")
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    @Test func theRéglagesRowIsInGeneral() throws {
+        let text = try Self.source("Settings/SettingsView.swift")
+        let start = try #require(text.range(of: "ThemedSection(\"Général\")"))
+        let rest = text[start.upperBound...]
+        let general = rest[..<(rest.range(of: "ThemedSection(")?.lowerBound ?? rest.endIndex)]
+        #expect(general.contains("QualityAlertsConfirmedRow(general: general)"))
+    }
+
+    @Test func theAlertRowShowsTheReportCount() throws {
+        let text = try Self.source("QualityAlerts/QualityAlertsView.swift")
+        #expect(text.contains("RowInfo(leading: row.infoLeading,"))
+        #expect(!text.contains("leading: \"par "), "the row builds its own info line instead of `infoLeading`")
+    }
+}

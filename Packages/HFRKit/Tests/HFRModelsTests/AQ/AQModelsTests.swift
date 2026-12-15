@@ -31,7 +31,7 @@ import Testing
         #expect(old == unknown)
     }
 
-        @Test func feedItemsWithDifferentLinksHaveDifferentIdentities() {
+    @Test func feedItemsWithDifferentLinksHaveDifferentIdentities() {
         let other = URL(string: "https://forum.hardware.fr/other") ?? link
         let first = AQFeedItem(topicTitle: "T", title: "A", comment: "", initiator: "", publishedAt: nil, link: link)
         let second = AQFeedItem(topicTitle: "T", title: "A", comment: "", initiator: "", publishedAt: nil, link: other)
