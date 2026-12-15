@@ -1,8 +1,8 @@
 # App Store visuals (#1381)
 
-The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`, and `creative-direction.jpg` shows them with the art safe area drawn (written by `--guides`, below).
+The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`.
 
-![The two creative assets with their safe area](creative-direction.jpg)
+**Creative assets, option C2 « H + redface » (operator, 2026-12-15).** Of three proposals (classic web theme, redface, app/hero), the operator chose C, « App / hero »: the world of the README hero and the social preview, the caption « Un forum de 1997. / Une app prête pour 2027. », and no safe-area frame on the final images. The store icon stays the H (`Icon-GLASS-H`, the App Store build's primary icon, #1663), so the icon next to « HFR β » is the H; the redface, the forum's smiley, is decor outside the safe area, in its classic look: red fill, black line work and a black rim (a tilted disc, never drawn as an icon tile), so it never passes for the app icon. The forum agreed to the redface's use (operator, 2026-12-15). `creative/product-page-header.png` and `creative/search-results.png` are that option. They were rendered with the operator's `appstore-visuals` layout tool (layout as data, exact size, safe-area guard) from `source/option-c2/` (`c2.json`, the `hfr-hero` theme, the H icon rendered flat from `Icon-GLASS-H.icon`, the red fill of `Icon-REDFACE` with its foreground in black). Contrast on the orange: the white H 3.08:1, the gold tile alone under 3:1 (it holds through the H and its shadow); the redface's red is close to the orange (1.15:1), so its black rim (6.81:1) carries the shape. `creative.html`, `creative-direction.jpg` and the `:o` paragraphs below describe the previous creative assets; they still hold for the screenshot cards.
 
 ![The phone frames with placeholders](art-direction.jpg)
 
@@ -61,14 +61,28 @@ From Apple's App Store Connect Help, « Creative assets specifications », read 
 
 Also from that page: no alpha channel (`render.js` writes opaque RGB PNGs); « keep key artwork within the safe area of each template »; the page names no rule for text beyond that (« key characters and primary talent » in the safe area, atmospheric art across the whole canvas), and links downloadable templates that I did not fetch. The page has a third image row, « Universal asset » (16:9, 5244 × 2950, `.png`, safe area 1402 × 962 at (1921, 660)), a single image for both placements: not made, since the operator asked for the two others; it can be added the same way. Apple says: « Preview assets to confirm key artwork displays within the safe area on all supported devices » (preview tool of App Store Connect): to do with the final files.
 
-**Artwork only, no capture**: the spec asks for artwork, so these are final images, in `creative/`. They carry the hero tagline of card 1, in the same language as the cards (`:o` poster, orange): the headline and the kicker sit inside the safe area (`render.js` stops if text crosses its edge, or a line wraps), and the `:o` mark is split around it, the colon on the left and the `o` on the right, in the auxiliary area only (`render.js` stops if it enters the safe area). `source/creative.html` is the template.
+**Artwork only, no capture**: the spec asks for artwork, so these are final images, in `creative/`. They are option C2 (top of this file), rendered with the operator's `appstore-visuals` tool from `source/option-c2/`, not by `render.js`:
 
 ```sh
-node render.js product-page-header search-results            # into ../creative/ (committed: artwork only)
-node render.js product-page-header search-results --guides   # previews with the safe area drawn, into ../preview/creative/, and, when both assets are rendered, rewrites ../creative-direction.jpg
+# from the appstore-visuals tool folder (it holds node_modules with @fontsource/inter and @fontsource/jetbrains-mono)
+C2=<repo>/docs/assets/appstore/source/option-c2
+sed "s#__GFX__#file://$PWD#" "$C2/themes/hfr-hero.css" > themes/hfr-hero.css   # the tool reads its themes from its own folder
+python3 build.py "$C2/c2.json" --project "$C2" --out "$PWD/out" && node render.js "$PWD/out"   # --out absolute
+# out/png/entete.png → creative/product-page-header.png, out/png/recherche.png → creative/search-results.png
 ```
 
-A plain `node render.js` renders the screenshot sizes and these two assets in the same run.
+Checked on 2026-12-15: this rebuild gives the committed images pixel for pixel.
+
+The tool's safe-area guard stops a build that puts the lockup outside the safe area. « β » is Greek and the tool loads only the latin subset of each font, hence the `__GFX__` placeholder of the theme.
+
+The previous creative assets, the `:o` poster with the hero tagline of card 1, came from `source/creative.html`. `render.js` still renders it, only when the asset ids are named, and always into `../preview/creative/`, never over `creative/`:
+
+```sh
+node render.js product-page-header search-results            # the previous poster, into ../preview/creative/
+node render.js product-page-header search-results --guides   # the same with the safe area drawn; rewrites ../creative-direction.jpg
+```
+
+A plain `node render.js` renders the screenshot sizes only.
 
 ## Captures (Mac session)
 
@@ -101,5 +115,5 @@ Fonts are downloaded, not committed. Everything else in the frames is drawn in `
 
 1. The operator approves the captions as fitted (« parité gardée »).
 2. The Mac session captures the screens with the capture mode (#1826) and commits them after review.
-3. Final render at the sizes the listing needs, checked against Apple's page that day.
+3. Final render of the screenshots at the sizes the listing needs, checked against Apple's page that day (`node render.js`; the creative assets are option C2, already in `creative/`).
 4. Handoff to ezzz, recorded on #1381 (link or channel, and date).
