@@ -50,8 +50,8 @@
 {
 "type": "text",
 "id": "zAppL",
-"x": 40,
-"y": 100,
+"x": 55,
+"y": 108,
 "text": "App · SwiftUI · iOS 26+",
 "fontSize": 20,
 "strokeColor": "#2563eb"
@@ -147,8 +147,8 @@
 {
 "type": "text",
 "id": "zEngL",
-"x": 40,
-"y": 340,
+"x": 55,
+"y": 348,
 "text": "HFRKit · UI-free engine",
 "fontSize": 20,
 "strokeColor": "#6d28d9"
@@ -346,8 +346,8 @@
 {
 "type": "text",
 "id": "zExtL",
-"x": 40,
-"y": 710,
+"x": 55,
+"y": 716,
 "text": "Outside the app",
 "fontSize": 20,
 "strokeColor": "#15803d"
