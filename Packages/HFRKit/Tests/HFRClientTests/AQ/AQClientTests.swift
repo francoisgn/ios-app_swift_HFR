@@ -27,7 +27,8 @@ struct AQClientTests {
 
     static func client(_ handler: @escaping MockTransport.Handler) throws -> (AQClient, MockTransport) {
         let transport = MockTransport(handler: handler)
-        return (AQClient(configuration: try AQConfiguration(baseURL: base), transport: transport), transport)
+        let client = AQClient(configuration: try AQConfiguration(baseURL: base), transport: transport, writeLimit: AQWriteLimit())
+        return (client, transport)
     }
 
     static func reply(status: Int, body: String = "", headers: HTTPHeaders = [:]) -> MockTransport.Handler {
