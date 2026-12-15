@@ -16,6 +16,11 @@
 >
 > Code, reviews and captures are just as welcome: see [Contributing](#contributing).
 
+> [!WARNING]
+> **HFR β is a beta app**, made to try different UI and UX directions on the forum. It can be unstable: expect rough edges and changes between builds.
+>
+> 📲 App Store: *link coming* · 🧪 TestFlight: *link coming*
+
 <table align="center">
   <tr>
     <td align="right"><sub><b>BUILD &amp; SECURITY</b></sub></td>
@@ -62,8 +67,10 @@
 
 ## Why
 
-HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow**. Each time maintainers moved on, someone forked it and carried on.
+HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow** (HFRnow is published on the App Store as Super HFR+). Each time maintainers moved on, someone forked it and carried on.
 The result works, but it mixes Objective-C, abandoned vendor libraries and newer SwiftUI screens.
+
+**HFR β does not compete with Super HFR+.** The maintainer of this repository writes the native Swift engine, `HFRKit`, and the native SwiftUI interface, and offers them to Super HFR+ ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)): its next, native Swift version builds on them (written on HFRnow's `dev-swift` until HFR β forked at `fork-base`, [ADR 0017](docs/adr/0017-app-identity-and-direction.md)). HFR β is where the maintainer then carries on, trying new UI and UX directions. The Super HFR+ build on the App Store today is still the legacy app, the reference `HFRKit` is tested against.
 
 HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones. It is its own app, not a 1:1 port: the legacy app stays the functional oracle of the engine (parsing, protocol, flows), but the interface no longer has to look like it ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 
@@ -78,49 +85,32 @@ HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modul
 ## Where we are
 
 > [!NOTE]
-> **No public build yet.** M1 (MVP), M2 (read & reply) and M3 (engine) are complete; M4 (final version) is at 95 %. What is left of it is the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), then the App Store submission, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)). TestFlight ships from `beta` (`com.francois-g.hfrbeta`), the App Store from `master` (`com.francois-g.hfr`); until then the app is tested on the maintainers' devices from Xcode builds.
+> **No public build yet.** M1 (MVP), M2 (read & reply) and M3 (engine) are complete; M4 (final version) is at 95 %. TestFlight ships from `beta` (`com.francois-g.hfrbeta`), the App Store from `master` (`com.francois-g.hfr`); until then the app is tested on the maintainers' devices from Xcode builds.
 >
 > **HFR β's own direction** ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)): the run [#1037](https://github.com/francoisgn/ios-app_swift_HFR/issues/1037) freed the app from the legacy look: the Legacy theme is gone, the Swift and OG themes replace it, the modern composer is the only one.
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 · Foundations | Repository, CI, security tooling, agent rules | **done** |
-| 1 · Audit | Legacy engine mapped into [migration lots](docs/LOTS.md) | **done** — [audit](docs/audit/README.md) |
-| 2 · Fixtures | Real HFR pages + legacy parser output as test oracle | **done** — capture corpus and oracles LOT-001 to 005 |
-| 3 · Engine | Models, parsing, network, storage, flows | **done** — M3 complete |
-| 4 · App | SwiftUI app on top of `HFRKit` | **in progress** — M1 and M2 done, M4 below |
-| 5 · iOS 27 experience | Column navigation, large and foldable layouts | planned — M5, which opens on the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)) |
+Progress on **2026-12-15**. Phases 0 to 2 prepared the port; the milestones M1 to M5 carry the engine (M3) and the app (M1, M2, M4) and what comes next (M5). A milestone's progress counts its lot issues: a lot is done when its issue is closed as completed, grouped as in [`tooling/roadmap/`](tooling/roadmap/README.md). Details and exit criteria: [roadmap](docs/ROADMAP.md).
 
-Details and exit criteria: [roadmap](docs/ROADMAP.md).
+| | Step | Scope | Progress | Lots done |
+|---|---|---|---|---|
+| 🟢 | 🧱 **0** · Foundations | Repository, CI, security tooling, agent rules | `██████████ done` | — |
+| 🟢 | 🔍 **1** · Audit | Legacy engine mapped into [migration lots](docs/LOTS.md) ([audit](docs/audit/README.md)) | `██████████ done` | — |
+| 🟢 | 📸 **2** · Fixtures | Real HFR pages + legacy parser output as test oracle | `██████████ done` | LOT-001 to 005 |
+| 🟢 | 🚀 **M1** · MVP | Log in, browse, read, reply, first TestFlight build | `██████████ 100 %` | 40 of 40 |
+| 🟢 | 📖 **M2** · Read & reply | Every reading and answering feature, topics and MPs, offline reading included | `██████████ 100 %` | 28 of 28 |
+| 🟢 | ⚙️ **M3** · Engine | Every `HFRKit` lot: models, parsing, network, storage, flows; parity gates green | `██████████ 100 %` | 43 of 43 |
+| 🟠 | 🏁 **M4** · Final version | MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
+| ⚪ | 🧪 **M5** · UX evolutions | The options and features not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
 
-### Milestones
+🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), then the App Store submission, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)). M1 and M2 also have exit checks (the first TestFlight build, hand checks) that are not lots; the first one waits for LOT-161. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
 
 <p align="center">
   <img src="docs/assets/roadmap-milestones.svg" alt="HFR β milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions on hold; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
 </p>
 
-Progress on **2026-12-15**, counted from the lot issues of this repository (a lot is done when its issue is closed as completed; the lots of each milestone are grouped as in [`tooling/roadmap/`](tooling/roadmap/README.md)). The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since: nothing updates them any more.
-
-| | Milestone | Progress | Lots done |
-|---|---|---|---|
-| 🟢 | 🚀 **M1** · MVP: log in, browse, read, reply, first TestFlight build | `██████████ 100 %` | 40 of 40 |
-| 🟢 | 📖 **M2** · Read & reply complete: every reading and answering feature, topics and MPs, offline reading included | `██████████ 100 %` | 28 of 28 |
-| 🟢 | ⚙️ **M3** · Engine complete: every `HFRKit` lot, parity gates green | `██████████ 100 %` | 43 of 43 |
-| 🟠 | 🏁 **M4** · Final version: MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
-| ⚪ | 🧪 **M5** · UX evolutions: the options and features not taken yet, on hold | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
-
-🟢 done · 🟠 in progress · ⚪ on hold. The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done. M1 and M2 also have exit checks (the first TestFlight build, hand checks) that are not lots; the first one waits for LOT-161.
+The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done.
 
 **🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. It is on hold: the old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Which on-hold lots HFR β takes, and when M5 opens, is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)); no M5 lot is claimable before.
-
-### Candidates for M5
-
-The on-hold lots wait for the operator's sort on [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036); the issue, not this list, is the source. The main ones:
-
-- **Home and navigation** — « À suivre » home ([#198](https://github.com/francoisgn/ios-app_swift_HFR/issues/198), [#199](https://github.com/francoisgn/ios-app_swift_HFR/issues/199)), page navigator and scrubber ([#166](https://github.com/francoisgn/ios-app_swift_HFR/issues/166), [#168](https://github.com/francoisgn/ios-app_swift_HFR/issues/168)), continuous scrolling ([#203](https://github.com/francoisgn/ios-app_swift_HFR/issues/203)), state restoration ([#200](https://github.com/francoisgn/ios-app_swift_HFR/issues/200)).
-- **Posting** — preview before send ([#207](https://github.com/francoisgn/ios-app_swift_HFR/issues/207), [#320](https://github.com/francoisgn/ios-app_swift_HFR/issues/320)), quote tray and quick reply ([#208](https://github.com/francoisgn/ios-app_swift_HFR/issues/208), [#391](https://github.com/francoisgn/ios-app_swift_HFR/issues/391)), emoji refusal ([#206](https://github.com/francoisgn/ios-app_swift_HFR/issues/206)), deleting a topic's first post ([#294](https://github.com/francoisgn/ios-app_swift_HFR/issues/294)).
-- **Lists, MPs and reader** — one swipe set in every list ([#296](https://github.com/francoisgn/ios-app_swift_HFR/issues/296)), MP group members and several recipients ([#300](https://github.com/francoisgn/ios-app_swift_HFR/issues/300), [#301](https://github.com/francoisgn/ios-app_swift_HFR/issues/301)), « On t'a cité » ([#209](https://github.com/francoisgn/ios-app_swift_HFR/issues/209)), post filters and quality-alert highlight ([#393](https://github.com/francoisgn/ios-app_swift_HFR/issues/393), [#390](https://github.com/francoisgn/ios-app_swift_HFR/issues/390)).
-- **Platform** — universal links and sharing ([#193](https://github.com/francoisgn/ios-app_swift_HFR/issues/193)), session expiry sheet ([#197](https://github.com/francoisgn/ios-app_swift_HFR/issues/197)), « Vérifier HFR » App Intent ([#196](https://github.com/francoisgn/ios-app_swift_HFR/issues/196)), keyboard shortcuts and Spotlight ([#204](https://github.com/francoisgn/ios-app_swift_HFR/issues/204), [#205](https://github.com/francoisgn/ios-app_swift_HFR/issues/205)), cache clearing ([#431](https://github.com/francoisgn/ios-app_swift_HFR/issues/431)).
 
 ## Architecture
 
