@@ -107,7 +107,7 @@ Progress on **2026-12-15**, counted from the lot issues of this repository (a lo
 | 🟢 | 📖 **M2** · Read & reply complete: every reading and answering feature, topics and MPs, offline reading included | `██████████ 100 %` | 28 of 28 |
 | 🟢 | ⚙️ **M3** · Engine complete: every `HFRKit` lot, parity gates green | `██████████ 100 %` | 43 of 43 |
 | 🟠 | 🏁 **M4** · Final version: MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
-| ⚪ | 🧪 **M5** · UX evolutions: the options and features not taken yet, on hold | `░░░░░░░░░░ 4 %` | 1 of 26 (one more was dropped) |
+| ⚪ | 🧪 **M5** · UX evolutions: the options and features not taken yet, on hold | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
 
 🟢 done · 🟠 in progress · ⚪ on hold. The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done. M1 and M2 also have exit checks (the first TestFlight build, hand checks) that are not lots; the first one waits for LOT-161.
 

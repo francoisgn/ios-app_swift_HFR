@@ -193,10 +193,6 @@
 "strokeColor": "#7c3aed",
 "strokeWidth": 2,
 "endArrowhead": "arrow",
-"label": {
-"text": "engine deps first",
-"fontSize": 16
-},
 "strokeStyle": "dashed",
 "startBinding": {
 "elementId": "m3",
@@ -212,6 +208,15 @@
 1
 ]
 }
+},
+{
+"type": "text",
+"id": "a32-note",
+"x": 345,
+"y": 292,
+"text": "engine deps first",
+"fontSize": 16,
+"strokeColor": "#9a3412"
 },
 {
 "type": "rectangle",
@@ -389,8 +394,8 @@
 {
 "type": "text",
 "id": "tt",
-"x": 50,
-"y": 566,
+"x": 112,
+"y": 558,
 "text": "TODO",
 "fontSize": 20,
 "strokeColor": "#b45309"
@@ -445,15 +450,15 @@
 "fillStyle": "solid",
 "strokeColor": "#f59e0b",
 "label": {
-"text": "triage: deps merged, still blocked",
+"text": "triage: deps merged, blocked",
 "fontSize": 18
 }
 },
 {
 "type": "text",
 "id": "tf",
-"x": 40,
-"y": 812,
+"x": 56,
+"y": 811,
 "text": "flavors: Mac / cloud / external\nrouting: author -> reviewer",
 "fontSize": 16,
 "strokeColor": "#555555"
@@ -477,8 +482,8 @@
 {
 "type": "text",
 "id": "to",
-"x": 460,
-"y": 566,
+"x": 522,
+"y": 558,
 "text": "ONGOING",
 "fontSize": 20,
 "strokeColor": "#1d4ed8"
@@ -541,9 +546,9 @@
 "type": "rectangle",
 "id": "o4",
 "x": 660,
-"y": 690,
+"y": 684,
 "width": 170,
-"height": 58,
+"height": 70,
 "roundness": {
 "type": 3
 },
@@ -811,8 +816,8 @@
 {
 "type": "text",
 "id": "td",
-"x": 960,
-"y": 566,
+"x": 1022,
+"y": 558,
 "text": "DONE",
 "fontSize": 20,
 "strokeColor": "#15803d"
@@ -867,7 +872,7 @@
 "fillStyle": "solid",
 "strokeColor": "#f59e0b",
 "label": {
-"text": "DoD = the issue's acceptance\ncriteria + AGENTS 9",
+"text": "DoD = acceptance criteria\n+ AGENTS 9",
 "fontSize": 18
 }
 },
