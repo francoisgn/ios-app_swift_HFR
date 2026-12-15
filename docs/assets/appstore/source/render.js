@@ -4,10 +4,10 @@
 // - `--allow-placeholders` draws a labelled placeholder for a missing capture and writes the whole run to
 //   ../preview/<size id>/ instead (git-ignored), so a placeholder never sits where a store image is expected.
 // - `--sheet` also writes ../art-direction.jpg, a contact sheet of the first size rendered.
-// - The two creative assets (product page header, search results; artwork only, no capture) are rendered into ../creative/<id>.png
-//   with `creative.html`: by default with the sizes, or alone by naming them (`node render.js product-page-header search-results`);
-//   `--guides` draws the art safe area into ../preview/creative/ (never over ../creative/) and, when both assets are rendered, rewrites
-//   ../creative-direction.jpg (the overview of the README).
+// - The previous creative assets (the `:o` poster of `creative.html`) are rendered only when named
+//   (`node render.js product-page-header search-results`), and always into ../preview/creative/<id>.png: ../creative/ holds option C2,
+//   which the appstore-visuals tool renders (README.md), and this script never writes over it. `--guides` draws the art safe area and,
+//   when both assets are rendered, rewrites ../creative-direction.jpg.
 // A run that fails leaves the previous output as it was.
 // A caption too long for a size, a pair of picker captures too different in ratio for the shared slab, creative text outside its
 // art safe area, or a font that did not load, stops the run.
@@ -85,13 +85,15 @@ function frameURL(size, screen, index, total, pair) {
   if (unknown.length) throw new Error(`unknown size or asset: ${unknown.join(', ')}`);
   const chosen = sizes.filter((s) => (wanted.length ? wanted.includes(s.id) : s.render));
   if (wantSheet && !chosen.length) throw new Error('--sheet needs at least one screenshot size (the sheet is made of the frames of the first size rendered)');
-  const chosenCreative = creative.filter((a) => (wanted.length ? wanted.includes(a.id) : true));
+  const chosenCreative = creative.filter((a) => wanted.includes(a.id));
   const missing = chosen.flatMap((size) => screensFor(size).map((screen) => capture(size, screen))).filter((file) => !fs.existsSync(here(file)));
   if (missing.length && !allowPlaceholders) {
     throw new Error(`${missing.length} capture(s) missing, nothing written (--allow-placeholders renders previews):\n  ${missing.join('\n  ')}`);
   }
   const withGuides = args.includes('--guides');
   const outRoot = missing.length || withGuides ? here('..', 'preview') : here('..');
+  // Never ../creative/: it holds option C2, rendered by the appstore-visuals tool.
+  const creativeRoot = here('..', 'preview');
   // Everything is rendered into a staging folder and moved into place only once every size passed its checks: a failed
   // run leaves the previous images untouched.
   const staging = path.join(outRoot, '.staging');
@@ -150,11 +152,11 @@ function frameURL(size, screen, index, total, pair) {
   }
   if (chosenCreative.length) {
     // File by file: naming one asset must not remove the other.
-    fs.mkdirSync(path.join(outRoot, 'creative'), { recursive: true });
-    for (const asset of chosenCreative) fs.renameSync(path.join(staging, 'creative', asset.id + '.png'), path.join(outRoot, 'creative', asset.id + '.png'));
+    fs.mkdirSync(path.join(creativeRoot, 'creative'), { recursive: true });
+    for (const asset of chosenCreative) fs.renameSync(path.join(staging, 'creative', asset.id + '.png'), path.join(creativeRoot, 'creative', asset.id + '.png'));
   }
   fs.rmSync(staging, { recursive: true, force: true });
-  console.log(`wrote ${[...chosen.map((size) => size.id), ...(chosenCreative.length ? ['creative'] : [])].map((id) => path.relative(here('..'), path.join(outRoot, id)) + '/').join(', ')}`);
+  console.log(`wrote ${[...chosen.map((size) => path.join(outRoot, size.id)), ...(chosenCreative.length ? [path.join(creativeRoot, 'creative')] : [])].map((dir) => path.relative(here('..'), dir) + '/').join(', ')}`);
   if (wantSheet) {
     // The frames of the first size side by side on the dark ink, 2800 px wide.
     const size = chosen[0], gap = 48, width = sheet.length * size.width + (sheet.length + 1) * gap, scale = 2800 / width;
@@ -169,10 +171,10 @@ function frameURL(size, screen, index, total, pair) {
     fs.writeFileSync(here('..', 'art-direction.jpg'), await page.screenshot({ type: 'jpeg', quality: 82 }));
     console.log(`wrote art-direction.jpg (${size.id}${missing.length ? ', placeholders' : ''})`);
   }
-  if (withGuides && chosenCreative.length && chosenCreative.length < creative.length) console.log('creative-direction.jpg not rewritten: it shows every creative asset, name them all or none');
+  if (withGuides && chosenCreative.length && chosenCreative.length < creative.length) console.log('creative-direction.jpg not rewritten: it shows every creative asset, name them both');
   if (withGuides && chosenCreative.length === creative.length) {
     // creative-direction.jpg: the creative assets with their safe area drawn, stacked on the dark ink, 1400 px wide.
-    const width = 1400, gap = 24, items = chosenCreative.map((asset) => ({ asset, scale: Math.min(1, 600 / asset.height), src: pathToFileURL(path.join(outRoot, 'creative', asset.id + '.png')).href }));
+    const width = 1400, gap = 24, items = chosenCreative.map((asset) => ({ asset, scale: Math.min(1, 600 / asset.height), src: pathToFileURL(path.join(creativeRoot, 'creative', asset.id + '.png')).href }));
     const total = items.reduce((sum, { asset, scale }) => sum + Math.round(asset.height * scale) + gap, gap);
     const page = await browser.newPage({ viewport: { width, height: total } });
     const sheetPage = path.join(outRoot, 'creative-sheet.html');
