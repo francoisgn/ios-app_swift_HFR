@@ -155,6 +155,24 @@ One row per state-changing request the engine sends ([LOT-070](lots/LOT-070-pari
 - **Session isolation** (decided, [LOT-042](lots/LOT-042-sessions.md)): one `HFRSession` per account with its own jar and `hash_check`; no global jar, no global token. An account session contacts only `*.hardware.fr` and does not follow a redirect leaving it or downgrading to HTTP. Prefetch and images use a cookie-less transport (§7 E25, E26). Replaces the legacy shared jar wiped and refilled on every account switch and before list loads, with `quotes*` cookies saved and restored around it, and the global `hash_check` fallback (**code**). `AccountSessionService.swift:77-110`, `MultisManager.m:155-165`, `Common.swift:1402-1406` · A §4.1, §4.3-4.4
 - **Not logged in** on favourites (R3): `<body>` without `id`; message = first `<p>` or `.hop` text. `ObjCFavoritesLoaderWorker.m:87-95`
 
+### 5.1 User-Agent (#1059)
+
+- **Requested by the forum's admin** (answer on the HFR-DEV topic, 2026-12-15, recorded in ForumHFR/hfr-dev#19,
+  `plateforme/2026-12-15-jeton-session-reponses.md`, point 6): the transition log of the new session token records the
+  User-Agent of the clients that still send the old cookie; a classic `product/version` form is enough, and the app
+  name and version must be stable and readable. Point 1 of the same answer: during the transition the server creates
+  no new session for one hour for the same account and User-Agent; the IP and the User-Agent are recorded for
+  information, never checked.
+- **What HFR β sends** (operator, 2026-12-15): `HFRBeta/<CFBundleShortVersionString> (iOS <major.minor>; <channel>)`,
+  ASCII only (an HTTP header value cannot hold « β »), on **every** request to the forum and to any host: account
+  sessions, their probes (session check, MP and flag polls, smiley search), the REST clients and the cookie-less
+  `AnonymousTransport`, background requests included. `<channel>` is `beta` for the bundle id of the TestFlight build,
+  `appstore` for the App Store build, `dev` for any other bundle id (local and CI builds). No account, device
+  identifier or personal value.
+- **Code**: the app builds the string (`ForumUserAgent`) and hands it to HFRKit at launch (`UserAgent.use(_:)`);
+  `URLSessionTransport` puts it on each request after the caller's headers, so a header set on one request never
+  replaces it. A WebKit view (the reader's web view) is not an HFRKit transport and keeps WebKit's own User-Agent.
+
 ## 6. Transport behaviour
 
 - **Encoding — UTF-8** (**live**, 2026-10-25: `Content-Type: text/html; charset=utf-8` and `<meta charset=UTF-8>` on topic 1711 pages 450–510, [user feedback](research/user-feedback-p450-510.md) §4; rf2 captures agree, [research](research/redface2-comparison.md) §4.3 E27). Legacy Latin-1 fallbacks are unnecessary for HTML pages; other endpoints still to capture. A §3.2
