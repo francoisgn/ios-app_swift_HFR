@@ -28,8 +28,12 @@ The **operator** is the human driving an agent session. Agents act on the operat
 ## 1. Project in one paragraph
 
 SwiftHFR is a native iOS client for the [forum.hardware.fr](https://forum.hardware.fr) (HFR) community forum,
-written in Swift/SwiftUI. It is the successor of the community app *HFR+ / HFRnow* (Objective-C + Swift),
-itself a fork of a fork. The legacy app is our **functional oracle**: we port its behaviour, we do not copy its architecture.
+written in Swift/SwiftUI; the app is HFR β. It does not compete with the community app *HFRnow* (Objective-C + Swift, itself
+a fork of a fork of HFR+), published on the App Store as Super HFR+: the maintainer writes the native Swift engine (`HFRKit`) and
+the native SwiftUI interface and offers them to Super HFR+, whose next native Swift version builds on them (written on HFRnow's `dev-swift`
+up to `fork-base`, [ADR 0017](docs/adr/0017-app-identity-and-direction.md)); HFR β is where the maintainer then carries on, trying
+new UI and UX directions (operator, 2026-12-15, #1063). The legacy app is our **functional oracle** for the engine: we port its
+behaviour, we do not copy its architecture.
 License: [PolyForm Noncommercial 1.0.0](LICENSE) — no commercial use, credit the authors ([CREDITS.md](CREDITS.md)).
 
 ## 2. Where things are
