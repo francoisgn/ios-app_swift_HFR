@@ -38,7 +38,7 @@ xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --version X.Y --build N --dry-run`, then `--upload`
 ([LOT-161](../docs/lots/LOT-161-release-pipeline.md); credentials stay outside the repository). The internal beta is the
 configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`: bundle id `com.francois-g.hfrbeta`, display
-name « SwiftHFR β »), released with `scripts/release-testflight.sh --beta`; Debug and Release keep `hfrplus.red.super`.
+name « HFR β »), released with `scripts/release-testflight.sh --beta`; Debug and Release keep `hfrplus.red.super`.
 
 Signing is automatic with the team `QMG83DG7YP` and bundle id `hfrplus.red.super`; a device build needs that team's account in Xcode. The beta signs with the operator's team `6CG7VUW5Q9` (#1005). Never commit certificates, profiles or `xcuserdata/`.
 

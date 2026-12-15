@@ -70,7 +70,7 @@ class BetaConfigurationTests(unittest.TestCase):
         text = BETA_XCCONFIG.read_text(encoding="utf-8")
         self.assertIn('#include "Shared.xcconfig"', text)
         self.assertEqual(xcconfig_value(text, "PRODUCT_BUNDLE_IDENTIFIER"), "com.francois-g.hfrbeta")
-        self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), "SwiftHFR β")
+        self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), "HFR β")
         self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), "6CG7VUW5Q9")
         self.assertEqual(xcconfig_value(text, "CODE_SIGN_STYLE"), "Automatic")
 

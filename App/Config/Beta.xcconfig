@@ -9,6 +9,6 @@
 #include "Shared.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta
-INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β
+INFOPLIST_KEY_CFBundleDisplayName = HFR β
 DEVELOPMENT_TEAM = 6CG7VUW5Q9
 CODE_SIGN_STYLE = Automatic

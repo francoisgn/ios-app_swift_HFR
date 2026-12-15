@@ -114,7 +114,7 @@ operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») i
   (run, profile and archive in `Beta`; test stays `Debug`, like `SwiftHFR`). `SwiftHFR` and its Debug/Release are unchanged.
 - The beta's identity lives in `App/Config/Beta.xcconfig`, which includes `Shared.xcconfig` (so the API keys of
   `Secrets.xcconfig` reach the beta too): `PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta`,
-  `INFOPLIST_KEY_CFBundleDisplayName = SwiftHFR β`, `DEVELOPMENT_TEAM = 6CG7VUW5Q9`, `CODE_SIGN_STYLE = Automatic`. The
+  `INFOPLIST_KEY_CFBundleDisplayName = HFR β` (« SwiftHFR β » until #1076), `DEVELOPMENT_TEAM = 6CG7VUW5Q9`, `CODE_SIGN_STYLE = Automatic`. The
   target's `Beta` configuration does **not** set the bundle id nor the display name: a target setting would win over the
   xcconfig. `scripts/tests/test_beta_configuration.py` guards this, and that Debug/Release keep `hfrplus.red.super`.
 - Same pattern as legacy's separate `hfrplus-legacy.red.super` (`SuperHFRplus.xcodeproj/project.pbxproj:6345,6410`
@@ -192,7 +192,7 @@ tester; create the internal testing group with ezzz and the operator. The operat
   `hfrplus.red.super` (legacy HFR+); LOT-067/LOT-158 are tested on the in-place update only. Accounts are logged in again.
 - **Its own iCloud key-value store** (ADR 0013 line 115 derives it from the bundle id): once #447 lands, beta settings do
   not sync with the store app's.
-- Same app icon as the store build: the home screen tells them apart by the display name « SwiftHFR β »; both can be
+- Same app icon as the store build: the home screen tells them apart by the display name « HFR β » (« SwiftHFR β » until #1076); both can be
   installed side by side.
 - The counter is per Mac (above).
 
