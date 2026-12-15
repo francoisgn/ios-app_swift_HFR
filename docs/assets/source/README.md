@@ -35,7 +35,7 @@ The screen is an image slot (`hero.html?screen=<file>`); the phone takes the ima
 | Category icons in the stand-in | Read at render time from `App/SwiftHFR/Assets.xcassets/CategoryIcons/` (nothing copied here) | Legacy HFR+ images, credit icons8: [CREDITS.md](../../../CREDITS.md) |
 | Everything else (layout, phone slab, glyphs, text) | Drawn in the HTML sources | This repository's licence |
 
-« Un forum de 1997 » on the social preview: the copyright line at the bottom of the captured home page (`hfr.webp`) reads « Copyright © 1997-2025 ». « Une app prête pour 2027 »: built with the iOS 27 SDK and running on iOS 26 and 27 (AGENTS.md §4). « Dès l’iPhone 11 (2019) »: the oldest model on Apple's « iPhone models compatible with iOS 26 » (support.apple.com guide `iphe3fa5df43`).
+« Un forum de 1997 » on the social preview: the copyright line at the bottom of the captured home page (`hfr.webp`) reads « Copyright © 1997-2025 ». « Une app prête pour 2027 »: built with the iOS 27 SDK and running on iOS 26 and 27 (AGENTS.md §4). « Dès l’iPhone 11 (2019) »: the oldest model on Apple's « iPhone models compatible with iOS 26 » (support.apple.com guide `iphe3fa5df43`), introduced in 2019 (Apple's « Identify your iPhone model », support.apple.com/en-us/108044).
 
 No real member name, avatar, post or cookie appears in either image.
 
