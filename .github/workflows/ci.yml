@@ -462,8 +462,11 @@ jobs:
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
             if [ "$result" != success ]; then echo "::error title=CI verdict::$job did not run and pass ($result)."; exit 1; fi
           done
-          bad=$(jq -r 'to_entries[] | select(.value.result == "cancelled" or (.key != "scope" and .value.result == "failure")) | .key' <<< "$NEEDS")
-          if [ -n "$bad" ]; then echo "::error title=CI verdict::failed or cancelled: $(tr "\n" " " <<< "$bad")"; exit 1; fi
+          # Fail closed (#1072): a job passes only as `success` or `skipped` (the scope also as `failure`, which runs
+          # everything); any other result fails, `abandoned` (no runner acquired) included, and so would a new one.
+          bad=$(jq -r 'to_entries[] | select(.value.result as $r | if .key == "scope" then ($r != "success" and $r != "failure")
+            else ($r != "success" and $r != "skipped") end) | "\(.key) (\(.value.result))"' <<< "$NEEDS")
+          if [ -n "$bad" ]; then echo "::error title=CI verdict::not passed: $(tr "\n" " " <<< "$bad")"; exit 1; fi
           case "$KIND" in
             full|event) echo "Verified (scope: $KIND)." ;;
             "") echo "The scope failed: every job ran, and passed." ;;
