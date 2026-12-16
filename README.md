@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/hero.jpg" alt="HFR β: a phone lying on a printed page of the HFR forum shows the same categories as a native iOS list. Same forum, now native on iOS (the image reads « Le même forum. En natif sur iOS. »)." width="100%">
+  <img src="docs/assets/hero.jpg" alt="HFR β: on the forum's orange, the app's H icon next to « HFR β » and the caption « Un forum de 1997. Une app prête pour 2027. », with the forum's redface smiley on the left and a tilted printed page of the forum's categories on the right." width="100%">
 </p>
 
 <h1 align="center">HFR β</h1>
