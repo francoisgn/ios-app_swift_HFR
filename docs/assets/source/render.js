@@ -10,9 +10,9 @@ const HEADER = out('appstore/creative/product-page-header.png');
 const HERO_WIDTH = 2400;
 const HERO_MAX_BYTES = 500 * 1000;
 
-async function open(browser, file, width, height, dpr, query = '') {
+async function open(browser, file, width, height, dpr) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr });
-  await page.goto('file://' + here(file) + query);
+  await page.goto('file://' + here(file));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
   return page;
