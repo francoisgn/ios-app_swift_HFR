@@ -41,6 +41,7 @@ Every feature and lot follows these; a proposal that breaks one needs the operat
 - FEAT-020: LOT-095 (M3), LOT-138 (M5)
 - FEAT-021: LOT-149 (M5), LOT-150 (M5)
 - FEAT-022: study (#1747, M5); no lot until the operator decides
+- FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, on hold while M5 is not open)
 
 ## Proposed by Bybifok (2026-10-26)
 
@@ -70,6 +71,37 @@ Source: Bybifok's proposal message, PRs [ezzz/HFRnow#3–#6](https://github.com/
 | FEAT-020 | **Opening HFR links in the app** (share, clipboard, universal links) | 020 | Q-1 decided (update of `hfrplus.red.super`); the site's AASA was reported to name this App ID (live check 2026-10-26, not captured): capture it, then verify on device | 4 | high | proposed | [#164](https://github.com/ezzz/HFRnow/issues/164) |
 | FEAT-021 | **iPad keyboard shortcuts** (J, K, Q, R, ⌘F) and **Spotlight** for read topics (from ultra-hfr) | — | — | 5 | low | proposed | [#165](https://github.com/ezzz/HFRnow/issues/165) |
 | FEAT-022 | **Lifecycle of uploaded images on img3** (study): retention shown or chosen at upload (`expiration`), deletion through `delete_url`, « gérer sur le site » | 056, 071, 103 | 🟠 `expiration` honoured? `delete_url` behaviour for a plain client? shared key's uploads kept for life? (write captures W1–W6) | 5 | low | spec ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747) |
+
+## From HFR+ feature requests (2026-12-17)
+
+Source: the issues of [FLKone/HFRplus](https://github.com/FLKone/HFRplus/issues), the app this lineage started from (138 issues read on 2026-12-17, 62 of them feature requests or UI ideas: 26 closed there, done in HFR+ or duplicates, so part of the legacy behaviour; the 36 still open there are sorted below). The operator kept three requests HFR β does not have; the credit goes to the HFR+ issue, cited in the spec, the PR and [CREDITS.md](../CREDITS.md) when one ships.
+
+| Id | Feature | Engine dependencies | Open questions | Phase | Priority | Status | Issue |
+|---|---|---|---|---|---|---|---|
+| FEAT-023 | **« HFR Live » on a topic**: opt-in per topic, the last page re-read at an interval in the app, a local Live Activity on the iPhone, both switched off on their own as soon as the refresh stops (operator, 2026-12-17); a push relay to keep the Live Activity current while the app is suspended is a separate study ([#1089](https://github.com/francoisgn/ios-app_swift_HFR/issues/1089)) ([HFR+ #134](https://github.com/FLKone/HFRplus/issues/134)) | new (polling without moving the flag) | Interval and time limit polite to HFR; what the Lock Screen may show; flag position | 5 | low | proposed | [#1082](https://github.com/francoisgn/ios-app_swift_HFR/issues/1082) |
+| FEAT-024 | **App icon badge for flagged topics with news**, opt-in, next to the MP badge ([HFR+ #122](https://github.com/FLKone/HFRplus/issues/122)) | 092 (`FlaggedTopicsPoll`, in the engine, not yet called by the app) | — | 5 | medium | proposed | [#1083](https://github.com/francoisgn/ios-app_swift_HFR/issues/1083) |
+| FEAT-025 | **Message menu order and larger smileys**, two experimental options to try in use ([HFR+ #131](https://github.com/FLKone/HFRplus/issues/131), [HFR+ #149](https://github.com/FLKone/HFRplus/issues/149)) | — | Kept, made default or dropped after use | 5 | low | proposed | [#1084](https://github.com/francoisgn/ios-app_swift_HFR/issues/1084) |
+
+Requests HFR β already answers or has planned (origin recorded here; state of HFR β on 2026-12-17):
+
+| HFR+ request | In HFR β | State |
+|---|---|---|
+| [HFR+ #153](https://github.com/FLKone/HFRplus/issues/153) Dark mode V2, [HFR+ #128](https://github.com/FLKone/HFRplus/issues/128) « Alone in the Dark » | Themes, light and dark ([ADR 0017](adr/0017-app-identity-and-direction.md)); FEAT-010 goes further | shipped |
+| [HFR+ #154](https://github.com/FLKone/HFRplus/issues/154) Mark a flag read by a swipe, [HFR+ #57](https://github.com/FLKone/HFRplus/issues/57) remove a flag from the list | Uniform swipes « Lu » and « Retirer » (FEAT-008) | in progress |
+| [HFR+ #123](https://github.com/FLKone/HFRplus/issues/123) Notification when quoted | FEAT-018 | proposed |
+| [HFR+ #107](https://github.com/FLKone/HFRplus/issues/107) Infinite scroll | FEAT-017 | proposed |
+| [HFR+ #37](https://github.com/FLKone/HFRplus/issues/37) Emoji to HFR smiley mapping | FEAT-012 | proposed |
+| [HFR+ #35](https://github.com/FLKone/HFRplus/issues/35) Restore state after a kill | FEAT-015 | proposed |
+| [HFR+ #42](https://github.com/FLKone/HFRplus/issues/42) Cache of the next pages, offline mode | Offline reading by topic ([#506](https://github.com/francoisgn/ios-app_swift_HFR/issues/506)) | proposed (M5) |
+| [HFR+ #102](https://github.com/FLKone/HFRplus/issues/102) Copy the link to one message | The message action « Link » (`LinkActionHandler`) | shipped |
+| [HFR+ #106](https://github.com/FLKone/HFRplus/issues/106) « Ouvrir dans Safari » on a link | `WebLinkAction` and Réglages › « Navigateur par défaut » | shipped |
+| [HFR+ #94](https://github.com/FLKone/HFRplus/issues/94) Refresh Vos Sujets after inactivity | Favoris option « Actualisation automatique » (`FavoritesOptionsModel.autoRefresh`): the list refreshes each time it appears (`TopicListModel.onAppear`), not on a return from the background while it stays on screen | partly shipped |
+| [HFR+ #62](https://github.com/FLKone/HFRplus/issues/62) Fold categories, [HFR+ #65](https://github.com/FLKone/HFRplus/issues/65) all categories in Vos Sujets | Folded sections and « all categories » in Favoris (`SectionFoldChevron`, `FavoritesAllCategoriesButton`) | shipped |
+| [HFR+ #155](https://github.com/FLKone/HFRplus/issues/155) Sort all topics by date | Favoris not grouped by category: one list by last post (`FavoritesLayoutOptions.groupedByCategory`) | shipped |
+| [HFR+ #109](https://github.com/FLKone/HFRplus/issues/109) Smiley keyboard with favourites | The smiley picker and its favourites | shipped |
+| [HFR+ #80](https://github.com/FLKone/HFRplus/issues/80) Open the « crédits » links (official topic, contact) in the app | About's topic links open in the reader ([LOT-120](https://github.com/ezzz/HFRnow/issues/211), « HFR links stay in the app » above) | shipped |
+
+Not taken: requests that need the forum's server ([HFR+ #103](https://github.com/FLKone/HFRplus/issues/103) blank vote, [HFR+ #22](https://github.com/FLKone/HFRplus/issues/22) poll editing, [HFR+ #27](https://github.com/FLKone/HFRplus/issues/27) a message's tone, [HFR+ #150](https://github.com/FLKone/HFRplus/issues/150) flags on MPs, [HFR+ #152](https://github.com/FLKone/HFRplus/issues/152) posts already reported), tied to old iOS or to HFR+'s own UI ([HFR+ #124](https://github.com/FLKone/HFRplus/issues/124) 3D Touch, [HFR+ #38](https://github.com/FLKone/HFRplus/issues/38), [HFR+ #39](https://github.com/FLKone/HFRplus/issues/39) and [HFR+ #40](https://github.com/FLKone/HFRplus/issues/40) iPad toolbars, [HFR+ #61](https://github.com/FLKone/HFRplus/issues/61) a landscape setting for the photo viewer, [HFR+ #101](https://github.com/FLKone/HFRplus/issues/101) an animated page change), no longer relevant ([HFR+ #90](https://github.com/FLKone/HFRplus/issues/90) images in quotes over HTTPS, [HFR+ #99](https://github.com/FLKone/HFRplus/issues/99) opening some sites in their apps: YouTube links already open the YouTube app), without content ([HFR+ #105](https://github.com/FLKone/HFRplus/issues/105) « Ajouter Feedback », no description), or too narrow ([HFR+ #151](https://github.com/FLKone/HFRplus/issues/151) a Strava profile link).
 
 ## Not to lose (legacy features missing from the proposals)
 
