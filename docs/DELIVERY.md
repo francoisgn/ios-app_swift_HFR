@@ -2,7 +2,7 @@
 
 **TL;DR**
 - Work goes to `dev-swift` by PR (squash). A build from Xcode on `dev-swift` is the quick check.
-- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build « SwiftHFR β » through Xcode Cloud.
+- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build « HFR β » through Xcode Cloud.
 - A PR `beta → master`, merged with a merge commit, is the App Store release (later: the App Store pipeline is not set up yet).
 
 Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §Model A), adopted by the operator on 2026-12-11 (#1007), when this repository became an independent project.
@@ -11,7 +11,7 @@ Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §
 
 ```text
 lot/*, fix/*, feat/*, chore/*, docs/*, dependabot/*  ──PR (squash)──▶  dev-swift  ──PR (merge commit)──▶  beta  ──PR (merge commit)──▶  master
-                                                                      integration        TestFlight «SwiftHFR β»      App Store (later)
+                                                                      integration        TestFlight «HFR β»           App Store (later)
 hotfix/* (from master) ──PR──▶ master, then carried over master → beta → dev-swift
 ```
 
@@ -57,7 +57,7 @@ Created from Xcode: Report Navigator (⌘9) → **Cloud** → Xcode Cloud assist
 | Environment | Xcode and macOS: the release that builds the iOS 27 SDK; the secret variables of §2.2 |
 | Start Conditions › Branch Changes | Custom branches: `beta` only; auto-cancel builds |
 | Actions › Archive – iOS | Scheme `SwiftHFR Beta`, distribution preparation **App Store Connect** |
-| Post-Actions › TestFlight Internal Testing | the internal group of the « SwiftHFR β » app |
+| Post-Actions › TestFlight Internal Testing | the internal group of the « HFR β » app |
 
 The App ID, team and App Store Connect record of the beta are those of `App/Config/Beta.xcconfig` (LOT-161; #1005 moves them). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
 
