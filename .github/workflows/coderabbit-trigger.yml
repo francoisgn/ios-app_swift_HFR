@@ -10,7 +10,8 @@ name: CodeRabbit trigger
 # CODERABBIT_TRIGGER_TOKEN (one fine-grained token of the owner shared by the owner's public repositories that use
 # this trigger, Pull requests: read and write only; owner's keychain service `github-coderabbit-trigger`, and KeePass);
 # without it the job only leaves a notice (docs/DELIVERY.md §4). Free tier: about 1 review per hour (CodeRabbit's
-# review footer): PRs that become ready within the same hour are queued or skipped; ask again later by hand.
+# review footer): the allowance, like the chat-message limit, is shared by all the owner's repositories, and a request
+# over it is dropped, not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives.
 # pull_request_target, not pull_request: the workflow and its condition come from the default branch, so a PR cannot
 # edit them to print the owner's token; nothing of the PR is checked out or run. GitHub blocks pull_request_target in
 # public repositories unless an Actions event policy allows it: .github/actions-policies/pull-request-target.json.
