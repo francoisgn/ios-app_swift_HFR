@@ -95,7 +95,7 @@ Requests HFR β already answers or has planned (origin recorded here; state of H
 | [HFR+ #42](https://github.com/FLKone/HFRplus/issues/42) Cache of the next pages, offline mode | Offline reading by topic ([#506](https://github.com/francoisgn/ios-app_swift_HFR/issues/506)) | proposed (M5) |
 | [HFR+ #102](https://github.com/FLKone/HFRplus/issues/102) Copy the link to one message | The message action « Link » (`LinkActionHandler`) | shipped |
 | [HFR+ #106](https://github.com/FLKone/HFRplus/issues/106) « Ouvrir dans Safari » on a link | `WebLinkAction` and Réglages › « Navigateur par défaut » | shipped |
-| [HFR+ #94](https://github.com/FLKone/HFRplus/issues/94) Refresh Vos Sujets after inactivity | Favoris option « auto refresh » (`FavoritesOptionsModel.autoRefresh`) | shipped |
+| [HFR+ #94](https://github.com/FLKone/HFRplus/issues/94) Refresh Vos Sujets after inactivity | Favoris option « Actualisation automatique » (`FavoritesOptionsModel.autoRefresh`): the list refreshes each time it appears (`TopicListModel.onAppear`), not on a return from the background while it stays on screen | partly shipped |
 | [HFR+ #62](https://github.com/FLKone/HFRplus/issues/62) Fold categories, [HFR+ #65](https://github.com/FLKone/HFRplus/issues/65) all categories in Vos Sujets | Folded sections and « all categories » in Favoris (`SectionFoldChevron`, `FavoritesAllCategoriesButton`) | shipped |
 | [HFR+ #155](https://github.com/FLKone/HFRplus/issues/155) Sort all topics by date | Favoris not grouped by category: one list by last post (`FavoritesLayoutOptions.groupedByCategory`) | shipped |
 | [HFR+ #109](https://github.com/FLKone/HFRplus/issues/109) Smiley keyboard with favourites | The smiley picker and its favourites | shipped |
