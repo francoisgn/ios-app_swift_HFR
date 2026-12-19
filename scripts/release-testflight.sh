@@ -3,7 +3,7 @@
 #
 #   scripts/release-testflight.sh --version 5.0 --build 1 --dry-run [--unsigned]   # stops before the upload
 #   scripts/release-testflight.sh --version 5.0 --build 1 --upload                 # operator only: asks for confirmation
-#   scripts/release-testflight.sh --beta --version 5.0 --dry-run                  # internal beta com.francois-g.hfrbeta
+#   scripts/release-testflight.sh --beta --version 1.0.0 --dry-run                # internal beta com.francois-g.hfrbeta
 #
 # Credentials (App Store Connect API key) and signing choices come from environment variables or from a local file
 # outside the repository (default ~/.config/swifthfr/release.env, see scripts/release.env.example). Nothing secret is
