@@ -179,13 +179,13 @@ tester; create the internal testing group with ezzz and the operator. The operat
 4. `App/Config/Secrets.xcconfig` filled on that Mac, or the beta ships with image upload and the GIF picker off.
 
 ### Dry-run procedure
-1. Anyone, agents included: `scripts/release-testflight.sh --beta --version 5.0 --dry-run --unsigned` (archive, Info.plist
+1. Anyone, agents included: `scripts/release-testflight.sh --beta --version 1.0.0 --dry-run --unsigned` (archive, Info.plist
    and bundle-id checks, `ExportOptions.plist`, notes; nothing sent to Apple).
-2. Operator: `scripts/release-testflight.sh --beta --version 5.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
+2. Operator: `scripts/release-testflight.sh --beta --version 1.0.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
    (signed archive and export; nothing uploaded, counter untouched).
-3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload com.francois-g.hfrbeta 5.0 (N)`. Then
+3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 1.0.0 --upload`, type `upload com.francois-g.hfrbeta 1.0.0 (N)`. Then
    record the build on #251, add the build to the internal group if it is not automatic, paste the notes in "What to
-   Test", tag `swifthfr-beta-5.0-N` (operator-confirmed push).
+   Test", tag `swifthfr-beta-1.0.0-N` (operator-confirmed push).
 
 ### Known limits of the beta id
 - **No legacy data migration test**: the beta has its own container and keychain service, so it never sees the data of
