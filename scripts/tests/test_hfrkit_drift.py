@@ -92,6 +92,12 @@ class CheckTests(unittest.TestCase):
         self.repo.commit("core change, blank line")
         self.assertEqual(self.repo.run("check", "--base", self.base).returncode, 1)
 
+    def test_entry_under_a_released_version_is_not_an_entry(self):
+        self.repo.write("Sources/HFRParsing/Parser.swift", "enum Parser { case a }\n")
+        self.repo.write("CHANGELOG.md", CHANGELOG + "\n- Slipped into 1.0.0 (#1, upstream).\n")
+        self.repo.commit("entry under a released section")
+        self.assertEqual(self.repo.run("check", "--base", self.base).returncode, 1)
+
     def test_core_file_moved_out_of_the_core_needs_a_line(self):
         self.repo.git("mv", f"{PACKAGE}/Sources/HFRParsing/Parser.swift", f"{PACKAGE}/Sources/HFRStorage/Parser.swift")
         self.repo.commit("move out of the core")
@@ -213,6 +219,7 @@ class ReportTests(unittest.TestCase):
         result = self.report("--fail-on-drift")
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("modified, declared removed (x#3)", result.stdout)
+        self.assertNotIn("Stale deviations", result.stdout)
 
     def test_unclassified_path_and_non_ascii_name_are_reported(self):
         self.repo.write("Sources/HFRNew/A.swift", "enum A {}\n")

@@ -36,10 +36,10 @@ versioned, how a version is cut, how the downstream takes it (a **backport**) an
 ## Changelog
 
 [`CHANGELOG.md`](CHANGELOG.md), [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with an `## [Unreleased]`
-section. Each entry: `- <sentence> (#PR, upstream)`, plus `— persisted format` when it changes one. Upstream, a PR that
-touches a core file (Markdown aside) without adding a `- ` entry fails `hfrkit-drift.py check` (the `Docs consistency`
-job), and so does a new path under `Sources/` or `Tests/` that `engine.json` does not classify.
-A Dependabot bump of `Package.swift` cannot add its line: the release PR adds it.
+section. Each entry: `- <sentence> (#PR, upstream)`, plus `— persisted format` when it changes one. Upstream, a PR
+that touches a core file (Markdown aside) without adding a `- ` entry under `## [Unreleased]` fails `hfrkit-drift.py
+check` (the `Docs consistency` job), and so does a new path under `Sources/` or `Tests/` that `engine.json` does not
+classify. A Dependabot bump of `Package.swift` cannot add its line: the release PR adds it.
 
 ## Declared deviations (the legitimate drift)
 

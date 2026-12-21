@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Version and drift of the HFRKit core (Packages/HFRKit/ENGINE.md).
 
-`check --base <ref>`: a change that touches the core without a new `- ` entry in Packages/HFRKit/CHANGELOG.md fails; so
-does a path under Sources/ or Tests/ that engine.json does not classify, and a VERSION that is not `X.Y.Z`, differs
-from `engine.json`'s `version` or has no section in the changelog. Run by the `Docs consistency` job of ci.yml.
+`check --base <ref>`: a change that touches the core without a new `- ` entry under `## [Unreleased]` of
+Packages/HFRKit/CHANGELOG.md fails; so does a path under Sources/ or Tests/ that engine.json does not classify, and a
+VERSION that is not `X.Y.Z`, differs from `engine.json`'s `version` or has no section in the changelog. Run by the
+`Docs consistency` job of ci.yml.
 
 `report --downstream <ref> [--upstream <ref|tag>]`: compares the core of the downstream fork, file by file, with the
 version it claims (default upstream: the tag `hfrkit-v<claimed version>`), and prints Markdown. Each file is `ok`,
@@ -139,10 +140,23 @@ def check(args):
     return 0
 
 
+def unreleased_entries(text):
+    """The `- …` lines of the `## [Unreleased]` section of a changelog text."""
+    entries, inside = set(), False
+    for line in (text or "").splitlines():
+        if line.startswith("## ["):
+            inside = line.startswith("## [Unreleased]")
+        elif inside and re.match(r"^- \S", line):
+            entries.add(line)
+    return entries
+
+
 def added_entries(repo, base):
-    """How many changelog entries (`- …` lines) the change adds."""
-    diff = git(repo, "diff", "-U0", f"{base}...HEAD", "--", CHANGELOG).stdout
-    return sum(1 for line in diff.splitlines() if re.match(r"^\+- \S", line))
+    """How many entries the change adds under `## [Unreleased]` (one under a released version does not count)."""
+    merge_base = git(repo, "merge-base", base, "HEAD").stdout.strip()
+    before = unreleased_entries(read_at(repo, merge_base, CHANGELOG))
+    after = unreleased_entries(read_at(repo, "HEAD", CHANGELOG))
+    return len(after - before)
 
 
 def tree(repo, ref):
@@ -180,6 +194,7 @@ def report(args):
 
     up_files, down_files = tree(repo, upstream), tree(repo, args.downstream)
     rows = {"ok": [], "declared": [], "drift": [], "unclassified": [], "local": []}
+    matched = set()
     for path in sorted(set(up_files) | set(down_files)):
         scope = classify(engine, path)
         if scope == "meta":
@@ -196,16 +211,16 @@ def report(args):
             continue
         kind = "removed" if down is None else "added" if up is None else "modified"
         deviation = declared(deviations, path)
+        if deviation:
+            matched.add(deviation["path"])
         if deviation and deviation["kind"] != kind:
             rows["drift"].append((path, f"{kind}, declared {deviation['kind']} ({deviation['ref']})"))
         elif deviation:
             rows["declared"].append((path, f"{kind}; {deviation['reason']} ({deviation['ref']})"))
         else:
             rows["drift"].append((path, kind))
-    stale = [
-        item["path"] for item in deviations
-        if not any(covers(item["path"], path) for path, _ in rows["declared"])
-    ]
+    # A deviation that covers no differing file: the file matches the upstream again.
+    stale = [item["path"] for item in deviations if item["path"] not in matched]
 
     print(f"## HFRKit drift: `{args.downstream}` against `{upstream}`\n")
     print(f"Claimed version: **{claimed or 'none (no engine.json)'}**\n")
