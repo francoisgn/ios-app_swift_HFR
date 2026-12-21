@@ -156,6 +156,7 @@ Every piece of the migration follows the same loop:
 | [AGENTS.md](AGENTS.md) | Operating manual for humans and agents: guardrails, conventions, workflow, learnings |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CREDITS.md](CREDITS.md) | How to contribute · how to report a vulnerability · who to thank |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules and dependency rules |
+| [Packages/HFRKit/ENGINE.md](Packages/HFRKit/ENGINE.md) · [CHANGELOG](Packages/HFRKit/CHANGELOG.md) | The engine's version, its versioned core, and the drift and backports with Super HFR+ |
 | [docs/CHANGELOG-LEGACY.md](docs/CHANGELOG-LEGACY.md) | Legacy-app problems fixed by HFR β (FR), base of the v1 changelog |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and their exit criteria |
 | [docs/LOTS.md](docs/LOTS.md) | The migration plan: lots, dependencies, model routing, one issue each |

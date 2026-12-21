@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "core": [
+    "Package.swift",
+    "Package.resolved",
+    "Sources/HFRClient",
+    "Sources/HFRModels",
+    "Sources/HFRNetwork",
+    "Sources/HFRParsing",
+    "Tests/HFRClientTests",
+    "Tests/HFRModelsTests",
+    "Tests/HFRNetworkTests",
+    "Tests/HFRParsingTests"
+  ],
+  "local": [
+    "Sources/HFRModels/Settings",
+    "Sources/HFRModels/Theme",
+    "Sources/HFRStorage",
+    "Tests/HFRModelsTests/Settings",
+    "Tests/HFRModelsTests/Theme",
+    "Tests/HFRStorageTests"
+  ],
+  "meta": [
+    "CHANGELOG.md",
+    "ENGINE.md",
+    "VERSION",
+    "engine.json",
+    "Sources/HFRModels/HFRKitVersion.swift",
+    "Tests/HFRModelsTests/HFRKitVersionTests.swift"
+  ],
+  "deviations": []
+}
