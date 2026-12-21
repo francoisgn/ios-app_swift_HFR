@@ -6,6 +6,9 @@ and Super HFR+ ([ezzz/HFRnow](https://github.com/ezzz/HFRnow) `dev-swift`, the *
 versioned, how a version is cut, how the downstream takes it (a **backport**) and how the gap between the two (the
 **drift**) is tracked. It is the same in both repositories except §Deviations of this repository.
 
+HFR β is the more advanced version (operator, 2026-12-21, #1097): a **backport** goes from HFR β to Super HFR+, a
+**forward-port** from Super HFR+ to HFR β.
+
 ## Scope
 
 - **Versioned core**: `HFRParsing`, `HFRNetwork`, `HFRClient`, `HFRModels` (except `Theme/` and `Settings/`),
@@ -54,7 +57,7 @@ brings back a declared deviation.
 |---|---|---|
 | Engine change | upstream first, always | a normal PR + an `Unreleased` line |
 | Release | upstream | PR `chore(hfrkit): release X.Y.Z`: `VERSION`, `engine.json`, the constant, `Unreleased` → `[X.Y.Z] - date`; then the operator tags |
-| Backport | downstream | one PR per tagged version, titled `[SwiftHFR] HFRKit X.Y.Z backport`: core only, no `App/` file, declared deviations kept; `engine.json` `version` and `VERSION` move to `X.Y.Z` |
+| Backport | downstream | one PR per tagged version, titled `[SwiftHFR] HFRKit X.Y.Z backport`: core only, declared deviations kept; `engine.json` `version` and `VERSION` move to `X.Y.Z`. No `App/` file, except the adaptation a MAJOR change forces for the app to compile (a new enum case, a renamed symbol), listed in the PR, with no other behaviour change |
 | Engine fix born downstream | downstream → upstream | an upstream issue `HFRKit: forward-port <subject>` with the link; the fix enters an upstream version, then comes back by backport. Never two different cores under one number |
 | Product removal downstream on a core path | downstream | a `deviations` line in the same PR |
 
