@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Version and drift of the HFRKit core (Packages/HFRKit/ENGINE.md).
 
-`check --base <ref>`: a change that touches the core without a line in Packages/HFRKit/CHANGELOG.md fails; so does a
-VERSION that is not `X.Y.Z`, differs from `engine.json`'s `version` or has no section in the changelog. Run by the `Docs consistency` job of ci.yml.
+`check --base <ref>`: a change that touches the core without a new `- ` entry in Packages/HFRKit/CHANGELOG.md fails; so
+does a path under Sources/ or Tests/ that engine.json does not classify, and a VERSION that is not `X.Y.Z`, differs
+from `engine.json`'s `version` or has no section in the changelog. Run by the `Docs consistency` job of ci.yml.
 
 `report --downstream <ref> [--upstream <ref|tag>]`: compares the core of the downstream fork, file by file, with the
 version it claims (default upstream: the tag `hfrkit-v<claimed version>`), and prints Markdown. Each file is `ok`,
-`declared` (a deviation of the downstream's engine.json), `drift` (differs and not declared) or `local` (outside the
-core); declared deviations that no longer differ are listed as stale. `--fail-on-drift` exits 1 when drift > 0.
+`declared` (a deviation of the downstream's engine.json, of the same kind), `drift` (differs and not declared, or not
+as declared), `unclassified` (under Sources/ or Tests/ but in no list) or `local`; declared deviations that no longer
+differ are listed as stale. `--fail-on-drift` exits 1 when drift or unclassified > 0.
 
 Paths in engine.json are relative to Packages/HFRKit; a directory entry covers everything below it, and the longest
 matching entry wins (so `Sources/HFRModels/Theme` in `local` beats `Sources/HFRModels` in `core`). Standard library only.
@@ -101,18 +103,32 @@ def check(args):
     if SEMVER.match(version) and not re.search(rf"^## \[{re.escape(version)}\]", changelog, re.MULTILINE):
         failures.append(f"{CHANGELOG} has no `## [{version}]` section for {VERSION_FILE}")
 
-    changed = git(repo, "diff", "--name-only", f"{args.base}...HEAD").stdout.split()
-    core = []
+    # -z: a name git would quote (non-ASCII, spaces) stays exact; --no-renames: a core file moved out of the core is
+    # its deletion, not only the new path.
+    changed = [path for path in git(
+        repo, "diff", "--name-only", "-z", "--no-renames", f"{args.base}...HEAD"
+    ).stdout.split("\0") if path]
+    core, unclassified = [], []
     for path in changed:
         inner = relative(path)
+        if inner is None:
+            continue
+        scope = classify(engine, inner)
+        if scope == "outside" and inner.split("/", 1)[0] in ("Sources", "Tests"):
+            unclassified.append(inner)
         # A Markdown file under the core (a fixture MANIFEST) is documentation: it needs no CHANGELOG line.
-        if inner is not None and classify(engine, inner) == "core" and not inner.endswith(".md"):
+        elif scope == "core" and not inner.endswith(".md"):
             core.append(inner)
-    if core and CHANGELOG not in changed and args.head_ref.startswith("dependabot/"):
-        print(f"NOTE: {args.head_ref} is Dependabot's, which cannot add a line: the release PR adds it (ENGINE.md §Changelog)")
-    elif core and CHANGELOG not in changed:
+    if unclassified:
         failures.append(
-            f"{len(core)} file(s) of the HFRKit core changed without a line in {CHANGELOG} "
+            f"{ENGINE_JSON} classifies neither as core nor as local: " + ", ".join(sorted(unclassified)[:10])
+        )
+    entries = added_entries(repo, args.base) if core else 0
+    if core and not entries and args.head_ref.startswith("dependabot/"):
+        print(f"NOTE: {args.head_ref} is Dependabot's, which cannot add a line: the release PR adds it (ENGINE.md §Changelog)")
+    elif core and not entries:
+        failures.append(
+            f"{len(core)} file(s) of the HFRKit core changed without a new `- ` entry in {CHANGELOG} "
             f"(ENGINE.md §Changelog): " + ", ".join(sorted(core)[:10]) + (" …" if len(core) > 10 else "")
         )
     if failures:
@@ -123,11 +139,19 @@ def check(args):
     return 0
 
 
+def added_entries(repo, base):
+    """How many changelog entries (`- …` lines) the change adds."""
+    diff = git(repo, "diff", "-U0", f"{base}...HEAD", "--", CHANGELOG).stdout
+    return sum(1 for line in diff.splitlines() if re.match(r"^\+- \S", line))
+
+
 def tree(repo, ref):
     """{path relative to Packages/HFRKit: blob sha} at `ref`."""
-    output = git(repo, "ls-tree", "-r", ref, "--", PACKAGE).stdout
+    output = git(repo, "ls-tree", "-r", "-z", ref, "--", PACKAGE).stdout
     files = {}
-    for line in output.splitlines():
+    for line in output.split("\0"):
+        if not line:
+            continue
         meta, path = line.split("\t", 1)
         files[relative(path)] = meta.split()[2]
     return files
@@ -155,10 +179,13 @@ def report(args):
     engine = load_engine(scope_text, ENGINE_JSON)
 
     up_files, down_files = tree(repo, upstream), tree(repo, args.downstream)
-    rows = {"ok": [], "declared": [], "drift": [], "local": []}
+    rows = {"ok": [], "declared": [], "drift": [], "unclassified": [], "local": []}
     for path in sorted(set(up_files) | set(down_files)):
         scope = classify(engine, path)
         if scope == "meta":
+            continue
+        if scope == "outside" and path.split("/", 1)[0] in ("Sources", "Tests"):
+            rows["unclassified"].append((path, "in neither `core` nor `local` of engine.json"))
             continue
         if scope != "core":
             rows["local"].append((path, ""))
@@ -169,7 +196,9 @@ def report(args):
             continue
         kind = "removed" if down is None else "added" if up is None else "modified"
         deviation = declared(deviations, path)
-        if deviation:
+        if deviation and deviation["kind"] != kind:
+            rows["drift"].append((path, f"{kind}, declared {deviation['kind']} ({deviation['ref']})"))
+        elif deviation:
             rows["declared"].append((path, f"{kind}; {deviation['reason']} ({deviation['ref']})"))
         else:
             rows["drift"].append((path, kind))
@@ -183,7 +212,7 @@ def report(args):
     print("| Class | Files |\n|---|---|")
     for name, items in rows.items():
         print(f"| `{name}` | {len(items)} |")
-    for name in ("drift", "declared"):
+    for name in ("drift", "unclassified", "declared"):
         if rows[name]:
             print(f"\n### `{name}`\n\n| File | Detail |\n|---|---|")
             for path, detail in rows[name]:
@@ -192,7 +221,7 @@ def report(args):
         print("\n### Stale deviations (declared, but the file matches the upstream)\n")
         for path in stale:
             print(f"- `{path}`")
-    return 1 if args.fail_on_drift and rows["drift"] else 0
+    return 1 if args.fail_on_drift and (rows["drift"] or rows["unclassified"]) else 0
 
 
 def main(argv=None):

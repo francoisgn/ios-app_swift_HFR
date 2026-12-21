@@ -86,6 +86,33 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("1 core file(s) changed", result.stdout)
 
+    def test_blank_changelog_touch_is_not_an_entry(self):
+        self.repo.write("Sources/HFRParsing/Parser.swift", "enum Parser { case a }\n")
+        self.repo.write("CHANGELOG.md", CHANGELOG + "\n")
+        self.repo.commit("core change, blank line")
+        self.assertEqual(self.repo.run("check", "--base", self.base).returncode, 1)
+
+    def test_core_file_moved_out_of_the_core_needs_a_line(self):
+        self.repo.git("mv", f"{PACKAGE}/Sources/HFRParsing/Parser.swift", f"{PACKAGE}/Sources/HFRStorage/Parser.swift")
+        self.repo.commit("move out of the core")
+        result = self.repo.run("check", "--base", self.base)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("Sources/HFRParsing/Parser.swift", result.stdout)
+
+    def test_unclassified_source_path_fails(self):
+        self.repo.write("Sources/HFRNew/A.swift", "enum A {}\n")
+        self.repo.commit("new module")
+        result = self.repo.run("check", "--base", self.base)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Sources/HFRNew/A.swift", result.stdout)
+
+    def test_non_ascii_core_name_is_seen(self):
+        self.repo.write("Tests/HFRParsingTests/Fixtures/R1-é page.html", "<html></html>\n")
+        self.repo.commit("non-ASCII fixture")
+        result = self.repo.run("check", "--base", self.base)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("R1-é page.html", result.stdout)
+
     def test_package_manifest_is_core(self):
         self.repo.write("Package.swift", "// bumped\n")
         self.repo.commit("bump")
@@ -177,6 +204,24 @@ class ReportTests(unittest.TestCase):
         self.assertIn("| `declared` | 1 |", result.stdout)
         self.assertIn("removed; product removal (x#1)", result.stdout)
         self.assertIn("| `local` | 2 |", result.stdout)
+
+    def test_deviation_of_another_kind_is_drift(self):
+        self.repo.write("Sources/HFRParsing/Parser.swift", "enum Parser { case downstream }\n")
+        deviation = {"path": "Sources/HFRParsing", "kind": "removed", "reason": "r", "ref": "x#3"}
+        self.repo.write_engine({**ENGINE, "deviations": [deviation]})
+        self.repo.commit("modified, declared removed")
+        result = self.report("--fail-on-drift")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("modified, declared removed (x#3)", result.stdout)
+
+    def test_unclassified_path_and_non_ascii_name_are_reported(self):
+        self.repo.write("Sources/HFRNew/A.swift", "enum A {}\n")
+        self.repo.write("Tests/HFRParsingTests/Fixtures/R1-é.html", "<html></html>\n")
+        self.repo.commit("unclassified and non-ASCII")
+        result = self.report("--fail-on-drift")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("| `unclassified` | 1 |", result.stdout)
+        self.assertIn("| `Tests/HFRParsingTests/Fixtures/R1-é.html` | added |", result.stdout)
 
     def test_meta_files_are_not_compared(self):
         self.repo.write("VERSION", "0.9.0\n")

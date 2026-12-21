@@ -14,8 +14,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `UserAgent`: one stable `User-Agent`, handed over by the app at launch, sent on every forum request by
   `URLSessionTransport`, `AnonymousTransport` and the session configuration (#1062, upstream).
 - `AQWriteLimit`: at most two AQ writes, creations and additions alike, in any 90 s window, so a device stays one
-  short of the AQ service's anti-flood ban; `AQClient` refuses a write over it with the new case
-  `AQCreateError.tooSoon(retryAfter:)`, which an exhaustive `switch` must handle (#1068, upstream).
+  short of the AQ service's anti-flood ban; `AQClient.init` takes it (`writeLimit:`, default `.shared`) and refuses a
+  write over it with the new case `AQCreateError.tooSoon(retryAfter:)`, which an exhaustive `switch` must handle
+  (#1068, upstream).
 - `AQFeedItem.reportCount` (« signalée N fois »), read by `AQFeedParser`; `AQClient.isConfirmed(_:)`,
   `confirmedReportCount` and `newCount(in:since:confirmedOnly:)` (#1070, upstream) — persisted format: the new field
   is optional, an item saved before decodes unchanged.

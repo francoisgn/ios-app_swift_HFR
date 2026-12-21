@@ -26,8 +26,8 @@ versioned, how a version is cut, how the downstream takes it (a **backport**) an
   - **PATCH**: a fix with no API change.
 - **One source**: [`VERSION`](VERSION), one line `X.Y.Z`. `engine.json`'s `version` repeats it (the check compares
   them).
-- **One constant**: `HFRKitVersion.current` in `HFRModels`, read by the app (À propos, diagnostics, a forum answer:
-  « moteur Swift HFRKit X.Y.Z »). `HFRKitVersionTests` fails when it differs from `VERSION`.
+- **One constant**: `HFRKitVersion.current` in `HFRModels`, for the app to show (À propos, diagnostics, a forum answer:
+  « moteur Swift HFRKit X.Y.Z »; no screen reads it yet). `HFRKitVersionTests` fails when it differs from `VERSION`.
 - **Tag**: `hfrkit-vX.Y.Z`, on the upstream `dev-swift` commit that carries the version, set by the operator. A version
   exists only once it is tagged upstream.
 - **First versions**: `0.9.0` is the core at `fork-base` (`b1655a1`), a commit both histories hold, so the same tag can
@@ -36,8 +36,9 @@ versioned, how a version is cut, how the downstream takes it (a **backport**) an
 ## Changelog
 
 [`CHANGELOG.md`](CHANGELOG.md), [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with an `## [Unreleased]`
-section. Each entry: `- <sentence> (#PR, upstream)`, plus `— persisted format` when it changes one. A PR that touches a
-core file (Markdown aside) without touching the changelog fails `hfrkit-drift.py check` (the `Docs consistency` job).
+section. Each entry: `- <sentence> (#PR, upstream)`, plus `— persisted format` when it changes one. Upstream, a PR that
+touches a core file (Markdown aside) without adding a `- ` entry fails `hfrkit-drift.py check` (the `Docs consistency`
+job), and so does a new path under `Sources/` or `Tests/` that `engine.json` does not classify.
 A Dependabot bump of `Package.swift` cannot add its line: the release PR adds it.
 
 ## Declared deviations (the legitimate drift)
@@ -62,8 +63,8 @@ brings back a declared deviation.
 - `python3 scripts/hfrkit-drift.py check --base <ref>` (upstream only): a core change needs a changelog line; `VERSION`
   is `X.Y.Z` and equals `engine.json`'s `version`.
 - `python3 scripts/hfrkit-drift.py report --downstream <ref> [--upstream <ref|tag>]`: compares the downstream core,
-  file by file, with the tag it claims and prints Markdown: `ok`, `declared`, `drift`, `local`, and the stale
-  deviations (declared, but the file matches again).
+  file by file, with the tag it claims and prints Markdown: `ok`, `declared`, `drift` (a deviation of another kind than
+  declared included), `unclassified`, `local`, and the stale deviations (declared, but the file matches again).
 - One umbrella issue on each side, `HFRKit: engine sync`: claimed version, last report, pending backports; updated at
   every release and backport.
 
