@@ -2,13 +2,15 @@
 """Does a PR's change need the macOS jobs? The `Detect app changes` job of ci.yml asks (#1106).
 
 Reads the changed paths (one per line, `git diff --name-only`) on stdin and prints, for $GITHUB_OUTPUT:
-  app=true|false     the app build and tests (`App build + tests`, the iOS 26 smoke gate);
+  app=true|false     the app build and tests (`App build + tests`);
   engine=true|false  the engine's macOS tests and iOS build.
 A path under `App/` or `Packages/`, or one of the files that drive those jobs, needs them; Markdown under `Packages/`
 (`ENGINE.md`, `CHANGELOG.md`, fixture READMEs) does not: no target compiles or reads it, and the `Docs consistency`
-job checks it on Linux. Markdown under `App/` keeps the rule, since the app bundles some of its text.
+job checks it on Linux. Markdown in a `Resources/` folder of a package is bundled, so it keeps the rule, as does Markdown
+under `App/`, since the app bundles some of its text. Paths must be unquoted (`git -c core.quotePath=false diff`): a
+quoted non-ASCII path would match no rule.
 
-  git diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py
+  git -c core.quotePath=false diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py
 """
 import re
 import sys
@@ -22,6 +24,7 @@ DRIVERS = (
 )
 APP_ONLY_DRIVERS = (".github/flaky-tests.txt", "scripts/flaky_tests.py")
 DOCS_UNDER_PACKAGES = re.compile(r"^Packages/.*\.md$", re.IGNORECASE)
+BUNDLED = re.compile(r"/Resources/")
 
 
 def needs(path):
@@ -31,7 +34,7 @@ def needs(path):
     if path in APP_ONLY_DRIVERS:
         return True, False
     if path.startswith("Packages/"):
-        if DOCS_UNDER_PACKAGES.match(path):
+        if DOCS_UNDER_PACKAGES.match(path) and not BUNDLED.search(path):
             return False, False
         return True, True
     if path.startswith("App/"):

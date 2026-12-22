@@ -40,6 +40,13 @@ class ClassifyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, True))
 
+    def test_bundled_markdown_still_starts_both(self):
+        self.assertEqual(ci_changes.classify(["Packages/HFRKit/Sources/HFRModels/Resources/notes.md"]), (True, True))
+
+    def test_non_ascii_unquoted_path(self):
+        self.assertEqual(ci_changes.classify(["Packages/HFRKit/Sources/HFRModels/Café.swift"]), (True, True))
+        self.assertEqual(ci_changes.classify(["Packages/HFRKit/Résumé.md"]), (False, False))
+
     def test_markdown_with_code_still_starts_both(self):
         self.assertEqual(ci_changes.classify(["Packages/HFRKit/ENGINE.md", "Packages/HFRKit/Package.swift"]),
                          (True, True))
@@ -68,6 +75,12 @@ class ClassifyTests(unittest.TestCase):
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), old([path]))
+
+    def test_ci_yml_calls_the_script_on_unquoted_paths(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 scripts/ci_changes.py <", workflow)
+        self.assertIn("git -c core.quotePath=false diff --no-renames --name-only", workflow)
+        self.assertNotIn("grep -qE '^(App/|Packages/", workflow)
 
     def test_main_prints_github_outputs(self):
         out = io.StringIO()
