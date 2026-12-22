@@ -167,8 +167,9 @@ One row per state-changing request the engine sends ([LOT-070](lots/LOT-070-pari
   `HFRBeta/<CFBundleShortVersionString> (iOS <major.minor>; <channel>)`, ASCII only (an HTTP header value cannot hold
   « β »), on **every** request of an HFRKit transport, to the forum and to any host: account sessions, their probes
   (session check, MP and flag polls, smiley search), the REST clients and the cookie-less `AnonymousTransport`,
-  background requests included. `<channel>` is `beta` for the bundle id of the TestFlight build, `appstore` for the App
-  Store build, `dev` for any other bundle id (local and CI builds). No account, device identifier or personal value.
+  background requests included. `<channel>` is `beta` for the TestFlight build (configuration Beta), `appstore` for the App
+  Store build (Release), `dev` for any other (local and CI Debug builds): the build setting `APP_CHANNEL`, not the bundle id,
+  which both channels share ([ADR 0018](adr/0018-one-app-identity.md)). No account, device identifier or personal value.
 - **Code**: the app builds the string (`ForumUserAgent`) and hands it to HFRKit at launch (`UserAgent.use(_:)`);
   `URLSessionTransport` puts it on each request after the caller's headers, so a header set on one request never
   replaces it. A web view is not an HFRKit transport and keeps the system's own User-Agent: the reader's web view, the

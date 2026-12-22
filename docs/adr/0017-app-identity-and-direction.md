@@ -2,6 +2,8 @@
 
 **Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020 two identities](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914) with its [correction « HFR β » everywhere](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670615863), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)), [ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1 (ship as an in-place update of the legacy app's record) and the premise of [ADR 0013](0013-storage-tiers.md) that the app reads the legacy app's container.
 
+> Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): one identity, `com.francois-g.hfrbeta`, for TestFlight and the App Store. The bundle ids, records and channels of the §Identity below, and the consequences drawn from two records, are history. In that section the origin of the prefix, the rule on the legacy app's ids and the primary icon row stay, as do the fork base and the product direction.
+
 ## Context
 
 This repository became an independent project on 2026-12-11 ([ADR 0016](0016-independent-repository-branch-model-a.md)). On `dev-swift`, until [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020) lands, Debug and Release still carry the legacy app's identity (`hfrplus.red.super`, team `QMG83DG7YP`) and Beta still shows « SwiftHFR β », planned as an in-place update of the legacy app's App Store record ([ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1). The fork now ships its own app, on the operator's Apple team, with a TestFlight channel and an App Store channel. The values were decided over three days and scattered over issue and PR threads; sessions asked for them again. This ADR is the one place they are written.
@@ -19,7 +21,7 @@ This repository became an independent project on 2026-12-11 ([ADR 0016](0016-ind
 | App Store Connect record | « HFR β », Apple ID 6846205254 | created by the operator on 2026-12-13 for `com.francois-g.hfr`; its name is the one set there |
 | Xcode configuration, scheme | `Beta` (`App/Config/Beta.xcconfig`), scheme `SwiftHFR Beta` | `Release` (and `Debug` for local builds), scheme `SwiftHFR` |
 | Branch that ships it | `beta`, by Xcode Cloud | `master` |
-| Primary icon | `Icon-BETA` (#1013) | `Icon-GLASS-H` until the fork's own icon is decided |
+| Primary icon | `Icon-GLASS-H` (operator, 2026-12-15, [#1076](https://github.com/francoisgn/ios-app_swift_HFR/issues/1076); `Icon-BETA` from #1013 until then, still an alternate icon) | `Icon-GLASS-H` until the fork's own icon is decided |
 
 - « HFR β » is the name shown wherever the app's name can be set: home screen, Settings, TestFlight, the store page where App Store Connect accepts it: « You can use an app name for one app per localization » ([App Store Connect Help, Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app), FAQ), so the two records of one account cannot both be named « HFR β ». The test of « where possible » is the field's own rule, nothing else.
 - The reverse-DNS prefix `com.francois-g` comes from the operator's domain `francois-g.com`.

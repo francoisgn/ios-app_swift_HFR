@@ -2,7 +2,8 @@ import Foundation
 import HFRModels
 import HFRStorage
 
-// Port of none @ 87fe0d1c: legacy was the app this update replaces and never imported its data (GAP-170, new UX: spec).
+// Port of none @ 87fe0d1c: the behaviour reference has no data import (GAP-170, new UX: spec). This import runs over the
+// app's own container and keychain, so it carries a user's data across each upgrade of this app.
 /// The live legacy import (LOT-158): the importer over the app's own container and over the app's single store of each file.
 enum LegacyImportServices {
     /// The super-favourites and reply drafts the import set aside (LOT-067 D1, D2): one actor for the file, shared by the
@@ -16,7 +17,8 @@ enum LegacyImportServices {
     static let liveErasedAccounts = KeychainErasedAccountStore(service: bundleID)
 
     /// The importer of this process, one for the app: the launch, the logins and the wipe (LOT-157) go through it, so its
-    /// queue serializes them. Legacy and SwiftHFR share the bundle (Q-1): the legacy data is in this container.
+    /// queue serializes them. It reads this app's own container and Keychain service: the legacy data is found there only
+    /// under the same bundle (Q-1); the fork's record « HFR β » has its own (#1019), so there the import finds nothing.
     static let liveImporter = LegacyImporter(
         container: LegacyContainer(
             documentsDirectory: URL.documentsDirectory,
@@ -42,7 +44,8 @@ enum LegacyImportServices {
         state: FileSmallStorePersistence(fileURL: folder.appending(path: "state.json"))
     )
 
-    private static var bundleID: String { Bundle.main.bundleIdentifier ?? "hfrplus.red.super" }
+    /// This app's own id (the Keychain service of its items); the fallback is the project's (#1019), as in `LiveCredentials`.
+    private static var bundleID: String { Bundle.main.bundleIdentifier ?? "com.francois-g.hfrbeta" }
 
     private static var folder: URL {
         URL.applicationSupportDirectory.appending(path: "LegacyImport", directoryHint: .isDirectory)

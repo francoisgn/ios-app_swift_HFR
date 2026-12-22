@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Archive, export and (optionally) upload a SwiftHFR build to TestFlight (LOT-161, docs/lots/LOT-161-release-pipeline.md).
 #
-#   scripts/release-testflight.sh --version 5.0 --build 1 --dry-run [--unsigned]   # stops before the upload
-#   scripts/release-testflight.sh --version 5.0 --build 1 --upload                 # operator only: asks for confirmation
-#   scripts/release-testflight.sh --beta --version 1.0.0 --dry-run                # internal beta com.francois-g.hfrbeta
+#   scripts/release-testflight.sh --version 1.0.0 --build 1 --dry-run [--unsigned]   # stops before the upload
+#   scripts/release-testflight.sh --version 1.0.0 --build 1 --upload                 # operator only: asks for confirmation
+#   scripts/release-testflight.sh --beta --version 1.0.0 --dry-run                  # internal TestFlight beta
+#
+# Both runs build the app's one identity, com.francois-g.hfrbeta on team 6CG7VUW5Q9, the App Store Connect record « HFR β »
+# (ADR 0018, #1019): --beta archives the Beta configuration (internal testing only), a store run the
+# Release one.
 #
 # Credentials (App Store Connect API key) and signing choices come from environment variables or from a local file
 # outside the repository (default ~/.config/swifthfr/release.env, see scripts/release.env.example). Nothing secret is
@@ -12,21 +16,21 @@ set -euo pipefail
 # A shell-exported opt-out of the missing-keys build check (#1581) must never reach the archive: CI-only setting.
 unset ALLOW_MISSING_SECRETS
 
-# Highest legacy version found for the bundle id hfrplus.red.super (legacy SuperHFRplus.xcodeproj/project.pbxproj,
-# target HFRswift, MARKETING_VERSION 4.0.3 / CURRENT_PROJECT_VERSION 36 on ezzz/HFRnow master @ 21173e77, lines 6056-6173). A SwiftHFR
-# version must be strictly greater. The operator's decision on #251 sets the first upload; see the spec.
-LEGACY_FLOOR_VERSION="4.0.3"
+# No version floor (#1019): the store run no longer updates the legacy app's App Store record in place (the plan of
+# ADR 0011 Q-1, which needed a version above legacy's 4.0.3); « HFR β » is the fork's own record, where App Store Connect
+# itself refuses a version or build number already used.
 MIN_XCODE_MAJOR=27
 SCHEME="SwiftHFR"
 CONFIGURATION="Release"
-EXPECTED_BUNDLE_ID="hfrplus.red.super"
+APP_BUNDLE_ID="com.francois-g.hfrbeta"
+EXPECTED_BUNDLE_ID="$APP_BUNDLE_ID"
 TAG_PREFIX="swifthfr-"
 INTEGRATION_BRANCH="dev-swift"
-# --beta (LOT-161 step 1, operator decision of 2026-11-27 on #251): the internal-TestFlight variant, its own App ID and
-# App Store Connect record (App/Config/Beta.xcconfig), its own build counter from 1, kept outside the repository.
+# --beta (LOT-161 step 1, operator decision of 2026-11-27 on #251): the internal-TestFlight flavour (App/Config/Beta.xcconfig),
+# same record as the store run (#1019), with its integer build counter from 1, kept outside the repository.
 BETA_SCHEME="SwiftHFR Beta"
 BETA_CONFIGURATION="Beta"
-BETA_BUNDLE_ID="com.francois-g.hfrbeta"
+BETA_BUNDLE_ID="$APP_BUNDLE_ID"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/swifthfr"
 
 # ---------------------------------------------------------------- output helpers
@@ -77,17 +81,17 @@ usage() {
 Usage: scripts/release-testflight.sh [--beta] --version X.Y[.Z] [--build N] (--dry-run | --upload) [options]
 
 Required:
-  --version X.Y[.Z]   CFBundleShortVersionString (MARKETING_VERSION); must exceed the legacy floor (not with --beta)
+  --version X.Y[.Z]   CFBundleShortVersionString (MARKETING_VERSION)
   --build N[.N[.N]]   CFBundleVersion (CURRENT_PROJECT_VERSION); no default, chosen by the operator.
-                      With --beta: an integer, optional; default the beta counter + 1 (see --beta)
+                      With --beta: an integer, optional; default the build counter + 1 (see --beta)
   --dry-run           archive, check, export (if signed), write release notes, then stop before the upload
   --upload            same, then upload to App Store Connect after an interactive confirmation (operator only)
 
 Options:
-  --beta              the internal TestFlight beta: scheme "SwiftHFR Beta", configuration Beta, bundle id
-                      com.francois-g.hfrbeta, "TestFlight internal testing only", settings file release-beta.env,
-                      tags swifthfr-beta-*; build counter in $CONFIG_DIR/beta-build-number (HFR_BETA_COUNTER),
-                      written only after a successful upload
+  --beta              the internal TestFlight beta: scheme "SwiftHFR Beta", configuration Beta (same bundle id
+                      com.francois-g.hfrbeta), "TestFlight internal testing only", settings file release-beta.env,
+                      tags swifthfr-beta-*. The build counter $CONFIG_DIR/beta-build-number (HFR_BETA_COUNTER) is
+                      shared with the store run (one record) and written only after a successful upload
   --unsigned          archive with CODE_SIGNING_ALLOWED=NO and skip the export (dry run only)
   --since REF         first commit (exclusive) of the release notes' change list (default: last swifthfr-* tag)
   --output DIR        output folder, relative to the current directory (default: <repo>/build/release/<version>-<build>, git-ignored)
@@ -161,28 +165,15 @@ inside_repo() {
 
 # ---------------------------------------------------------------- version rules
 is_version() { printf '%s' "$1" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; }
-# Succeeds when version $1 > version $2 (numeric, missing components count as 0).
-version_gt() {
-  local a1 a2 a3 b1 b2 b3
-  IFS=. read -r a1 a2 a3 <<<"$1"
-  IFS=. read -r b1 b2 b3 <<<"$2"
-  a1=$((10#${a1:-0})); a2=$((10#${a2:-0})); a3=$((10#${a3:-0}))
-  b1=$((10#${b1:-0})); b2=$((10#${b2:-0})); b3=$((10#${b3:-0}))
-  [ "$a1" -ne "$b1" ] && { [ "$a1" -gt "$b1" ]; return; }
-  [ "$a2" -ne "$b2" ] && { [ "$a2" -gt "$b2" ]; return; }
-  [ "$a3" -gt "$b3" ]
-}
 is_version "$VERSION" || die "--version must look like 5 or 5.0 or 5.0.1 (got '$VERSION')."
 if [ "$BETA" -eq 1 ]; then
-  # The beta record is a new app: no legacy floor, and one integer counter across versions (spec, beta numbering).
+  # One integer counter across versions (spec, beta numbering).
   [ -z "$BUILD" ] || printf '%s' "$BUILD" | grep -Eq '^[1-9][0-9]*$' \
     || die "--build must be a positive integer with --beta (got '$BUILD')."
-  ok "Beta $BETA_BUNDLE_ID, version $VERSION (separate App Store Connect record: no legacy floor)"
+  ok "Beta $BETA_BUNDLE_ID, version $VERSION"
 else
   is_version "$BUILD" || die "--build must be one to three dot-separated integers (got '$BUILD')."
-  version_gt "$VERSION" "$LEGACY_FLOOR_VERSION" \
-    || die "Version $VERSION does not exceed the legacy floor $LEGACY_FLOOR_VERSION (App Store Connect refuses a lower version)."
-  ok "Version $VERSION ($BUILD) exceeds the legacy floor $LEGACY_FLOOR_VERSION"
+  ok "Store $EXPECTED_BUNDLE_ID, version $VERSION ($BUILD)"
 fi
 
 # ---------------------------------------------------------------- local settings (outside the repo)
@@ -290,26 +281,28 @@ if [ "$HFR_SIGNING_STYLE" = automatic ] && [ "$HFR_ALLOW_PROVISIONING_UPDATES" !
   precondition "HFR_SIGNING_STYLE=automatic needs HFR_ALLOW_PROVISIONING_UPDATES=1 to re-sign for distribution."
 fi
 
-# Beta build number: the last uploaded one is kept in a counter file outside the repository; a dry run never writes it,
-# so it can be repeated without burning a number. App Store Connect stays the authority (a number used there is refused).
-BETA_LAST=0
-if [ "$BETA" -eq 1 ]; then
-  case "$HFR_BETA_COUNTER" in /*) ;; *) die "HFR_BETA_COUNTER must be an absolute path (got '$HFR_BETA_COUNTER')." ;; esac
-  ! inside_repo "$HFR_BETA_COUNTER" || die "The beta counter is inside the repository: keep it outside (HFR_BETA_COUNTER)."
-  if [ -f "$HFR_BETA_COUNTER" ]; then
-    BETA_LAST="$(tr -d '[:space:]' <"$HFR_BETA_COUNTER")"
-    printf '%s' "$BETA_LAST" | grep -Eq '^[0-9]+$' || die "The beta counter $HFR_BETA_COUNTER must hold one integer."
-    BETA_LAST=$((10#$BETA_LAST))
-    info "Beta counter: last uploaded build $BETA_LAST ($HFR_BETA_COUNTER)"
-  else
-    info "No beta counter at $HFR_BETA_COUNTER: the first beta build is 1."
-  fi
-  if [ -z "$BUILD" ]; then
-    BUILD=$((BETA_LAST + 1))
-    ok "Beta build number $BUILD (counter + 1)"
-  elif [ "$BUILD" -le "$BETA_LAST" ]; then
-    precondition "Beta build $BUILD is not above the last uploaded beta build $BETA_LAST."
-  fi
+# Build number: both channels upload to one record (ADR 0018), so they share one counter, the last uploaded build, kept in
+# a file outside the repository; a dry run never writes it, so it can be repeated without burning a number. App Store
+# Connect stays the authority (a number used there is refused; Xcode Cloud builds do not pass through this script).
+LAST_BUILD=0
+case "$HFR_BETA_COUNTER" in /*) ;; *) die "HFR_BETA_COUNTER must be an absolute path (got '$HFR_BETA_COUNTER')." ;; esac
+! inside_repo "$HFR_BETA_COUNTER" || die "The build counter is inside the repository: keep it outside (HFR_BETA_COUNTER)."
+if [ -f "$HFR_BETA_COUNTER" ]; then
+  LAST_BUILD="$(tr -d '[:space:]' <"$HFR_BETA_COUNTER")"
+  printf '%s' "$LAST_BUILD" | grep -Eq '^[0-9]+$' || die "The build counter $HFR_BETA_COUNTER must hold one integer."
+  LAST_BUILD=$((10#$LAST_BUILD))
+  info "Build counter: last uploaded build $LAST_BUILD ($HFR_BETA_COUNTER)"
+else
+  info "No build counter at $HFR_BETA_COUNTER: no build uploaded from this Mac yet."
+fi
+if [ -z "$BUILD" ]; then
+  BUILD=$((LAST_BUILD + 1))
+  ok "Beta build number $BUILD (counter + 1)"
+fi
+# A store build may be dotted (7.2): its first number is what the integer counter compares and keeps.
+BUILD_MAJOR=$((10#${BUILD%%.*}))
+if [ "$BUILD_MAJOR" -le "$LAST_BUILD" ]; then
+  precondition "The build $BUILD is not above the last uploaded build $LAST_BUILD."
 fi
 
 if [ "$BETA" -eq 1 ]; then
@@ -457,8 +450,9 @@ fi
   printf '  testers     %s\n' "$( [ "$HFR_INTERNAL_ONLY" = 1 ] && echo "internal testing only" || echo "internal and external groups allowed")"
   printf '  API key id  %s\n' "$HFR_ASC_KEY_ID"
 } >&3
-# The phrase names the app record, so a phrase meant for the beta never confirms a store upload (or the reverse).
-PHRASE="upload $BUNDLE_ID $VERSION ($BUILD)"
+# Both channels upload to one record (ADR 0018), so the phrase names the channel too: a phrase meant for the beta never
+# confirms a store upload (or the reverse).
+PHRASE="upload $CHANNEL_WANTED $BUNDLE_ID $VERSION ($BUILD)"
 printf 'A build number can be uploaded only once. Type "%s" to confirm: ' "$PHRASE" >&3
 read -r answer <&3 || answer=""
 exec 3<&-
@@ -468,10 +462,10 @@ run_step "Upload to App Store Connect" "$OUTPUT/upload.log" \
   xcrun altool --upload-package "$IPA" --api-key "$HFR_ASC_KEY_ID" --api-issuer "$HFR_ASC_ISSUER_ID" \
   --p8-file-path "$HFR_ASC_KEY_PATH" --output-format normal
 grep -iE 'delivery|uuid|success' "$OUTPUT/upload.log" | head -5 || true
-if [ "$BETA" -eq 1 ] && [ "$BUILD" -gt "$BETA_LAST" ]; then
+if [ "$BUILD_MAJOR" -gt "$LAST_BUILD" ]; then
   mkdir -p "$(dirname "$HFR_BETA_COUNTER")"
-  printf '%s\n' "$BUILD" >"$HFR_BETA_COUNTER"
-  ok "Beta counter set to $BUILD ($HFR_BETA_COUNTER)"
+  printf '%s\n' "$BUILD_MAJOR" >"$HFR_BETA_COUNTER"
+  ok "Build counter set to $BUILD_MAJOR ($HFR_BETA_COUNTER)"
 fi
 ok "Uploaded $VERSION ($BUILD). Next (by hand): record the build on the LOT-161 PR or issue, paste the release notes"
 ok "in TestFlight, and tag the commit: git tag $TAG $COMMIT && git push origin $TAG (operator-confirmed)."
