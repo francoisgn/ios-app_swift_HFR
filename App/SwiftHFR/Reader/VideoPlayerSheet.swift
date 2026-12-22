@@ -62,7 +62,7 @@ struct VideoPlayerSheet: View {
     /// build sends its own id), as YouTube's "API Client Identity" rule asks
     /// (developers.google.com/youtube/terms/required-minimum-functionality).
     static func appReferer(bundleIdentifier: String? = Bundle.main.bundleIdentifier) -> String {
-        "https://\((bundleIdentifier ?? "hfrplus.red.super").lowercased())/"
+        "https://\((bundleIdentifier ?? "com.francois-g.hfrbeta").lowercased())/"
     }
 
     /// The player request: `Referer` for a YouTube embed host only, none for any other host. WebKit does not resend it

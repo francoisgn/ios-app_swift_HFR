@@ -10,6 +10,8 @@
 	<array>
 		<string>fetch</string>
 	</array>
+	<key>AppChannel</key>
+	<string>$(APP_CHANNEL)</string>
 	<key>RehostBaseURL</key>
 	<string>$(REHOST_BASE_URL)</string>
 	<key>RehostAPIKey</key>

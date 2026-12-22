@@ -2,8 +2,9 @@
 
 **TL;DR**
 - Work goes to `dev-swift` by PR (squash). A build from Xcode on `dev-swift` is the quick check.
-- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build « SwiftHFR β » through Xcode Cloud.
-- A PR `beta → master`, merged with a merge commit, is the App Store release (later: the App Store pipeline is not set up yet).
+- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build of « HFR β » through Xcode Cloud.
+- A PR `beta → master`, merged with a merge commit, is the App Store release of the same record « HFR β » (later: the App Store pipeline is not set up yet).
+- One app identity in every configuration ([ADR 0018](adr/0018-one-app-identity.md)): bundle id `com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, display name « HFR β », App Store Connect record « HFR β » (id 6846205254).
 
 Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §Model A), adopted by the operator on 2026-12-11 (#1007), when this repository became an independent project.
 
@@ -11,7 +12,7 @@ Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §
 
 ```text
 lot/*, fix/*, feat/*, chore/*, docs/*, dependabot/*  ──PR (squash)──▶  dev-swift  ──PR (merge commit)──▶  beta  ──PR (merge commit)──▶  master
-                                                                      integration        TestFlight «SwiftHFR β»      App Store (later)
+                                                                      integration        TestFlight «HFR β»           App Store «HFR β» (later)
 hotfix/* (from master) ──PR──▶ master, then carried over master → beta → dev-swift
 ```
 
@@ -57,9 +58,9 @@ Created from Xcode: Report Navigator (⌘9) → **Cloud** → Xcode Cloud assist
 | Environment | Xcode and macOS: the release that builds the iOS 27 SDK; the secret variables of §2.2 |
 | Start Conditions › Branch Changes | Custom branches: `beta` only; auto-cancel builds |
 | Actions › Archive – iOS | Scheme `SwiftHFR Beta`, distribution preparation **App Store Connect** |
-| Post-Actions › TestFlight Internal Testing | the internal group of the « SwiftHFR β » app |
+| Post-Actions › TestFlight Internal Testing | the internal group of the « HFR β » app |
 
-The App ID, team and App Store Connect record of the beta are those of `App/Config/Beta.xcconfig` (LOT-161; #1005 moves them). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
+The App ID, team and App Store Connect record are the app's one identity (#1019), set for this configuration by `App/Config/Beta.xcconfig` (LOT-161). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
 
 ### 2.2 Secrets: `App/ci_scripts/ci_post_clone.sh`
 
@@ -79,7 +80,7 @@ The names are the keys of [`App/Config/Secrets.xcconfig.example`](../App/Config/
 
 ## 3. App Store (`master`)
 
-Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. Until then a merge into `master` delivers nothing by itself. When it is set up, this section gets the same table as §2.1 (workflow on `master`, scheme `SwiftHFR`, configuration Release) and the submission steps; the tag `vX.Y.Z` is set by the operator after the merge.
+`master` publishes the same App Store Connect record as `beta`, « HFR β » (`com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, #1019): a TestFlight build and an App Store release are the same app. Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. Until then a merge into `master` delivers nothing by itself. When it is set up, this section gets the same table as §2.1 (workflow on `master`, scheme `SwiftHFR`, configuration Release) and the submission steps; the tag `vX.Y.Z` is set by the operator after the merge.
 
 ## 4. CI, reviews and scanning (model A: verified once, promoted without re-running)
 
