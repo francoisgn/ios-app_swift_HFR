@@ -2,7 +2,7 @@
 
 **Status:** Accepted — 2026-12-13 (operator's decisions of 2026-12-11 to 2026-12-13, [#1005](https://github.com/francoisgn/ios-app_swift_HFR/issues/1005), [#1020 two identities](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670545914) with its [correction « HFR β » everywhere](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020#issuecomment-7670615863), [#1024](https://github.com/francoisgn/ios-app_swift_HFR/issues/1024)). Supersedes the « one identity in every configuration » decision of 2026-12-12 ([#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)), [ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1 (ship as an in-place update of the legacy app's record) and the premise of [ADR 0013](0013-storage-tiers.md) that the app reads the legacy app's container.
 
-> Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): one identity, `com.francois-g.hfrbeta`, for TestFlight and the App Store. The §Identity below and the consequences drawn from two records are history; the fork base and the product direction stay.
+> Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): one identity, `com.francois-g.hfrbeta`, for TestFlight and the App Store. The bundle ids, records and channels of the §Identity below, and the consequences drawn from two records, are history. In that section the origin of the prefix, the rule on the legacy app's ids and the primary icon row stay, as do the fork base and the product direction.
 
 ## Context
 
