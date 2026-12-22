@@ -11,10 +11,12 @@ A path under `App/` or `Packages/`, or one of the files that drive those jobs, n
   - the engine's tests and fixtures, `engine.json` and `VERSION` need the engine job only: the app builds none of them.
     The captured pages (`CAPTURES`) keep both: the app's own tests read them from the source tree;
   - `.github/workflows/ci.yml` needs a job only when that job's definition, or that of a job it needs, differs between
-    the two files given by --base-workflow and --head-workflow. This script and `ci_scope.py` need neither: the
+    the two files given by --base-workflow and --head-workflow, or when a workflow-level key that jobs inherit does
+    (`INHERITED`). This script and `ci_scope.py` need neither: the
     `Fixture tooling tests` job tests them on Linux.
 It fails open: a workflow it is not given, cannot read or does not understand counts as a change of both jobs.
-Paths must be unquoted (`git -c core.quotePath=false diff`): a quoted non-ASCII path would match no rule.
+Paths must be unquoted (`git -c core.quotePath=false diff`); one that git still quotes (a quote, a backslash or a control
+character in its name) counts as a change of both jobs.
 
   git show origin/dev-swift:.github/workflows/ci.yml > /tmp/base-ci.yml
   git -c core.quotePath=false diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py \\
@@ -34,6 +36,12 @@ BUNDLED = re.compile(r"/Resources/")
 CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"
 ENGINE_ONLY = re.compile(r"^Packages/HFRKit/(Tests/.*|engine\.json|VERSION)$")
 
+# The workflow-level keys that change what a job does; `name`, `on` and `concurrency` do not.
+INHERITED = ("env", "defaults", "permissions")
+WORKFLOW_LEVEL = "<workflow>"  # their text in the result of job_blocks; no job id can hold a `<`
+TOP_KEY = re.compile(r"^([A-Za-z-]+):(?:\s|$)")
+# An alias or anchor where a YAML value starts: it can carry the text of one job into another.
+ALIAS = re.compile(r"(?:^\s*|[:,\[{-]\s+|[\[{])[&*][A-Za-z_]")
 JOB_HEADER = re.compile(r"^  ([A-Za-z_][A-Za-z0-9_-]*):\s*(?:#.*)?$")
 NEEDS = re.compile(r"^    needs:[ \t]*(.*)$", re.M)
 JOB_KEY = re.compile(r"^    (?:[A-Za-z-]+:(?:\s|$)|- )")
@@ -41,19 +49,28 @@ JOB_ID = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*")
 
 
 def job_blocks(text):
-    """{job id: its lines} of a workflow. The standard library has no YAML parser: jobs are cut at their headers, the
-    keys indented by two spaces under `jobs:`. A comment at that indent or less belongs to no job. Anything else there
-    is a layout this reader does not know: ValueError."""
-    blocks, job, inside, seen = {}, None, False, False
-    for number, line in enumerate(text.splitlines(), 1):
+    """{job id: its lines} of a workflow, plus the lines of the INHERITED keys under WORKFLOW_LEVEL. The standard library
+    has no YAML parser: jobs are cut at their headers, the keys indented by two spaces under `jobs:`. A comment at that
+    indent or less belongs to no job. Lines are kept as they are: a space after a `\\` breaks a shell command. A layout
+    this reader does not know raises ValueError."""
+    blocks, job, top, seen = {WORKFLOW_LEVEL: []}, None, None, set()
+    for number, line in enumerate(text.split("\n"), 1):
         stripped = line.strip()
         indent = len(line) - len(line.lstrip(" "))
-        if stripped and indent == 0 and not stripped.startswith("#"):
-            inside, job = bool(re.match(r"jobs:\s*(#.*)?$", line)), None
-            if inside and seen:
-                raise ValueError(f"line {number}: a second `jobs:`")
-            seen = seen or inside
-        elif not inside or (indent <= 2 and stripped.startswith("#")):
+        if stripped.startswith("#") and indent <= 2:
+            continue
+        if ALIAS.search(line) and not stripped.startswith("#"):
+            raise ValueError(f"line {number}: an alias or an anchor: {line!r}")
+        if stripped and indent == 0:
+            key = TOP_KEY.match(line)
+            if not key or key[1] in seen or (key[1] == "jobs" and not re.match(r"jobs:\s*(#.*)?$", line)):
+                raise ValueError(f"line {number}: not a workflow key: {line!r}")
+            top, job = key[1], None
+            seen.add(top)
+        if top != "jobs":
+            if top in INHERITED:
+                blocks[WORKFLOW_LEVEL].append(line)
+        elif indent == 0 and stripped:
             continue
         elif stripped and indent <= 2:
             header = JOB_HEADER.match(line)
@@ -64,9 +81,9 @@ def job_blocks(text):
         elif job is not None:
             if stripped and indent <= 4 and not stripped.startswith("#") and not JOB_KEY.match(line):
                 raise ValueError(f"line {number}: not a key of a job: {line!r}")
-            if stripped and indent > 4 and not any(blocks[job]):
+            if stripped and indent > 4 and not any(kept.strip() for kept in blocks[job]):
                 raise ValueError(f"line {number}: a job not indented by four spaces")
-            blocks[job].append(line.rstrip())
+            blocks[job].append(line)
         elif stripped:
             raise ValueError(f"line {number}: text before the first job")
     return {name: "\n".join(lines).strip("\n") for name, lines in blocks.items()}
@@ -77,26 +94,31 @@ def needed(block):
     found = list(NEEDS.finditer(block))
     if not found:
         return []
-    value = re.sub(r"\s+#.*$", "", found[0][1]).strip()
+    value = re.sub(r"(^|\s+)#.*$", "", found[0][1]).strip()
     if value.startswith("[") and value.endswith("]"):
         names = [name.strip() for name in value[1:-1].split(",")]
-    elif value and not value.startswith("#"):
+    elif value:
         names = [value]
     else:
         names = []
-        for line in block[found[0].end():].splitlines()[1:]:
+        for line in block[found[0].end():].split("\n")[1:]:
+            if not line.strip() or line.strip().startswith("#"):
+                continue
             item = re.match(r"^ {4,}-\s+(\S+)\s*(?:#.*)?$", line)
-            if not item:
-                break
-            names.append(item[1])
+            if item:
+                names.append(item[1])
+            elif JOB_KEY.match(line):
+                break  # the next key of the job
+            else:
+                raise ValueError(f"`needs:` not understood: {line!r}")
     if len(found) > 1 or not names or not all(JOB_ID.fullmatch(name) for name in names):
         raise ValueError(f"`needs:` not understood: {found[0][0]!r}")
     return names
 
 
 def definition(blocks, job):
-    """{job id: block} of `job` and of every job it needs, directly or not."""
-    found, todo = {}, [job]
+    """{job id: block} of `job` and of every job it needs, directly or not, with the workflow-level keys."""
+    found, todo = {WORKFLOW_LEVEL: blocks[WORKFLOW_LEVEL]}, [job]
     while todo:
         name = todo.pop()
         if name in found:
@@ -115,7 +137,7 @@ def workflow_needs(base_path, head_path):
             raise ValueError("--base-workflow and --head-workflow not given")
         blocks = []
         for path in (base_path, head_path):
-            with open(path, encoding="utf-8") as file:
+            with open(path, encoding="utf-8", newline="") as file:  # a CR is a change
                 blocks.append(job_blocks(file.read()))
         base, head = blocks
         return tuple(definition(base, job) != definition(head, job) for job in (APP_JOB, ENGINE_JOB))
@@ -126,7 +148,7 @@ def workflow_needs(base_path, head_path):
 
 def needs(path):
     """Return (app, engine) for one changed path other than ci.yml."""
-    if path in DRIVERS:
+    if path in DRIVERS or path.startswith('"'):
         return True, True
     if path in APP_ONLY_DRIVERS:
         return True, False

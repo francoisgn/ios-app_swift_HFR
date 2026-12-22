@@ -72,6 +72,9 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(ci_changes.classify(["Packages/HFRKit/ENGINE.md", "Packages/HFRKit/Package.swift"]),
                          (True, True))
 
+    def test_a_path_git_still_quotes_starts_both(self):
+        self.assertEqual(ci_changes.classify(['"App/a\\"b.swift"']), (True, True))
+
     def test_app_markdown_keeps_the_app_job(self):
         self.assertEqual(ci_changes.classify(["App/README.md"]), (True, False))
 
@@ -155,6 +158,8 @@ class WorkflowTests(unittest.TestCase):
         jobs = ci_changes.job_blocks(CI)
         self.assertLessEqual(both | {"app", "engine-apple", "verdict", "lint", "gitleaks"}, set(jobs))
         for job in jobs:
+            if job == ci_changes.WORKFLOW_LEVEL:
+                continue
             with self.subTest(job=job):
                 self.assertEqual(self.outcome(self.edit(job)), (job in both or job == "app", job in both or job == "engine-apple"))
                 self.assertEqual(self.outcome(CI, base=self.edit(job)), self.outcome(self.edit(job)))
@@ -166,12 +171,33 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotEqual(head, CI)
             self.assertEqual(self.outcome(head), (False, False))
 
+    def test_a_workflow_level_key_that_jobs_inherit_runs_both(self):
+        for name, head in (("env", CI.replace("\njobs:\n", "\nenv:\n  DEVELOPER_DIR: /nowhere\n\njobs:\n")),
+                           ("env after the jobs", CI + "\nenv:\n  DEVELOPER_DIR: /nowhere\n"),
+                           ("defaults", CI.replace("\njobs:\n", "\ndefaults:\n  run:\n    shell: sh\n\njobs:\n")),
+                           ("permissions", CI.replace("\npermissions:\n  contents: read\n", "\npermissions: {}\n"))):
+            with self.subTest(name):
+                self.assertNotEqual(head, CI)
+                self.assertEqual(self.outcome(head), (True, True))
+                self.assertEqual(self.outcome(CI, base=head), (True, True))
+                self.assertEqual(self.err.getvalue(), "")  # compared, not refused
+
+    def test_white_space_that_breaks_a_command_is_a_change(self):
+        head = CI.replace("xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \\\n",
+                          "xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \\ \n")
+        self.assertNotEqual(head, CI)
+        self.assertEqual(self.outcome(head), (True, False))
+        self.assertEqual(self.outcome(CI.replace("\n", "\r\n")), (True, True))
+
     def test_a_job_needed_through_another_one_or_no_longer_needed(self):
         flow = "jobs:\n  a:\n    runs-on: x\n  b:\n    needs: a\n  app:\n    needs:\n      - b  # why\n  engine-apple:\n    runs-on: y\n"
         self.assertEqual(self.outcome(flow, base=flow), (False, False))
         self.assertEqual(self.outcome(flow.replace("runs-on: x", "runs-on: z"), base=flow), (True, False))
         self.assertEqual(self.outcome(flow.replace("      - b  # why\n", "      - a\n"), base=flow), (True, False))
         self.assertEqual(self.outcome(flow.replace("runs-on: y", "runs-on: z"), base=flow), (False, True))
+        for between in ("      # and\n", "\n", "    # and\n"):  # a comment or a blank line does not end the list
+            listed = flow.replace("      - b  # why\n", "      - b\n" + between + "      - c\n    runs-on: x\n") + "  c:\n    runs-on: c1\n"
+            self.assertEqual(self.outcome(listed.replace("c1", "c2"), base=listed), (True, False))
 
     def test_what_cannot_be_compared_runs_both(self):
         renamed = CI.replace("\n  app:\n", "\n  app-tests:\n")
@@ -180,6 +206,10 @@ class WorkflowTests(unittest.TestCase):
                  "quoted needs": CI.replace("\n    needs: [scope, app-changes, mac-ci-flag]", '\n    "needs": [scope]'),
                  "unknown needs": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [nowhere]"),
                  "needs on several lines": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [scope,\n      app-changes]"),
+                 "text in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]",
+                                                      "needs:\n      - scope\n      app-changes"),
+                 "alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *common\n"),
+                 "anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &common\n      A: b\n"),
                  "other indentation": "jobs:\n  app:\n      needs: b\n  engine-apple:\n      needs: b\n"}
         for name, text in cases.items():
             with self.subTest(name):

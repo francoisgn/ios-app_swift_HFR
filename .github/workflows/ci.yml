@@ -256,8 +256,8 @@ jobs:
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # The rule is scripts/ci_changes.py (tested in scripts/tests). No macOS job: Markdown under Packages/ outside a Resources/ folder (#1106),
-          # the CI scripts, and a change to this file that leaves the definition of a macOS job, and of the jobs it needs, as it is on the
-          # base (#1111). Engine job only: the engine's tests, engine.json and VERSION; the captured pages keep both, the app's tests read them.
+          # the CI scripts, and a change to this file that leaves the definition of a macOS job, of the jobs it needs and of the workflow-level
+          # keys they inherit as they are on the base (#1111). Engine job only: the engine's tests, engine.json and VERSION; the captured pages keep both, the app's tests read them.
           # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change". An unreadable
           # base copy of this file is not a failure: the script then finds nothing to compare and runs both jobs.
           git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
