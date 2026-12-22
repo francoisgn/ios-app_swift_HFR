@@ -4,7 +4,7 @@
 - Work goes to `dev-swift` by PR (squash). A build from Xcode on `dev-swift` is the quick check.
 - A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build of « HFR β » through Xcode Cloud.
 - A PR `beta → master`, merged with a merge commit, is the App Store release of the same record « HFR β » (later: the App Store pipeline is not set up yet).
-- One app identity in every configuration (operator, 2026-12-12, #1019): bundle id `com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, display name « HFR β », App Store Connect record « HFR β » (id 6846205254).
+- One app identity in every configuration ([ADR 0018](adr/0018-one-app-identity.md)): bundle id `com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, display name « HFR β », App Store Connect record « HFR β » (id 6846205254).
 
 Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §Model A), adopted by the operator on 2026-12-11 (#1007), when this repository became an independent project.
 

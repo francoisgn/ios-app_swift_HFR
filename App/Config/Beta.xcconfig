@@ -1,6 +1,6 @@
 // The TestFlight flavour of the app (LOT-161 step 1, operator decision of 2026-11-27 on #251): configuration `Beta`,
 // scheme `SwiftHFR Beta`, with its own primary icon (Icon-BETA, #1013) and product name (« HFR Beta », Xcode Cloud's list).
-// The fork has one app identity in every configuration (operator, 2026-12-12, #1019): the App Store Connect record « HFR β »,
+// The fork has one app identity in every configuration (ADR 0018, #1019): the App Store Connect record « HFR β »,
 // bundle id com.francois-g.hfrbeta on the operator's team 6CG7VUW5Q9, display name « HFR β ». TestFlight (branch `beta`)
 // and the App Store (branch `master`) publish that same record, so the values below equal the project's Debug and
 // Release ones; they stay here because the target's Beta configuration takes them from this file.
@@ -13,3 +13,4 @@ PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta
 INFOPLIST_KEY_CFBundleDisplayName = HFR β
 DEVELOPMENT_TEAM = 6CG7VUW5Q9
 CODE_SIGN_STYLE = Automatic
+APP_CHANNEL = beta

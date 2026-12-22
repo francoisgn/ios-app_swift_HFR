@@ -36,7 +36,7 @@ Steps, in order (each failure stops the script):
 | 6 | `ExportOptions.plist`: `method` `app-store-connect`, `destination` `export`, `manageAppVersionAndBuildNumber` NO (the build number is ours), `uploadSymbols` YES, `signingStyle`, optional `teamID`, `testFlightInternalTestingOnly`, and for manual signing `provisioningProfiles` {bundle id → profile name} plus `signingCertificate` when `HFR_SIGNING_CERTIFICATE` is set (unset: Xcode's selector picks a distribution certificate); `plutil -lint` | yes | yes |
 | 7 | `xcodebuild -exportArchive` → `.ipa` | signed only | yes |
 | 8 | Release notes draft from `scripts/release-notes.template.md` (below) | yes | yes |
-| 9 | Confirmation on `/dev/tty` (prompt and answer): the operator types `upload <bundle id> <version> (<build>)` (the app record is in the phrase, so a beta phrase never confirms a store upload); `/dev/tty` cannot be opened → refused at step 1, before any fetch or build | — | yes |
+| 9 | Confirmation on `/dev/tty` (prompt and answer): the operator types `upload <beta or store> <bundle id> <version> (<build>)` (both channels share one record, so the channel is in the phrase: a beta phrase never confirms a store upload); `/dev/tty` cannot be opened → refused at step 1, before any fetch or build | — | yes |
 | 10 | `xcrun altool --upload-package <ipa> --api-key <id> --api-issuer <issuer> --p8-file-path <p8>` | never | after step 9 |
 
 Flags checked against the local Xcode 27.2 (`xcrun altool --help`, altool 27.10.4; `xcodebuild -help`, export option keys), not
@@ -115,11 +115,11 @@ operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») i
 `hfrplus-swift.red.super` on `QMG83DG7YP`. The App ID and the record are created by the operator, no longer by ezzz
 (ezzz/HFRnow#1134 stays about the store app). The verification notes further down keep the old id: they record what was run then.
 
-**One identity for the fork (operator, 2026-12-12, [#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)):**
+**One identity ([ADR 0018](../adr/0018-one-app-identity.md), operator, 2026-12-21; [#1019](https://github.com/francoisgn/ios-app_swift_HFR/issues/1019)):**
 Debug, Release and Beta all carry `com.francois-g.hfrbeta` on team `6CG7VUW5Q9`, display name « HFR β »; TestFlight
 (`beta`) and the App Store (`master`) publish the same record « HFR β » ([DELIVERY](../DELIVERY.md)). The store run
 (`scripts/release-testflight.sh` without `--beta`) therefore expects that id too and has no legacy floor. The Beta configuration
-stays the TestFlight flavour (icon Icon-BETA, product name « HFR Beta », internal testing only, its build counter);
+stays the TestFlight flavour (icon Icon-BETA, product name « HFR Beta », internal testing only);
 `hfrplus.red.super` and `QMG83DG7YP` are the legacy app's, the behaviour reference, and never this app's identity.
 
 ### Configuration and scheme
@@ -152,15 +152,17 @@ by itself. Not wanted: Push Notifications, Associated Domains (out of scope abov
 
 ### Beta numbering rule
 - The beta record is a new app: **no legacy floor**; `--version` is required (5.0 while `MARKETING_VERSION` is 5.0).
-- **Its own build counter, from 1**, +1 per upload, never reused, across versions (option A's monotonic rule applied to the
-  beta record; the legacy-counter question of #251 only concerns the final in-place update). Integers only.
-- The last uploaded beta build is kept **outside the repository** in `~/.config/swifthfr/beta-build-number`
+- **One build counter for the record, from 1**, +1 per upload, never reused, across versions and channels (option A's
+  monotonic rule; the record is shared with the store run, ADR 0018). Integers only for a beta.
+- The last uploaded build, beta or store, is kept **outside the repository** in `~/.config/swifthfr/beta-build-number`
   (`HFR_BETA_COUNTER`, absolute path, refused inside the repository). "Inside" is decided by git, not by comparing
   strings: the nearest existing folder of the path is asked for its top level (`git -C <dir> rev-parse --show-toplevel`),
   which catches another letter case, a symlink or a sub-folder still to create; the same check covers the API key file
-  and the settings file. Without `--build`, the script uses counter + 1
-  (1 when the file is missing); `--build N` at or below the counter is warned in a dry run and refused with `--upload`.
-  The script writes the counter only after a successful upload: a dry run never consumes a number. App Store Connect
+  and the settings file. Without `--build`, a beta run uses counter + 1
+  (1 when the file is missing); in both runs `--build N` at or below the counter is warned in a dry run and refused with
+  `--upload` (a dotted store build counts by its first number).
+  The script writes the counter only after a successful upload, of either channel: a dry run never consumes a number.
+  Xcode Cloud numbers its own builds and does not touch the counter: after one, set the counter by hand before an upload from the Mac. App Store Connect
   stays the authority: uploading from a second Mac needs that Mac's counter set by hand (or `--build`).
 - Tags: `swifthfr-beta-<version>-<build>`; the release notes list the changes since the last `swifthfr-beta-*` tag.
 
@@ -197,7 +199,7 @@ tester; create the internal testing group with ezzz and the operator. The operat
    and bundle-id checks, `ExportOptions.plist`, notes; nothing sent to Apple).
 2. Operator: `scripts/release-testflight.sh --beta --version 5.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
    (signed archive and export; nothing uploaded, counter untouched).
-3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload com.francois-g.hfrbeta 5.0 (N)`. Then
+3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload beta com.francois-g.hfrbeta 5.0 (N)`. Then
    record the build on #251, add the build to the internal group if it is not automatic, paste the notes in "What to
    Test", tag `swifthfr-beta-5.0-N` (operator-confirmed push).
 
@@ -207,8 +209,8 @@ tester; create the internal testing group with ezzz and the operator. The operat
   finds nothing there. Accounts are logged in again.
 - **The app's iCloud key-value store** (ADR 0013 line 115 derives it from the bundle id): since #1019 TestFlight and store
   builds share it, being one App ID.
-- **One record, two channels** (#1019): a store run's `--build` and the beta counter number builds of the same record;
-  App Store Connect refuses a build number already used for a version, so pick a store `--build` above the beta counter.
+- **One record, two channels** ([ADR 0018](../adr/0018-one-app-identity.md)): store and beta builds are numbered in one sequence; the
+  script refuses a build at or below the shared counter and advances it after an upload of either channel.
 - Since #1013 the beta has its own primary icon (Icon-BETA); since #1019 it is the same app as a store build (same id and
   display name « HFR β »): installing one replaces the other.
 - The counter is per Mac (above).

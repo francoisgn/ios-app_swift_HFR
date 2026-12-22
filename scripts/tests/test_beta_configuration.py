@@ -1,10 +1,11 @@
 """Tests for the app's identity and its internal-TestFlight Beta configuration (LOT-161 step 1, #251; #1019).
 
-The fork has one app identity in every configuration (operator, 2026-12-12, #1019): bundle id com.francois-g.hfrbeta,
+The fork has one app identity in every configuration (ADR 0018, #1019): bundle id com.francois-g.hfrbeta,
 team 6CG7VUW5Q9, display name « HFR β ». The Beta configuration takes its values from App/Config/Beta.xcconfig: a
 target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read the project file itself.
 They also check the release script's argument rules that run before any build.
 """
+import plistlib
 import re
 import subprocess
 import unittest
@@ -105,6 +106,17 @@ class BetaConfigurationTests(unittest.TestCase):
         self.assertEqual(xcconfig_value(text, "INFOPLIST_KEY_CFBundleDisplayName"), DISPLAY_NAME)
         self.assertEqual(xcconfig_value(text, "DEVELOPMENT_TEAM"), TEAM)
         self.assertEqual(xcconfig_value(text, "CODE_SIGN_STYLE"), "Automatic")
+
+    def test_each_configuration_names_its_channel(self):
+        # One bundle id for TestFlight and the App Store (ADR 0018): the User-Agent's channel comes from the configuration.
+        shared = (CONFIG_DIR / "Shared.xcconfig").read_text(encoding="utf-8")
+        self.assertEqual(xcconfig_value(shared, "APP_CHANNEL"), "dev")
+        self.assertEqual(xcconfig_value(shared, "APP_CHANNEL[config=Release]"), "appstore")
+        self.assertEqual(xcconfig_value(BETA_XCCONFIG.read_text(encoding="utf-8"), "APP_CHANNEL"), "beta")
+        # A setting in the project file would win over the xcconfig files.
+        self.assertNotIn("APP_CHANNEL", self.project)
+        info = plistlib.loads((CONFIG_DIR / "Info-Keys.plist").read_bytes())
+        self.assertEqual(info.get("AppChannel"), "$(APP_CHANNEL)")
 
     def test_beta_build_settings_otherwise_match_release(self):
         app = configurations(self.project, APP_TARGET_LIST)

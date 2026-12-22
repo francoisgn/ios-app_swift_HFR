@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 SCRIPT = ROOT / "scripts/release-testflight.sh"
 TEMPLATE = ROOT / "scripts/release-notes.template.md"
-# One app identity for both runs (operator, 2026-12-12, #1019): TestFlight and the App Store publish the record « HFR β ».
+# One app identity for both runs (ADR 0018, #1019): TestFlight and the App Store publish the record « HFR β ».
 APP_ID = "com.francois-g.hfrbeta"
 # The legacy app's id (ezzz's record): an archive that carries it is refused by both runs.
 LEGACY_ID = "hfrplus.red.super"
@@ -173,8 +173,8 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
         with open(self.out / "ExportOptions.plist", "rb") as handle:
             return plistlib.load(handle)
 
-    def phrase(self, bundle_id: str, version: str, build: str) -> str:
-        return f"upload {bundle_id} {version} ({build})"
+    def phrase(self, channel: str, version: str, build: str, bundle_id: str = APP_ID) -> str:
+        return f"upload {channel} {bundle_id} {version} ({build})"
 
     # ------------------------------------------------------------ app record and scheme
     def test_archive_with_an_empty_key_is_refused_without_printing_values(self):
@@ -234,20 +234,20 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
     def test_counter_inside_the_repository_is_refused(self):
         rc, out = self.run_plain("--beta", "--version", "5.0", "--dry-run",
                                  HFR_BETA_COUNTER=str(self.repo / "not/yet/created/counter"))
-        self.assert_refused_inside(rc, out, "The beta counter is inside the repository")
+        self.assert_refused_inside(rc, out, "The build counter is inside the repository")
 
     def test_counter_through_a_symlink_to_the_repository_is_refused(self):
         (self.tmp / "link").symlink_to(self.repo)
         rc, out = self.run_plain("--beta", "--version", "5.0", "--dry-run",
                                  HFR_BETA_COUNTER=str(self.tmp / "link/new-folder/counter"))
-        self.assert_refused_inside(rc, out, "The beta counter is inside the repository")
+        self.assert_refused_inside(rc, out, "The build counter is inside the repository")
 
     def test_counter_in_another_letter_case_is_refused(self):
         variant = str(self.repo).swapcase()
         if not os.path.isdir(variant):
             self.skipTest("case-sensitive file system")
         rc, out = self.run_plain("--beta", "--version", "5.0", "--dry-run", HFR_BETA_COUNTER=variant + "/counter")
-        self.assert_refused_inside(rc, out, "The beta counter is inside the repository")
+        self.assert_refused_inside(rc, out, "The build counter is inside the repository")
 
     def test_key_file_in_another_letter_case_is_refused(self):
         key = self.repo / "AuthKey_TEST.p8"
@@ -297,9 +297,9 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
     def test_a_reused_beta_build_is_refused_before_the_archive(self):
         self.counter.write_text("3\n")
         rc, out = self.run_tty("--beta", "--version", "5.0", "--build", "3", "--upload",
-                               answer=self.phrase(APP_ID, "5.0", "3"))
+                               answer=self.phrase("beta", "5.0", "3"))
         self.assertEqual(rc, 1, out)
-        self.assertIn("is not above the last uploaded beta build 3", out)
+        self.assertIn("build 3 is not above the last uploaded build 3", out)
         self.assertEqual([c for c in self.calls("xcodebuild") if "archive" in c], [])
         self.assertEqual(self.calls("xcrun"), [])
 
@@ -313,15 +313,47 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
 
     def test_a_phrase_for_another_build_does_not_confirm_an_upload(self):
         # Both runs publish one record (#1019): the phrase still names the record, the version and the build.
-        rc, out = self.run_tty("--version", "5.0", "--build", "2", "--upload", answer=self.phrase(APP_ID, "5.0", "1"))
+        rc, out = self.run_tty("--version", "5.0", "--build", "2", "--upload", answer=self.phrase("store", "5.0", "1"))
         self.assertEqual(rc, 1, out)
-        self.assertIn(f'Type "{self.phrase(APP_ID, "5.0", "2")}"', out)
+        self.assertIn(f'Type "{self.phrase("store", "5.0", "2")}"', out)
         self.assertIn("Not confirmed", out)
+        self.assertEqual(self.calls("xcrun"), [])
+
+    def test_a_phrase_for_the_other_channel_does_not_confirm_an_upload(self):
+        # One bundle id for both channels (ADR 0018): only the channel word tells the two phrases apart.
+        self.counter.write_text("3\n")
+        for args, other in ((("--version", "5.0", "--build", "4"), "beta"), (("--beta", "--version", "5.0"), "store")):
+            rc, out = self.run_tty(*args, "--upload", answer=self.phrase(other, "5.0", "4"))
+            self.assertEqual(rc, 1, out)
+            self.assertIn("Not confirmed", out)
+        self.assertEqual(self.calls("xcrun"), [])
+        self.assertEqual(self.counter.read_text(), "3\n")
+
+    def test_a_store_upload_advances_the_shared_counter(self):
+        # One record, one sequence of builds: the next beta must not take the store build's number again.
+        self.counter.write_text("3\n")
+        rc, out = self.run_tty("--version", "5.0", "--build", "7", "--upload", answer=self.phrase("store", "5.0", "7"))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.counter.read_text(), "7\n")
+
+    def test_a_dotted_store_build_advances_the_counter_to_its_first_number(self):
+        self.counter.write_text("3\n")
+        rc, out = self.run_tty("--version", "5.0", "--build", "7.2", "--upload", answer=self.phrase("store", "5.0", "7.2"))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.counter.read_text(), "7\n")
+
+    def test_a_store_build_not_above_the_counter_is_refused_before_the_archive(self):
+        self.counter.write_text("3\n")
+        for build in ("3", "2", "3.1"):
+            rc, out = self.run_tty("--version", "5.0", "--build", build, "--upload", answer=self.phrase("store", "5.0", build))
+            self.assertEqual(rc, 1, out)
+            self.assertIn(f"build {build} is not above the last uploaded build 3", out)
+        self.assertEqual([c for c in self.calls("xcodebuild") if "archive" in c], [])
         self.assertEqual(self.calls("xcrun"), [])
 
     def test_a_failed_upload_leaves_the_counter(self):
         self.counter.write_text("3\n")
-        rc, out = self.run_tty("--beta", "--version", "5.0", "--upload", answer=self.phrase(APP_ID, "5.0", "4"),
+        rc, out = self.run_tty("--beta", "--version", "5.0", "--upload", answer=self.phrase("beta", "5.0", "4"),
                                STUB_ALTOOL_RC="1")
         self.assertNotEqual(rc, 0, out)
         self.assertEqual(len(self.calls("xcrun")), 1)
@@ -329,7 +361,7 @@ class ReleaseScriptSafetyTests(unittest.TestCase):
 
     def test_a_confirmed_beta_upload_sends_the_package_and_advances_the_counter(self):
         self.counter.write_text("3\n")
-        rc, out = self.run_tty("--beta", "--version", "5.0", "--upload", answer=self.phrase(APP_ID, "5.0", "4"),
+        rc, out = self.run_tty("--beta", "--version", "5.0", "--upload", answer=self.phrase("beta", "5.0", "4"),
                                HFR_INTERNAL_ONLY="0")
         self.assertEqual(rc, 0, out)
         self.assertIn("internal testing only", out)

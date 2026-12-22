@@ -40,10 +40,11 @@ Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --versi
 configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-BETA, product name « HFR Beta »),
 released with `scripts/release-testflight.sh --beta`.
 
-The app has one identity in every configuration (Debug, Release, Beta; operator, 2026-12-12, #1019): bundle id
+The app has one identity in every configuration (Debug, Release, Beta; [ADR 0018](../docs/adr/0018-one-app-identity.md)): bundle id
 `com.francois-g.hfrbeta` (tests `com.francois-g.hfrbeta.tests`), team `6CG7VUW5Q9`, display name « HFR β », the App Store
 Connect record « HFR β », which TestFlight (`beta`) and the App Store (`master`) both publish ([DELIVERY](../docs/DELIVERY.md)).
-Signing is automatic; a device build needs that team's account in Xcode. Never commit certificates, profiles or `xcuserdata/`.
+The channel the app names in its User-Agent is the build setting `APP_CHANNEL` (`dev`, `beta`, `appstore`), not the bundle id.
+A local build has the same id as the installed app: it replaces it and opens its data. Signing is automatic; a device build needs that team's account in Xcode. Never commit certificates, profiles or `xcuserdata/`.
 
 ## API keys (ADR 0007)
 
