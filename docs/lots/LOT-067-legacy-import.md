@@ -1,6 +1,6 @@
 # LOT-067 — Legacy data import on update
 
-> Superseded in part by [ADR 0017](../adr/0017-app-identity-and-direction.md) (2026-12-13): HFR β ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super` (Q-1 below), so it does not read the legacy app's container; HFR β does not compete with Super HFR+ (AGENTS.md §1, #1063).
+> Superseded in part by [ADR 0017](../adr/0017-app-identity-and-direction.md) (2026-12-13) and [ADR 0018](../adr/0018-one-app-identity.md) (2026-12-22, one identity): HFR β ships under its own identity (`com.francois-g.hfrbeta`), not as an in-place update of `hfrplus.red.super` (Q-1 below), so it does not read the legacy app's container; HFR β does not compete with Super HFR+ (AGENTS.md §1, #1063).
 
 - **Module:** HFRStorage
 - **Difficulty / model:** difficult (Opus 5.5 → Fable 5.1)

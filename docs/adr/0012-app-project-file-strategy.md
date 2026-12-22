@@ -2,6 +2,8 @@
 
 **Status:** Accepted — 2026-10-27 (LOT-080)
 
+> Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): the signing identity below (team `QMG83DG7YP`, bundle id `hfrplus.red.super`) is the legacy app's; this app's is `com.francois-g.hfrbeta` on team `6CG7VUW5Q9`.
+
 ## Context
 The iOS app target (`App/`, iOS 27) needs a project file that several agents and contributors edit in parallel, that CI builds with `xcodebuild` on the `xcode-27` runners, and that links the local `Packages/HFRKit` engine.
 Classic Xcode projects list every source file in `project.pbxproj`: each new file is a project-file change, and parallel branches conflict there on almost every merge.
