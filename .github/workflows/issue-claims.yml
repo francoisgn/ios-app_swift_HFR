@@ -1,6 +1,6 @@
 name: Issue claims
 
-# `/claim <session-id>` and `/release` comments on issues (AGENTS.md §5): keeps the `status: claimed` label in step with
+# `/claim <session-id>` and `/release` (or `/unclaim`) comments on issues (AGENTS.md §5): keeps the `status: claimed` label in step with
 # the active claim and answers a refused claim. Runs from the default branch; comment text is only parsed, never run.
 # The default branch is dev-swift (#1007): it runs once GitHub Actions are enabled on the repository; while they are off,
 # status: claimed is set by hand (docs/agents/ORCHESTRATION.md).

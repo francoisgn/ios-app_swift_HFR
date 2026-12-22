@@ -6,6 +6,8 @@
 - **Depends on:** LOT-122 (appearance model); PR 4 only: LOT-188 (theme engine, #729)
 - **Contract:** [THEMES.md](../THEMES.md) §4 (decorations), §5 (seasons and events), §6 (illustration style), §7 (layouts). This file says how the app does it and what each PR delivers; it does not repeat the contract.
 
+> **Since #1026** (2026-12-14, [ADR 0017](../adr/0017-app-identity-and-direction.md) C1): there is no Legacy theme, so Noël soft draws no red accent (it changes no colour of the user's theme), and the Legacy rules of #1842 (nothing seasonal under Legacy, `season.legacyRestored`, `season.<family>.<year>.autoSwitched`) went with it. [THEMES](../THEMES.md) §5 holds the rules; the text below is the lot's record.
+
 Delivery, per the issue's minimal slice: **PR 1** scheduler, settings section, Noël soft, arrival alert; **PR 2** sleigh and crossing objects; **PR 3** elves (packing animation); **PR 4** Noël abusé (needs LOT-188).
 
 ## Legacy sources

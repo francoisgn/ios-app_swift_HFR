@@ -109,7 +109,7 @@ struct QualityAlertRow: View {
             TitledInfoRow(
                 title: row.title, titleWeight: row.isNew ? .bold : .regular,
                 titleStyle: row.isNew ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary), titleTextStyle: row.titleStyle,
-                info: RowInfo(leading: "par \(row.item.initiator)", trailing: QualityAlertAge.label(since: row.item.publishedAt, now: now))
+                info: RowInfo(leading: row.infoLeading, trailing: QualityAlertAge.label(since: row.item.publishedAt, now: now))
             )
             Text(row.item.comment.isEmpty ? row.item.title : "\(row.item.title)\n\(row.item.comment)")
                 .scaledFont(.footnote).foregroundStyle(.secondary)

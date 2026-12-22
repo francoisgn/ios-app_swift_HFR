@@ -330,6 +330,8 @@ final class RootModel {
             if favorites.selectedSource?.favoritesMode != options.mode { favorites.selectedSource = TopicSource(mode: options.mode) }
         }
         if badge != privateMessageBadgeEnabled { privateMessageBadgeEnabled = badge }
+        // « Alertes confirmées seulement » (#1067): the Plus badge follows without a relaunch.
+        qualityAlerts.reloadSettings()
         if minimize != minimizesTabBarOnScroll { minimizesTabBarOnScroll = minimize }
     }
 

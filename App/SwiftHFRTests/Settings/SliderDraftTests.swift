@@ -7,23 +7,24 @@ import Testing
 struct SliderDraftTests {
     @Test func aDragWritesTheStoreOnceOnRelease() {
         let store = CountingStore()
-        let model = ThemeSettingsModel(store: store)
+        let model = GeneralSettingsModel(store: store)
         var draft = SliderDraft<Double>()
-        // The same two calls the slider's binding and `onEditingChanged` make in the views.
-        func move(_ value: Double) { draft.move(to: value) { model.darkBrightness = $0 } }
-        func editing(_ isOn: Bool) { draft.editingChanged(isOn) { model.darkBrightness = $0 } }
+        // The same two calls `TextSizeRow`'s slider binding and `onEditingChanged` make (#1026: the Legacy theme's brightness
+        // slider, this test's first subject, left with it).
+        func move(_ value: Double) { draft.move(to: value) { model.textSizePercent = Int($0.rounded()) } }
+        func editing(_ isOn: Bool) { draft.editingChanged(isOn) { model.textSizePercent = Int($0.rounded()) } }
 
         editing(true)
-        for tick in 1...199 { move(0.3 + Double(tick) * 0.001) }
-        move(0.5)
+        for tick in 1...39 { move(80 + Double(tick)) }
+        move(120)
         #expect(store.writes == 0)
-        #expect(draft.shown(saved: model.darkBrightness) == 0.5)
-        #expect(model.darkBrightness == 1)
+        #expect(draft.shown(saved: Double(model.textSizePercent)) == 120)
+        #expect(model.textSizePercent == 100)
 
         editing(false)
         #expect(store.writes == 1)
-        #expect(model.darkBrightness == 0.5)
-        #expect(draft.shown(saved: model.darkBrightness) == 0.5)
+        #expect(model.textSizePercent == 120)
+        #expect(draft.shown(saved: Double(model.textSizePercent)) == 120)
     }
 
     @Test func aTapWithoutMovementSavesNothing() {

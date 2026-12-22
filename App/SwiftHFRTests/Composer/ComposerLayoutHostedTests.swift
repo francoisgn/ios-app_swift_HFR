@@ -35,15 +35,11 @@ struct ComposerLayoutHostedTests {
 
     private func host(
         size: DynamicTypeSize, text: String, model: ReplyComposerModel = ComposerFixture.model(poster: ScriptedPoster([])),
-        placement: ComposerPlacement = .sheet, modern: Bool = true, keyboard: CGFloat? = nil
+        placement: ComposerPlacement = .sheet, keyboard: CGFloat? = nil
     ) async throws -> ProbeBox {
         let box = ProbeBox()
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
-        // The modern composer's layout (#854, #895): its switch is off by default since #855.
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: modern)
         let view = ReplyComposerView(model: model, placement: placement) { _ in }
-            .environment(settings)
             .environment(\.dynamicTypeSize, size)
             .environment(\.composerLayoutProbe, box.probe)
             .appTypography(TextScale(percent: 100), density: .regular)
@@ -197,12 +193,12 @@ struct ComposerLayoutHostedTests {
     }
 
     /// #1126 (delta review): at every text size the three buttons' drawn circles stay inside the screen's edges and apart, in the
-    /// floating row and in legacy's bar (the default with the modern composer off). The circles are probed, not their hit areas:
+    /// floating row (legacy's bar, an iPad's only since #1034, is not probed here). The circles are probed, not their hit areas:
     /// a hit area is never wider than its slot, the circle drawn inside it can be.
-    @Test(arguments: [(true, DynamicTypeSize.accessibility5), (true, .accessibility3), (false, .accessibility5), (false, .large)])
-    func theThreeCirclesFitBetweenTheScreensEdges(modern: Bool, size: DynamicTypeSize) async throws {
+    @Test(arguments: [DynamicTypeSize.accessibility5, .accessibility3, .large])
+    func theThreeCirclesFitBetweenTheScreensEdges(size: DynamicTypeSize) async throws {
         guard isPhone else { return }
-        let box = try await host(size: size, text: "Bonjour", modern: modern)
+        let box = try await host(size: size, text: "Bonjour")
         let close = try #require(box.frames[.closeCircle])
         let drafts = try #require(box.frames[.draftsCircle])
         let send = try #require(box.frames[.sendCircle])

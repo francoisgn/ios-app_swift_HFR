@@ -16,7 +16,7 @@ struct ReaderSideColumnTests {
         return [red, green, blue, alpha]
     }
 
-    /// Every theme of the gallery, selected the way the settings do (Legacy and the seasonal themes included).
+    /// Every theme of the gallery, selected the way the settings do (the seasonal themes included).
     private static func appearances() -> [(id: String, appearance: ThemeAppearance)] {
         ThemeCatalog.bundled.themes.map { theme in
             let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: .bundled)
@@ -26,7 +26,7 @@ struct ReaderSideColumnTests {
     }
 
     @Test func theBundledThemesAreFound() {
-        #expect(Self.appearances().count >= 8, "Legacy, Swift, Rétro, the OG themes, Noël abusé and Spooktober")
+        #expect(Self.appearances().count >= 7, "Swift, Rétro, the OG themes, Noël abusé and Spooktober (no Legacy theme, #1026)")
     }
 
     @Test func theSideColumnIsTheReaderPageBackgroundForEveryBundledTheme() {

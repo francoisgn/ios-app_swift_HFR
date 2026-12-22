@@ -24,8 +24,37 @@ class ParseCommandTests(unittest.TestCase):
         self.assertEqual(ic.parse_command("/release"), ("release", None))
         self.assertEqual(ic.parse_command("/release mac/M1"), ("release", "mac/M1"))
 
+    def test_unclaim_is_a_synonym_of_release(self):
+        self.assertEqual(ic.parse_command("/unclaim"), ("release", None))
+        self.assertEqual(ic.parse_command("/unclaim mac/M1"), ("release", "mac/M1"))
+        self.assertIsNone(ic.parse_command("/unclaimed cloud/a"))
+
 
 class ReplayTests(unittest.TestCase):
+    def test_unclaim_frees_then_next_claim_holds(self):
+        state = ic.replay([comment("/claim cloud/a"), comment("/unclaim"), comment("/claim cloud/b")])
+        self.assertEqual((state.holder, state.refused), ("cloud/b", []))
+
+    def test_unclaim_by_holder_frees(self):
+        state = ic.replay([comment("/claim cloud/a"), comment("/unclaim cloud/a")])
+        self.assertIsNone(state.holder)
+
+    def test_unclaim_naming_another_session_is_ignored(self):
+        state = ic.replay([comment("/claim cloud/a"), comment("/unclaim cloud/b")])
+        self.assertEqual(state.holder, "cloud/a")
+
+    def test_unclaim_from_an_outsider_is_ignored(self):
+        state = ic.replay([comment("/claim cloud/a"), comment("/unclaim", "NONE")])
+        self.assertEqual(state.holder, "cloud/a")
+
+    def test_mixed_release_and_unclaim_sequence(self):
+        state = ic.replay([
+            comment("/claim cloud/a"), comment("/release"), comment("/claim cloud/b"), comment("/unclaim cloud/b"),
+            comment("/claim cloud/c"), comment("/unclaim cloud/a"), comment("/release cloud/c"),
+        ])
+        self.assertIsNone(state.holder)
+        self.assertEqual(state.refused, [])
+
     def test_first_claim_wins_and_second_is_refused(self):
         state = ic.replay([comment("/claim cloud/a"), comment("/claim cloud/b")])
         self.assertEqual(state.holder, "cloud/a")

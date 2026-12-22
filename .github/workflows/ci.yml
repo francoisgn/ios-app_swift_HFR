@@ -62,6 +62,12 @@ jobs:
         run: |
           git fetch --no-tags origin "$BASE_REF"
           python3 tooling/docs/ledger.py guard --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
+      - name: A change to the HFRKit core adds a CHANGELOG line; VERSION is X.Y.Z (Packages/HFRKit/ENGINE.md)
+        if: github.event_name == 'pull_request'
+        env: { BASE_REF: "${{ github.base_ref }}", HEAD_REF: "${{ github.head_ref }}" }
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          python3 scripts/hfrkit-drift.py check --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
       - name: The Ledger section of the PR body, when there is one, parses (the label is not read, #826)
         if: github.event_name == 'pull_request'
         env:
@@ -427,7 +433,8 @@ jobs:
 
   # The required check that is never skipped (#1010). Every other check of this workflow can report « skipped », which a
   # ruleset counts as passed: on a draft, a promotion, or a second PR on the same commit. This job alone says whether
-  # the commit was verified: it fails on any failed or cancelled job, on a draft, and on a PR into beta/master that is
+  # the commit was verified: it fails on any job result other than success or skipped (#1072), on a draft, and on a PR into
+  # beta/master that is
   # neither a promotion nor a hotfix; it passes a run where nothing ran only for a promotion (scripts/ci_scope.py).
   # Its draft-time failure also stays the newest result until a ready run has finished, so marking a draft ready and
   # merging at once is refused.
@@ -462,8 +469,11 @@ jobs:
             result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
             if [ "$result" != success ]; then echo "::error title=CI verdict::$job did not run and pass ($result)."; exit 1; fi
           done
-          bad=$(jq -r 'to_entries[] | select(.value.result == "cancelled" or (.key != "scope" and .value.result == "failure")) | .key' <<< "$NEEDS")
-          if [ -n "$bad" ]; then echo "::error title=CI verdict::failed or cancelled: $(tr "\n" " " <<< "$bad")"; exit 1; fi
+          # Fail closed (#1072): a job passes only as `success` or `skipped` (the scope also as `failure`, which runs
+          # everything); any other result fails, `abandoned` (no runner acquired) included, and so would a new one.
+          bad=$(jq -r 'to_entries[] | select(.value.result as $r | if .key == "scope" then ($r != "success" and $r != "failure")
+            else ($r != "success" and $r != "skipped") end) | "\(.key) (\(.value.result))"' <<< "$NEEDS")
+          if [ -n "$bad" ]; then echo "::error title=CI verdict::not passed: $(tr "\n" " " <<< "$bad")"; exit 1; fi
           case "$KIND" in
             full|event) echo "Verified (scope: $KIND)." ;;
             "") echo "The scope failed: every job ran, and passed." ;;

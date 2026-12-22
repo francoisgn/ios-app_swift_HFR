@@ -7,6 +7,7 @@ import Observation
 /// The "Général" settings, one instance for the whole app (`SwiftHFRApp` owns it): each property reads its legacy key at
 /// creation and writes it back on every change, so what the screen shows is what the store holds (LOT-119).
 ///
+/// Also « Ouvrir en plein écran par défaut » of Réglages › Rédaction (#1034), read by every composer.
 /// Settings of other lots are not here: favourites options (LOT-124), the app icon (LOT-123, `AppIconSettingsModel`), theme (LOT-121),
 /// blocklists (LOT-118), maintenance and about (LOT-120).
 @MainActor
@@ -22,6 +23,13 @@ final class GeneralSettingsModel {
             guard allowsRotation != oldValue else { return }
             store.set(allowsRotation ? .galerieMessage : LandscapeMode.none, for: SettingKey.landscapeMode)
             rotationChanged()
+        }
+    }
+    /// « Alertes confirmées seulement » (`aq_confirmed_only`, default off, #1067): the Plus badge counts only new AQs reported at
+    /// least twice. The badge follows through `RootModel.reloadSettings()`.
+    var qualityAlertsConfirmedOnly: Bool {
+        didSet {
+            if qualityAlertsConfirmedOnly != oldValue { store.set(qualityAlertsConfirmedOnly, for: SettingKey.aqConfirmedOnly) }
         }
     }
     /// True opens external links in the system browser instead of the in-app one.
@@ -55,6 +63,14 @@ final class GeneralSettingsModel {
     /// call, so a change applies at once (LOT-123).
     var hapticsEnabled: Bool {
         didSet { if hapticsEnabled != oldValue { store.set(hapticsEnabled, for: SettingKey.haptics) } }
+    }
+
+    /// Réglages › Rédaction › « Ouvrir en plein écran par défaut » (`composer.opensFullScreen`, default off, #1034): a reply, a
+    /// quote or an edit opens the composer at full height. `ReplyComposerView` reads it at every opening.
+    var composerOpensFullScreen: Bool {
+        didSet {
+            if composerOpensFullScreen != oldValue { store.set(composerOpensFullScreen, for: SettingKey.composerOpensFullScreen) }
+        }
     }
 
     /// The app-wide type scale of `textSizePercent`.
@@ -99,12 +115,14 @@ final class GeneralSettingsModel {
         startupScreen = store.value(for: SettingKey.startupScreen)
         allowsRotation = store.value(for: SettingKey.landscapeMode) != .none
         opensLinksInDefaultBrowser = store.value(for: SettingKey.opensLinksInDefaultBrowser)
+        qualityAlertsConfirmedOnly = store.value(for: SettingKey.aqConfirmedOnly)
         textSizePercent = SettingKey.textSizePercent(from: store)
         compactMode = store.value(for: SettingKey.compactMode)
         hapticsEnabled = store.value(for: SettingKey.haptics)
         minimizesTabBarOnScroll = store.value(for: SettingKey.tabBarMinimizesOnScroll)
         filterMinimumQuotes = store.value(for: SettingKey.quoteFilterMinimumCount)
         filterIncludesAllowlist = store.value(for: SettingKey.quoteFilterExceptions).contains(.allowlistedAuthors)
+        composerOpensFullScreen = store.value(for: SettingKey.composerOpensFullScreen)
     }
 
     private static func clamp(_ percent: Int) -> Int {

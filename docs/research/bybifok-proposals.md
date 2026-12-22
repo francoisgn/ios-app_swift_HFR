@@ -62,7 +62,7 @@ multi-account · blacklist and whitelist · MPStorage sync · bookmarks · post 
 | Claim | Verdict |
 |---|---|
 | HFR gives no total page count in topic lists | 🟠 True for the list pager, false for each topic (row `sujetCase4`): HFR-PROTOCOL §7b B1 (`R04`, `R05a`, `R05b`) |
-| No universal links: the site publishes no `apple-app-site-association` | 🔴 False: the AASA exists (old format) and names the legacy App ID `QMG83DG7YP.hfrplus.red.super` (checked live 2026-10-26, not captured yet: Capture backlog in LOTS.md). Universal links work for a release under that App ID (Q-1), not for a third-party app |
+| No universal links: the site publishes no `apple-app-site-association` | 🔴 False: the AASA exists (old format) and names the legacy App ID `QMG83DG7YP.hfrplus.red.super` (checked live 2026-10-26, not captured yet: Capture backlog in LOTS.md). Universal links work for a release under that App ID (Q-1), not for a third-party app. Update 2026-12-20: captured as `R97a` (2026-11-02); Q-1 is moot since ADR 0017, see FEAT-020 in [FEATURES.md](../FEATURES.md) |
 | HFR cuts a message at the first emoji | 🟢 At the first non-BMP character (HFR-PROTOCOL §6 and §7b B13, `W12`); BMP emoji untested |
 | Upload deletion on reho.st | 🔴 No delete API evidenced for guest uploads: the legacy rehost client only uploads (HFR-PROTOCOL §7b B12 and §8; LOT-056); not captured |
 | No instant push | 🟢 The legacy app polls the MP count in the background (audit NET-13, LOT-047); no push service in the legacy code |

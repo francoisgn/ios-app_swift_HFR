@@ -11,30 +11,18 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct ComposerPlacementTests: ReaderWebTesting {
+    /// The modern composer is the only one (#1034): an iPhone's reader docks its composers at any width (#1568); an iPad keeps
+    /// its sheet. Legacy's full-screen cover (#855) is gone.
     @Test(arguments: [true, false])
     func theReaderDocksItsComposersOnAnIPhoneAtAnyWidth(isPhone: Bool) {
         let expected: ComposerPlacement = isPhone ? .docked : .sheet
-        #expect(ComposerPlacement.reader(isPhone: isPhone, modernComposer: true) == expected)
+        #expect(ComposerPlacement.reader(isPhone: isPhone) == expected)
     }
 
-    /// The docked bar is the modern composer's (#904): with « Composer moderne » off an iPhone's reader composers are legacy's
-    /// full-screen cover (#855, `MessagesView.swift:5429-5443` @ 87fe0d1c) at any width; an iPad keeps its sheet.
-    @Test(arguments: [true, false])
-    func withTheModernComposerOffAnIPhonesReaderShowsLegacysCover(isPhone: Bool) {
-        let expected: ComposerPlacement = isPhone ? .cover : .sheet
-        #expect(ComposerPlacement.reader(isPhone: isPhone, modernComposer: false) == expected)
-    }
-
-    /// The app's placement reads the switch from `ExperimentalSettings`; without one, the option's default.
-    @Test func theReaderPlacementFollowsTheSwitch() {
-        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        settings.set(.modernComposer, isOn: false)
-        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .cover : .sheet))
-        settings.set(.modernComposer, isOn: true)
-        #expect(ComposerPlacement.reader(experimental: settings, rootIdiom: nil) == (isPhone ? .docked : .sheet))
-        // The default is legacy's (#855): the cover on an iPhone.
-        #expect(ComposerPlacement.reader(experimental: nil, rootIdiom: nil) == (isPhone ? .cover : .sheet))
+    /// The app's placement reads the scene's idiom (`\.rootLayoutIdiom`), nothing else: no switch decides it any more.
+    @Test(arguments: [UIUserInterfaceIdiom.phone, .pad])
+    func theReaderPlacementFollowsTheRootIdiomOnly(idiom: UIUserInterfaceIdiom) {
+        #expect(ComposerPlacement.reader(rootIdiom: idiom) == (idiom == .phone ? .docked : .sheet))
     }
 
     @Test func thePageSeesAComposerOnlyWhileItIsDockedAndOpenAtItsHeight() {
@@ -50,7 +38,6 @@ struct ComposerPlacementTests: ReaderWebTesting {
         #expect(ReaderComposerGuard.hidesBottomBar(placement: .docked, composerIsOpen: true))
         #expect(!ReaderComposerGuard.hidesBottomBar(placement: .docked, composerIsOpen: false))
         #expect(!ReaderComposerGuard.hidesBottomBar(placement: .sheet, composerIsOpen: true))
-        #expect(!ReaderComposerGuard.hidesBottomBar(placement: .cover, composerIsOpen: true))
     }
 
     /// The page's web view reads the docked composer from its environment: a drag down on it pulls the keyboard down.
@@ -223,12 +210,7 @@ private final class PresentedComposer {
     var path: [Int] = []
     var placement = ComposerPlacement.docked
     let probe = RenderProbe()
-    /// « Composer moderne », on for the docked bar's tests (its default is off since #855); the cover's test turns it off.
-    let settings = ExperimentalSettings(store: InMemorySettingsStore())
-    init(_ composer: ReplyComposerModel?) {
-        self.composer = composer
-        settings.set(.modernComposer, isOn: true)
-    }
+    init(_ composer: ReplyComposerModel?) { self.composer = composer }
 }
 
 /// The reader's page as `TopicReaderView` lays it out, over a stand-in scroll view.
@@ -255,7 +237,6 @@ private struct DockHost: View {
             state.closes.append(reason)
         })
         .background { RenderProbeView(probe: state.probe) }
-        .environment(state.settings)
     }
 }
 
@@ -365,28 +346,6 @@ extension ComposerPlacementTests {
         #expect(await state.probe.settled(), "an update after the change was rendered")
         #expect(state.closes.count == 1, "\(state.closes)")
         #expect(state.composer == nil)
-        #expect(host.presentedViewController == nil)
-    }
-
-    /// Legacy's cover (#855): the presenter shows the composer full screen (`coversTheScreen`, as legacy's
-    /// `coverVerticalFullScreen`), watches its close once and dismisses it.
-    @Test func aCoverComposerIsFullScreenAndClosesOnceThroughItsPresenter() async throws {
-        let composer = ComposerFixture.model(poster: ScriptedPoster([]))
-        let state = PresentedComposer(composer)
-        state.placement = .cover
-        state.settings.set(.modernComposer, isOn: false)
-        let host = UIHostingController(rootView: DockHost(state: state, seen: SeenInsets()))
-        let window = try #require(Self.window(host))
-        defer { window.isHidden = true }
-        await Self.waitUntil { host.presentedViewController.map { Self.textView(in: $0.view) != nil } ?? false }
-        let presented = try #require(host.presentedViewController)
-        #expect(presented.modalPresentationStyle.coversTheScreen, "\(presented.modalPresentationStyle.rawValue)")
-        #expect(Self.textView(in: host.view) == nil, "no docked bar")
-        await composer.start()
-        await composer.requestClose()
-        await Self.waitUntil { state.composer == nil && host.presentedViewController == nil }
-        #expect(await state.probe.settled(), "an update after the change was rendered")
-        #expect(state.closes.count == 1, "\(state.closes)")
         #expect(host.presentedViewController == nil)
     }
 

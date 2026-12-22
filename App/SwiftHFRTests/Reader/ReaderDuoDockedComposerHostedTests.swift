@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// Issues #1568 and #1569: the reader's reply composer with « Composer moderne » on, in the real roots (`RootLayout`,
+/// Issues #1568 and #1569: the reader's reply composer (the modern one, the only one since #1034), in the real roots (`RootLayout`,
 /// `DuoComposerHost`). On the iPhone Duo cover screen the page strip that keeps its height beside the system's column (#1419)
 /// stayed under the docked bar, between it and the keyboard (#1569); on the inner screen in landscape (regular width) the
 /// composer was a sheet: a card, the page behind it inert, the list column brought back (#1568). The window's bottom safe area

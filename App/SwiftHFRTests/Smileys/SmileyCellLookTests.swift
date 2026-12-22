@@ -37,7 +37,7 @@ struct SmileyCellLookTests {
         }
     }
 
-    /// Every look a user can have: Legacy in each light and dark style, and each bundled gallery theme.
+    /// Every look: the no-theme fallback (`ThemeAppearance.standard`) in each light and dark style, and each bundled gallery theme.
     private var appearances: [(name: String, appearance: ThemeAppearance)] {
         var result: [(name: String, appearance: ThemeAppearance)] = []
         for light in LightStyle.allCases {
@@ -48,7 +48,7 @@ struct SmileyCellLookTests {
                 result.append((name: "legacy \(light) \(dark)", appearance: legacy))
             }
         }
-        for theme in ThemeCatalog.bundled.themes where theme.variants != nil {
+        for theme in ThemeCatalog.bundled.themes {
             var themed = ThemeAppearance.standard
             themed.themeVariants = theme.variants
             result.append((name: theme.id, appearance: themed))
@@ -60,7 +60,7 @@ struct SmileyCellLookTests {
         let ids = appearances.map(\.name)
         #expect(ThemeCatalog.bundled.rejections.isEmpty)
         #expect(ids.contains("retro-5250") && ids.contains("swift") && ids.contains("noel-abuse"), "\(ids)")
-        let themed = ThemeCatalog.bundled.themes.filter { $0.variants != nil }.count
+        let themed = ThemeCatalog.bundled.themes.count
         #expect(ids.count == LightStyle.allCases.count * DarkStyle.allCases.count + themed)
     }
 
@@ -151,7 +151,7 @@ struct SmileyCellLookTests {
     /// not the system's grey or white.
     @Test(arguments: [false, true])
     func aThemeUsesItsOwnSurfaceOnItsBackground(dark: Bool) throws {
-        for theme in ThemeCatalog.bundled.themes where theme.variants != nil {
+        for theme in ThemeCatalog.bundled.themes {
             var appearance = ThemeAppearance.standard
             appearance.themeVariants = theme.variants
             let look = SmileyCellLook.resolve(appearance, scheme: dark ? .dark : .light, contrast: .standard)

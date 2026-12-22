@@ -5,7 +5,7 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1121: a destructive `Button` in a themed list row takes the accessible error colour; Legacy is untouched.
+/// #1121: a destructive `Button` in a themed list row takes the accessible error colour.
 @MainActor
 @Suite(.serialized)
 struct ThemedDestructiveTests {
@@ -32,7 +32,7 @@ struct ThemedDestructiveTests {
 
     private func model(themed: Bool) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         if themed { model.select(try #require(catalog.themes.first { $0.id == "test-theme" })) }
         model.mode = .dark
         return model
@@ -91,18 +91,5 @@ struct ThemedDestructiveTests {
         }
         let pixel = await settled(window, until: dimmedRed)
         #expect(dimmedRed(pixel), "\(pixel)")
-    }
-
-    /// Legacy: the modifier changes no pixel, enabled or disabled.
-    @Test func underLegacyTheModifierChangesNoPixel() async throws {
-        for isDisabled in [false, true] {
-            let plain = try show(Root(model: try model(themed: false), modified: false, isDisabled: isDisabled))
-            defer { plain.isHidden = true }
-            let modified = try show(Root(model: try model(themed: false), modified: true, isDisabled: isDisabled))
-            defer { modified.isHidden = true }
-            let reference = await settled(plain) { $0 != [0, 0, 0] }
-            let pixel = await settled(modified) { $0 == reference }
-            #expect(pixel == reference, "disabled \(isDisabled): \(reference) vs \(pixel)")
-        }
     }
 }

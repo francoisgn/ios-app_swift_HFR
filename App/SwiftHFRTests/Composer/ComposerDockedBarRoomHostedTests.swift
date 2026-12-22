@@ -84,13 +84,8 @@ private final class FramesBox {
 @Observable
 private final class BarState {
     var composer: ReplyComposerModel?
-    /// « Composer moderne » on: the docked bar is its own (its default is off since #855).
-    let settings = ExperimentalSettings(store: InMemorySettingsStore())
 
-    init(_ composer: ReplyComposerModel) {
-        self.composer = composer
-        settings.set(.modernComposer, isOn: true)
-    }
+    init(_ composer: ReplyComposerModel) { self.composer = composer }
 }
 
 /// The reader's layout in short: a page under an inline navigation bar, the docked presenter on it. The page fills what it is
@@ -110,7 +105,6 @@ private struct BarHost: View {
             .navigationBarTitleDisplayMode(.inline)
             .modifier(ReaderComposerPresenter(composer: $state.composer, placement: .docked) { _, _ in })
         }
-        .environment(state.settings)
         // A short window reads as compact height, where the composer opens full: a phone in portrait, keyboard up, is regular.
         .environment(\.verticalSizeClass, .regular)
     }

@@ -13,7 +13,7 @@ import Testing
         variants["light"] = light
         json["variants"] = variants
         let theme = try JSONDecoder().decode(ThemeDefinition.self, from: JSONSerialization.data(withJSONObject: json))
-        return try #require(theme.variants?.light)
+        return theme.variants.light
     }
 
     @Test func pinIsOptionalAndFallsBackToAFixedColourPerAppearance() throws {
@@ -53,7 +53,7 @@ import Testing
             #expect(theme.contrastViolations.isEmpty, "\(theme.id): \(theme.contrastViolations.map { "\($0.variant) \($0.violation)" })")
         }
         let gris = try #require(catalog.themes.first { $0.id == "og-gris" })
-        guard case .single(let grey)? = gris.variants else {
+        guard case .single(let grey) = gris.variants else {
             Issue.record("OG gris is a single variant")
             return
         }

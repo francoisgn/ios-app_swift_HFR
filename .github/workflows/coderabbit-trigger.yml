@@ -7,8 +7,11 @@ name: CodeRabbit trigger
 # the same comment after a fix round if needed. Never on a draft, a promotion (dev-swift → beta → master: already
 # reviewed), a Dependabot PR or a fork's PR. Not a check: it never blocks.
 # CodeRabbit ignores comments from github-actions[bot], so the comment is posted with the repository secret
-# CODERABBIT_TRIGGER_TOKEN (a fine-grained token of the owner, this repository only, Pull requests: read and write);
-# without it the job only leaves a notice (docs/DELIVERY.md §4).
+# CODERABBIT_TRIGGER_TOKEN (one fine-grained token of the owner shared by the owner's public repositories that use
+# this trigger, Pull requests: read and write only; owner's keychain service `github-coderabbit-trigger`, and KeePass);
+# without it the job only leaves a notice (docs/DELIVERY.md §4). Free tier: about 1 review per hour (CodeRabbit's
+# review footer): the allowance, like the chat-message limit, is shared by all the owner's repositories, and a request
+# over it is dropped, not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives.
 # pull_request_target, not pull_request: the workflow and its condition come from the default branch, so a PR cannot
 # edit them to print the owner's token; nothing of the PR is checked out or run. GitHub blocks pull_request_target in
 # public repositories unless an Actions event policy allows it: .github/actions-policies/pull-request-target.json.

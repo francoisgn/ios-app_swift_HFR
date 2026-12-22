@@ -1,9 +1,10 @@
+import Foundation
 import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The reader's title (#1831): legacy's « Page x / y » line under it, a tap that opens the page sheet, and the page bubble that the
+/// The reader's title (#978): a tap that opens the page sheet, and the page bubble that the
 /// iPhone Duo has on by default (operator, 2026-12-09).
 @MainActor
 struct ReaderTitleLineTests {
@@ -11,14 +12,33 @@ struct ReaderTitleLineTests {
         ReaderPage(topicID: nil, title: "Sujet", currentPage: current, maxPage: max, messages: [])
     }
 
-    @Test func aTopicOfSeveralPagesCarriesTheLegacyPageLine() {
-        #expect(ReaderTitleLine.subtitle(page: page(1, of: 500)) == "Page 1 / 500")
-        #expect(ReaderTitleLine.subtitle(page: page(3, of: 3)) == "Page 3 / 3")
+    private static func source(_ path: String) throws -> String {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appending(path: "SwiftHFR/\(path)"), encoding: .utf8)
     }
 
-    @Test func aSinglePageAndAPageNotLoadedYetCarryNoLine() {
-        #expect(ReaderTitleLine.subtitle(page: page(1, of: 1)) == nil)
-        #expect(ReaderTitleLine.subtitle(page: nil) == nil)
+    /// #978 (operator, 2026-12-13): legacy's « Page x / y » line is not ported under the reader's title.
+    @Test func theReaderTitleCarriesNoPageLine() throws {
+        let text = try Self.source("Reader/ReaderTitleWithDepth.swift")
+        #expect(!text.contains("subtitle"), "ReaderTitleToolbar gives BarTitle a subtitle")
+        #expect(!text.contains("PageLine"), "the reader title builds a « Page x / y » line")
+    }
+
+    /// The title's action is the closure of « … › Page… »: both set `askingPage`, which `ReaderPageSheetFlow` presents; no second path.
+    @Test func theTitleAndThePageMenuPresentTheSameSheet() throws {
+        let text = try Self.source("Reader/TopicReaderView.swift")
+        #expect(text.contains("canChoosePage: !model.suspendsPageInteractions && !model.isLoading, askPage: { askingPage = true })"))
+        #expect(text.contains("ReaderPageMenuItems(model: model, maxPage: page.maxPage, askPage: { askingPage = true })"))
+        #expect(text.components(separatedBy: "ReaderPageSheetFlow(").count == 2, "one presentation of the sheet")
+        let flow = try Self.source("Reader/ReaderPageSheet.swift")
+        #expect(
+            flow.contains("ReaderPageSheet(currentPage: page.currentPage, maxPage: page.maxPage)"), "the sheet opens at the current page")
+    }
+
+    @Test func aTitleWithAnActionNamesItForVoiceOver() throws {
+        #expect(!ReaderTitleLine.actionHint.isEmpty)
+        let text = try Self.source("Navigation/ScreenTitle/ScreenTitle.swift")
+        #expect(text.contains(".accessibilityAction(named: Text(actionHint), action)"))
     }
 
     @Test func theTitleOpensThePageSheetOnlyWhenThereIsAPageToChooseAndTheComposerIsClosed() {

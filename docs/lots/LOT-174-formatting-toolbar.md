@@ -81,16 +81,18 @@ inside the card above the text, the two pills just under the editor so they move
   height is the sheet's only detent:
   a sheet that also offers `.large` is expanded to it as soon as the keyboard comes up (measured there too), which hides the page.
   So the toggle ("Plein écran" / "Réduire") swaps the detent; dragging the sheet does not change its height. The height is not
-  remembered: every opening starts at partial height (operator, 2026-11-10), except at an accessibility text size (AX), where it
-  starts full with the toggle still offered: there the control row takes two tall rows and a partial card leaves no line for the
+  remembered: every opening starts at partial height (operator, 2026-11-10), or at full height with Réglages › Rédaction ›
+  « Ouvrir en plein écran par défaut » on (#1034, operator 2026-12-13, off by default; the toggle still reduces it); at an
+  accessibility text size (AX) it starts full whatever the setting, with the toggle still offered: there the control row takes two tall rows and a partial card leaves no line for the
   text (measured at AX XL with a new MP on the iPhone 18 Pro Max simulator, iOS 27.2). Operator decision, confirmed 2026-11-11.
   In compact height (an iPhone in landscape) the system shows a sheet at full height whatever its detents (measured, see #749), so there is no toggle there and the sheet is the full one;
   back in portrait the choice made before the rotation holds. On the iPad the presentation is unchanged (a `.large` form sheet, no toggle); its top bar is legacy's too. The device decides, not the size class: inside
   an iPad's form sheet the width is compact too (measured, iPad Pro 13" simulator). The operator asked this layout as the new iPhone default (#653, 2026-11-08), an explicit exception to "defaults keep
   the legacy UX" ([UX principles](../FEATURES.md#ux-principles-operator)).
 - **The page behind the partial composer (operator, 2026-11-10; #853, 2026-11-13).** It is not dimmed and it scrolls, so the
-  message being answered can be read again. With Réglages › Expérimental › « Composer moderne » on (#904, #903; off, the reader's
-  composers stay legacy's cover, #855), in the reader on an iPhone, at any width (#1568: the iPhone Duo's inner screen too), the
+  message being answered can be read again. With the modern composer (#904; the only one since #1034, operator 2026-12-13: from
+  #855 to #1034 it sat behind Réglages › Expérimental › « Composer moderne » and the reader's composers were legacy's full-screen
+  cover by default), in the reader on an iPhone, at any width (#1568: the iPhone Duo's inner screen too), the
   composer is not a sheet but a bar docked at the bottom of the page, on the keyboard (`ReaderComposerPresenter`,
   `ComposerPlacement`; where the list column is live beside the reader, `DockedComposerLeaveGuard` shields it while a draft or a
   send is open, as the modal sheet did): a sheet with
@@ -122,8 +124,8 @@ inside the card above the text, the two pills just under the editor so they move
   100 %) the slack is wider than the gap and is kept. After a banner or the recipient and subject fields, the gap is above the
   card too (`ComposerChrome.gapAboveCard`). The floating buttons' glyphs take the card tools' size and weight
   (`ComposerBarMetrics.glyphSize`), and the card's tools and its "Aa" bar keep 44 pt cells at the compact density. Variant D (each tool in a round
-  chip, `ComposerChip`) is the one the build shows: the operator's device check of 2026-11-16 kept it (#895) and the bare-glyph variant was deleted (#1196). Legacy's chrome (an iPad, or the
-  option off) keeps its paddings.
+  chip, `ComposerChip`) is the one the build shows: the operator's device check of 2026-11-16 kept it (#895) and the bare-glyph variant was deleted (#1196). Legacy's chrome (an iPad) keeps its
+  paddings.
 - **Image chips.** An image the panel uploaded and inserted shows as a 56 pt thumbnail (the host's mini rendition, as the panel's
   history) at the top of the card, with an ✕ ("Retirer l'image"). The snippet stays in the text where legacy puts it (at the caret,
   `AnswerView.swift:646-676` @ 2440d79), so what is posted and the draft do not change; the chip shows while its snippet is in the

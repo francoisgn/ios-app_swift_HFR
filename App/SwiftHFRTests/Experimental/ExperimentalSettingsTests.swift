@@ -12,12 +12,25 @@ struct ExperimentalSettingsTests {
         #expect(Set(keys).isSubset(of: Set(SettingKey.allKeys)))
     }
 
-    /// Every option is off by default; the modern composer too since #855 (operator, 2026-11-14: legacy's composer is the default).
+    /// Every option is off by default.
     @Test func everyOptionIsOffByDefault() {
         let settings = ExperimentalSettings(store: InMemorySettingsStore())
         for feature in ExperimentalFeature.allCases { #expect(!settings.isOn(feature), "\(feature)") }
-        #expect(!ExperimentalSettings.isOn(.modernComposer, in: nil))
         #expect(!ExperimentalSettings.isOn(.denseRows, in: nil))
+    }
+
+    /// « Composer moderne » left Expérimental (#1034): no option reads its key any more, and a value an earlier build stored is
+    /// ignored on read, on or off, never a crash; every other option still reads its own.
+    @Test(arguments: [false, true])
+    func aStoredModernComposerValueIsIgnored(stored: Bool) {
+        #expect(!ExperimentalFeature.allCases.map(\.setting.key).contains(SettingKey.experimentalModernComposer.key))
+        let store = InMemorySettingsStore()
+        store.set(stored, for: SettingKey.experimentalModernComposer)
+        store.set(true, for: SettingKey.experimentalDenseRows)
+        let settings = ExperimentalSettings(store: store)
+        #expect(settings.isOn(.denseRows))
+        for feature in ExperimentalFeature.allCases where feature != .denseRows { #expect(!settings.isOn(feature), "\(feature)") }
+        #expect(store.rawValue(forKey: SettingKey.experimentalModernComposer.key) == .bool(stored), "left as it was")
     }
 
     @Test func creatingTheModelWritesNothing() {
@@ -29,16 +42,16 @@ struct ExperimentalSettingsTests {
     @Test func aSwitchIsWrittenToItsKeyAndReadBack() {
         let store = InMemorySettingsStore()
         let settings = ExperimentalSettings(store: store)
-        settings.set(.modernComposer, isOn: true)
-        #expect(settings.isOn(.modernComposer))
-        #expect(store.rawValue(forKey: "experimental.modernComposer") == .bool(true))
-        #expect(ExperimentalSettings(store: store).isOn(.modernComposer))
+        settings.set(.denseRows, isOn: true)
+        #expect(settings.isOn(.denseRows))
+        #expect(store.rawValue(forKey: "experimental.denseRows") == .bool(true))
+        #expect(ExperimentalSettings(store: store).isOn(.denseRows))
     }
 
     /// Every option is listed once built, section by section (#905 built the last hidden one); the enum is declared in that order.
     @Test func everyOptionIsListed() {
         let listed = ExperimentalTheme.listed.flatMap(\.listedFeatures)
-        #expect(listed == [.modernComposer, .uploaderV2, .searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
+        #expect(listed == [.uploaderV2, .searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
         #expect(ExperimentalTheme.listed == [.composer, .navigation, .lists, .messages, .reader, .imageLoading])
     }
 
