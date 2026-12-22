@@ -189,6 +189,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.outcome(head), (True, False))
         self.assertEqual(self.outcome(CI.replace("\n", "\r\n")), (True, True))
 
+    def test_a_literal_of_a_workflow_level_key_is_not_a_comment(self):
+        base = CI.replace("\njobs:\n", "\nenv:\n BANNER: |\n  #before\n\njobs:\n")
+        self.assertEqual(self.outcome(base.replace("#before", "#after"), base=base), (True, True))
+        self.assertEqual(self.outcome(base.replace("\n\njobs:\n", "\n\n# a comment\njobs:\n"), base=base), (False, False))
+
     def test_a_job_needed_through_another_one_or_no_longer_needed(self):
         flow = "jobs:\n  a:\n    runs-on: x\n  b:\n    needs: a\n  app:\n    needs:\n      - b  # why\n  engine-apple:\n    runs-on: y\n"
         self.assertEqual(self.outcome(flow, base=flow), (False, False))
@@ -210,6 +215,12 @@ class WorkflowTests(unittest.TestCase):
                                                       "needs:\n      - scope\n      app-changes"),
                  "alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *common\n"),
                  "anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &common\n      A: b\n"),
+                 "numeric alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *1\n"),
+                 "numeric anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &1\n      A: b\n"),
+                 "odd anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &.é\n      A: b\n"),
+                 "tagged anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: !!map &x\n      A: b\n"),
+                 "kept blank lines": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env:\n      A: |+\n        b\n"),
+                 "a mapping in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs:\n    - scope\n    - c: d"),
                  "other indentation": "jobs:\n  app:\n      needs: b\n  engine-apple:\n      needs: b\n"}
         for name, text in cases.items():
             with self.subTest(name):

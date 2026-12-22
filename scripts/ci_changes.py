@@ -40,8 +40,10 @@ ENGINE_ONLY = re.compile(r"^Packages/HFRKit/(Tests/.*|engine\.json|VERSION)$")
 INHERITED = ("env", "defaults", "permissions")
 WORKFLOW_LEVEL = "<workflow>"  # their text in the result of job_blocks; no job id can hold a `<`
 TOP_KEY = re.compile(r"^([A-Za-z-]+):(?:\s|$)")
-# An alias or anchor where a YAML value starts: it can carry the text of one job into another.
-ALIAS = re.compile(r"(?:^\s*|[:,\[{-]\s+|[\[{])[&*][A-Za-z_]")
+# An anchor (any name) or an alias where a YAML value starts, after a tag or not: it can carry the text of one job into another.
+ALIAS = re.compile(r"(?:^\s*|[:,\[{?-]\s*)(?:!\S*\s+)?(?:&[^\s&]|\*[\w-])")
+# A literal that keeps its trailing blank lines (`|+`): they are dropped from the end of a block here.
+KEEPS_BLANK_LINES = re.compile(r"[:-]\s+(?:!\S*\s+)?[|>][0-9]?\+[0-9]?\s*(?:#.*)?$")
 JOB_HEADER = re.compile(r"^  ([A-Za-z_][A-Za-z0-9_-]*):\s*(?:#.*)?$")
 NEEDS = re.compile(r"^    needs:[ \t]*(.*)$", re.M)
 JOB_KEY = re.compile(r"^    (?:[A-Za-z-]+:(?:\s|$)|- )")
@@ -57,10 +59,10 @@ def job_blocks(text):
     for number, line in enumerate(text.split("\n"), 1):
         stripped = line.strip()
         indent = len(line) - len(line.lstrip(" "))
-        if stripped.startswith("#") and indent <= 2:
-            continue
-        if ALIAS.search(line) and not stripped.startswith("#"):
-            raise ValueError(f"line {number}: an alias or an anchor: {line!r}")
+        if stripped.startswith("#") and (indent == 0 or (indent <= 2 and top not in INHERITED)):
+            continue  # in an inherited key, such a line can be the text of a literal
+        if not stripped.startswith("#") and (ALIAS.search(line) or KEEPS_BLANK_LINES.search(line)):
+            raise ValueError(f"line {number}: an alias, an anchor or a `|+` literal: {line!r}")
         if stripped and indent == 0:
             key = TOP_KEY.match(line)
             if not key or key[1] in seen or (key[1] == "jobs" and not re.match(r"jobs:\s*(#.*)?$", line)):
@@ -107,7 +109,7 @@ def needed(block):
             item = re.match(r"^ {4,}-\s+(\S+)\s*(?:#.*)?$", line)
             if item:
                 names.append(item[1])
-            elif JOB_KEY.match(line):
+            elif JOB_KEY.match(line) and not line.startswith("    -"):
                 break  # the next key of the job
             else:
                 raise ValueError(f"`needs:` not understood: {line!r}")
