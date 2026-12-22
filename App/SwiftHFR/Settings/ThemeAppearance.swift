@@ -19,19 +19,25 @@ struct ThemeAppearance: Equatable, Sendable {
     var darkStyle = DarkStyle.standard
     /// How the light surfaces look (`theme_light_style`, #1213): « Blanc » is today's look and sends nothing new; « Doux » is warm.
     var lightStyle = LightStyle.blanc
-    /// The colours of the gallery's theme (LOT-188), or nil for Legacy: the values above, today's app, untouched. A theme's
-    /// tokens replace the accent, the screen background and the reader's palette; the hue, style and brightness above then only
-    /// feed what the theme does not define (the reader's `--app-dark-*` surfaces, which its own palette covers).
+    /// The colours of the gallery's theme (LOT-188), or nil without a theme: the values above, the system's look. Nil was the Legacy
+    /// theme until #1026; the app now always draws a gallery theme (`ThemeSettingsModel.appearance`), so nil is only `standard`'s
+    /// state (previews, hosted tests). A theme's tokens replace the accent, the screen background and the reader's palette; the hue,
+    /// style and brightness above then only feed what the theme does not define (the reader's `--app-dark-*` surfaces, which its
+    /// own palette covers).
     var themeVariants: ThemeDefinition.Variants?
-    /// The theme's text design (LOT-188); `.default` for Legacy.
+    /// The theme's text design (LOT-188); `.default` without a theme.
     var themeFontDesign = ThemeDefinition.FontDesign.default
     /// The theme's decorations id (`decorations` of its file), drawn behind every screen; nil for none. Only Noël abusé's
     /// `noel-full` is drawn (LOT-166 PR 4).
     var themeDecorations: String?
-    /// The theme's list look (LOT-193): `ogTable` draws the web forum's table in the native lists; `.standard` for Legacy.
+    /// The theme's list look (LOT-193): `ogTable` draws the web forum's table in the native lists; `.standard` without a theme.
     var themeListStyle = ThemeDefinition.ListStyle.standard
-    /// The theme's header tint in percent (`readerHeaderTint`, #1829); Legacy has none (0 %, as legacy).
+    /// The theme's header tint in percent (`readerHeaderTint`, #1829); none without a theme (0 %, as legacy).
     var themeHeaderTint = 1
+    /// The member's stored « love » colours (`theme_{day,night}_color_love`, #937); nil keeps the reader's default.
+    var dayLoveColor: ThemeColor?, nightLoveColor: ThemeColor?
+    /// The stored super-favourite colours (`theme_{day,night}_color_superfavori`, #937); nil keeps the row's default tint.
+    var daySuperFavoriteColor: ThemeColor?, nightSuperFavoriteColor: ThemeColor?
 
     /// Legacy default accent hue, 190° (`AppSettingsView.swift:16`).
     static let defaultHue = 190.0 / 360.0
@@ -95,13 +101,13 @@ struct ThemeAppearance: Equatable, Sendable {
         return UIColor { $0.userInterfaceStyle == .dark ? dark : light }
     }
 
-    /// The colour of a token, per appearance, or nil for Legacy.
+    /// The colour of a token, per appearance, or nil without a theme.
     func themeColor(_ token: KeyPath<ThemeTokens, ThemeRGB>) -> UIColor? {
         themeVariants.map { Self.dynamic(light: $0.light[keyPath: token], dark: $0.dark[keyPath: token]) }
     }
 
     /// The error text of a themed row (#842): the theme's `errorText` token, else the app's `AccessibleColors.errorText`, per
-    /// appearance (#1659); nil for Legacy.
+    /// appearance (#1659); nil without a theme.
     var themeErrorText: UIColor? {
         themeVariants.map {
             Self.dynamic(light: $0.light.resolvedErrorText(inLight: true), dark: $0.dark.resolvedErrorText(inLight: false))
@@ -109,15 +115,14 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The outlined unread capsule's text and outline: the theme's `badgeOutline` token, else the app's badge grey, per appearance
-    /// (#1659); nil for Legacy.
+    /// (#1659); nil without a theme.
     var themeBadgeOutline: UIColor? {
         themeVariants.map {
             Self.dynamic(light: $0.light.resolvedBadgeOutline(inLight: true), dark: $0.dark.resolvedBadgeOutline(inLight: false))
         }
     }
 
-    /// The pinned-topic icon (#1848): the theme's `pin` token, else its fixed colour per appearance; nil for Legacy, which draws
-    /// legacy's own (`LegacyRowCues`).
+    /// The pinned-topic icon (#1848): the theme's `pin` token, else its fixed colour per appearance; nil without a theme.
     var themePin: UIColor? {
         themeVariants.map {
             Self.dynamic(light: $0.light.resolvedPin(inLight: true), dark: $0.dark.resolvedPin(inLight: false))
@@ -125,13 +130,13 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The appearance a single-variant theme imposes (« clair = sombre »: the system's text and chrome must match its one
-    /// palette), or nil: Legacy and two-variant themes follow the "Thème" picker.
+    /// palette), or nil: no theme and two-variant themes follow the "Thème" picker.
     var forcedColorScheme: ColorScheme? {
         guard case let .single(tokens)? = themeVariants else { return nil }
         return tokens.isLight ? .light : .dark
     }
 
-    /// The text design of every screen, or nil to leave the system's (Legacy, and themes asking for `default`).
+    /// The text design of every screen, or nil to leave the system's (no theme, and themes asking for `default`).
     var fontDesign: Font.Design? {
         guard themeVariants != nil else { return nil }
         return switch themeFontDesign {
@@ -144,14 +149,14 @@ struct ThemeAppearance: Equatable, Sendable {
     /// What paints behind every screen (`appScreenBackground()`). The case decides the container backgrounds, set from a clear
     /// view behind the screen, never the screen's own structure: no change of theme, style or appearance rebuilds it (#1673).
     enum ScreenFill: Equatable {
-        /// The system's, untouched: Legacy in the standard style.
+        /// The system's, untouched: no theme, in the standard style.
         case system
-        /// Legacy's darker and OLED styles: this colour in dark, the system's in light.
+        /// The darker and OLED styles without a theme: this colour in dark, the system's in light.
         case darkOnly(ThemeColor)
         /// A theme's `background`, in both appearances (a dynamic colour).
         case theme(light: ThemeRGB, dark: ThemeRGB)
-        /// Legacy's « Doux » light style (#1213): this colour in light, and in dark the dark style's (nil: the system's, which is
-        /// black in dark, as the standard style leaves it). Painted in both appearances with one dynamic colour, like a theme's.
+        /// The « Doux » light style without a theme (#1213): this colour in light, and in dark the dark style's (nil: the system's,
+        /// which is black in dark, as the standard style leaves it). Painted in both appearances with one dynamic colour, like a theme's.
         case softLight(light: ThemeColor, dark: ThemeColor?)
     }
 
@@ -173,13 +178,13 @@ struct ThemeAppearance: Equatable, Sendable {
 
     /// The CSS variables `reader.css` reads: both accents and the dark surfaces at `darkBrightness`; with a theme, its tokens
     /// for both appearances too (`--app-theme-light-*`, `--app-theme-dark-*`), which `reader.css` reads only while `<html>`
-    /// carries `data-app-theme` (`readerScript`), so Legacy's page is today's.
+    /// carries `data-app-theme` (`readerScript`), so the page without a theme is `reader.css`'s own.
     var readerVariables: [(name: String, value: String)] {
         [("--app-action-light", dayAccent.cssRGB), ("--app-action-dark", nightAccent.cssRGB)]
             + readerSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + lightSurfaces.map { ($0.variable, $0.color.cssRGB) }
             + readerLinkVariables
-            + readerThemeVariables
+            + readerThemeVariables + readerLoveVariables
     }
 
     /// The reader's text family for the theme's design (`--app-theme-font`), or nil for the page's own; app constants, never
@@ -243,19 +248,20 @@ struct ThemeAppearance: Equatable, Sendable {
     }
 
     /// The script that sets `readerVariables` on the document's root element, then sets `data-app-theme` on it with a theme or
-    /// removes it for Legacy (a live switch back); every value is an `rgb()` the app formats from numbers, never page text.
+    /// removes it without a theme (a live switch back); every value is an `rgb()` the app formats from numbers, never page text.
     var readerScript: String {
         // Inside a function: the reader's world is shared by every user script, so nothing is declared at its top level.
         let lines = readerVariables.map { "s.setProperty('\($0.name)', '\($0.value)');" }
             // « Blanc » takes Doux's variables back off the page (a live switch back); their fallbacks are today's light look.
             + (lightStyle == .blanc ? Self.lightVariableNames.map { "s.removeProperty('\($0)');" } : [])
+            + unsetLoveVariables.map { "s.removeProperty('\($0)');" }
         guard themeVariants != nil else {
             let flag = "s.removeProperty('--header-tint'); document.documentElement.removeAttribute('data-app-theme');"
             return (["(() => { const s = document.documentElement.style;"] + lines + [flag, "})();"]).joined(separator: " ")
         }
         let font = readerFontFamily.map { "s.setProperty('--app-theme-font', '\($0)');" } ?? "s.removeProperty('--app-theme-font');"
         // The page is transparent over the screen's drawn backdrop (`readerShowsBackdrop`, #1617), its surface otherwise (a live
-        // switch); read only under `data-app-theme`, so Legacy's page never sees it.
+        // switch); read only under `data-app-theme`, so a page without a theme never sees it.
         let page = readerShowsBackdrop ? "s.setProperty('--app-theme-page', 'transparent');" : "s.removeProperty('--app-theme-page');"
         let tint = "s.setProperty('--header-tint', '\(min(max(themeHeaderTint, 0), 100))%');"
         let flag = "document.documentElement.setAttribute('data-app-theme', '');"
@@ -355,7 +361,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// `.buttonStyle(.borderedProminent)` for Legacy, as before; under a gallery theme (LOT-188), a capsule filled with its
+    /// `.buttonStyle(.borderedProminent)` without a theme, as before; under a gallery theme (LOT-188), a capsule filled with its
     /// `accent` and labelled in its `onAccent` (`ThemedProminentButtonStyle`). The app's tint is the theme's `accentText`, a text
     /// colour, on which the system style's own white label need not be legible.
     func appProminentButtonStyle() -> some View { modifier(AppProminentButtonStyle()) }

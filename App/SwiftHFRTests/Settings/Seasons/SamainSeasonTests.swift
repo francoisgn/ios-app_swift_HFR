@@ -133,7 +133,7 @@ struct SamainSeasonTests {
     func aMissingOrForeignThemeIDReadsAsSpooktoberSoft(stored: String?) {
         let clock = SeasonTestClock(10, 10, 2027)
         let store = InMemorySettingsStore()
-        store.set(ThemeDefinition.legacyID, for: SettingKey.samainPreviousThemeID(year: 2027))
+        store.set("legacy", for: SettingKey.samainPreviousThemeID(year: 2027))
         store.set(2027, for: SettingKey.samainActiveYear)
         store.set(stored, for: SettingKey.samainThemeID(year: 2027))
         #expect(clock.model(store: store).activeTheme == .spooktoberSoft)

@@ -3,13 +3,13 @@ import HFRStorage
 import Observation
 import SwiftUI
 
-// Port of HFRswift/Swift/AppSettingsView.swift ("Thème" section: loadTintHueIfNeeded, applyTintHue, applyDarkThemeBrightness)
-// and Common.swift (AppThemeResolver, AppThemeStore) @ 21173e77. Differences: one appearance picker instead of "Changement
-// de thème" + "Luminosité du thème" (ADR 0013 §8); creating the model writes nothing (legacy wrote the brightness default
-// on first read).
-/// The "Thème" settings, one instance for the whole app (`SwiftHFRApp` owns it): the appearance (system, light, dark), the
-/// accent hue and the dark-theme brightness. Each value is read from its legacy keys at creation and written back on every
-/// change; `preferredColorScheme` and `appearance` are what the app root applies to every screen and the reader (LOT-121).
+// Port of HFRswift/Swift/AppSettingsView.swift ("Thème" section) and Common.swift (AppThemeResolver, AppThemeStore)
+// @ 21173e77. Differences: one appearance picker instead of "Changement de thème" + "Luminosité du thème" (ADR 0013 §8);
+// creating the model writes nothing. Legacy's accent hue, dark style and brightness were the Legacy theme's own colours: they
+// went with it (#1026); their stored keys are left as they are and no longer read.
+/// The "Thème" settings, one instance for the whole app (`SwiftHFRApp` owns it): the appearance (system, light, dark) and the
+/// gallery's theme. Each value is read from its keys at creation and written back on every change; `preferredColorScheme` and
+/// `appearance` are what the app root applies to every screen and the reader (LOT-121, LOT-188).
 @MainActor
 @Observable
 final class ThemeSettingsModel {
@@ -39,24 +39,6 @@ final class ThemeSettingsModel {
             case .dark: "Thème sombre"
             }
         }
-
-        /// The Legacy controls this mode shows below the tiles, besides the accent hue (#1213): the dark style and brightness for
-        /// dark and when following iOS, none for light. « Style du thème clair » is not among them: Legacy draws legacy's white
-        /// only (THEMES.md §3, #1842).
-        var controls: [ThemeControl] {
-            switch self {
-            case .light: []
-            case .dark, .system: [.darkStyle, .darkBrightness]
-            }
-        }
-    }
-
-    /// A Legacy control of the "Thème" screen that depends on the mode (#1213).
-    enum ThemeControl: Hashable {
-        /// The « Style du thème sombre » picker, with its preview.
-        case darkStyle
-        /// The « Luminosité du thème sombre » slider.
-        case darkBrightness
     }
 
     /// System, light or dark.
@@ -74,59 +56,34 @@ final class ThemeSettingsModel {
             }
         }
     }
-    /// Accent hue, 0...1; a change writes both accents (`applyTintHue`).
-    var accentHue: Double {
-        didSet {
-            let clamped = Self.clamp(accentHue, to: 0...1)
-            if clamped != accentHue { accentHue = clamped }
-            guard accentHue != oldValue else { return }
-            dayAccent = ThemeAppearance.dayTint(hue: accentHue)
-            nightAccent = ThemeAppearance.nightTint(hue: accentHue)
-            store.set(dayAccent, for: SettingKey.dayActionColor)
-            store.set(nightAccent, for: SettingKey.nightActionColor)
-        }
-    }
-    /// Dark surfaces' brightness, 0...1.5 (1 = unchanged).
-    var darkBrightness: Double {
-        didSet {
-            let clamped = Self.clamp(darkBrightness, to: 0...ThemeAppearance.maximumDarkBrightness)
-            if clamped != darkBrightness { darkBrightness = clamped }
-            if darkBrightness != oldValue { store.set(darkBrightness, for: SettingKey.nightBrightness) }
-        }
-    }
-    /// How dark the dark theme is (standard, darker, OLED black); `theme_dark_style`, device-only (LOT-122).
-    var darkStyle: DarkStyle {
-        didSet {
-            if darkStyle != oldValue { store.set(darkStyle, for: SettingKey.darkStyle) }
-        }
-    }
-    /// How the light theme looks (« Blanc », « Doux »); `theme_light_style`, device-only (#1213). Still read and stored (decodable),
-    /// but drawn under no theme and offered nowhere: Legacy draws legacy's white only (#1842).
-    var lightStyle: LightStyle {
-        didSet {
-            if lightStyle != oldValue { store.set(lightStyle, for: SettingKey.lightStyle) }
-        }
-    }
-    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored) reads as « OG clair » (`ThemeDefinition.defaultID`,
-    /// #1663); an id no bundled theme has reads as Legacy, and stays.
+    /// The stored theme id (`theme_id`, LOT-188), as stored. Nil (nothing stored), empty, or an id no bundled theme has (the retired
+    /// Legacy theme's `legacy` among them, #1026) reads as the OG theme of the picker: « OG gris » under Sombre, « OG clair »
+    /// otherwise, Système included (#1028; the system's scheme is not known here, so only the stored choice counts). Never written
+    /// on read: it stays stored until the user picks a theme.
     private(set) var themeID: String?
+    /// The stored Swift tint (`theme_tint`, #1027), as stored. Nil (nothing stored) and a value no tint has read as soft violet.
+    private(set) var tintValue: String?
+    /// The Swift theme's accent tint: the stored one, soft violet when nothing, or nothing a tint matches, is stored.
+    var tint: ThemeTint { ThemeTint(storedValue: tintValue) }
+
+    /// Selects `tint` and stores it; it applies to the Swift theme only (`ThemeDefinition.isTintable`) and is kept when another
+    /// theme is picked.
+    func select(_ tint: ThemeTint) {
+        guard tint.rawValue != tintValue else { return }
+        tintValue = tint.rawValue
+        store.set(tint.rawValue, for: SettingKey.themeTint)
+    }
     /// The bundled themes (LOT-188).
     let catalog: ThemeCatalog
-    /// The gallery's theme: the stored one, or the default when nothing is stored.
-    var theme: ThemeDefinition { catalog.theme(id: themeID ?? ThemeDefinition.defaultID) }
+    /// The gallery's theme: the stored one, or the OG theme of the picker when nothing, or nothing the catalog has, is stored.
+    var theme: ThemeDefinition { catalog.theme(id: themeID, appearanceIsDark: mode == .dark) }
 
-    /// Selects `theme` and stores its id; Legacy and the default are stored as their id too, so a later default cannot change the
-    /// user's choice.
+    /// Selects `theme` and stores its id; the default is stored as its id too, so a later default cannot change the user's choice.
     func select(_ theme: ThemeDefinition) {
         guard theme.id != themeID else { return }
         themeID = theme.id
         store.set(theme.id, for: SettingKey.themeID)
     }
-
-    /// Accent of the light theme: the stored colour, which an older version may have set to any colour, or the default.
-    private(set) var dayAccent: ThemeColor
-    /// Accent of the dark theme.
-    private(set) var nightAccent: ThemeColor
 
     /// The scheme the app forces, or nil to follow iOS (`AppThemeResolver.preferredColorScheme`). A single-variant theme
     /// imposes its own (LOT-188), whatever the picker says.
@@ -149,15 +106,18 @@ final class ThemeSettingsModel {
         appearance.forcedColorScheme ?? preferredColorScheme
     }
 
-    /// The colours every screen and the reader use.
+    /// The colours every screen and the reader use: the gallery theme's.
     var appearance: ThemeAppearance {
         let selected = self.theme
-        return ThemeAppearance(
-            dayAccent: dayAccent, nightAccent: nightAccent, darkBrightness: darkBrightness, darkStyle: darkStyle,
-            lightStyle: .blanc,
-            themeVariants: selected.variants, themeFontDesign: selected.fontDesign, themeDecorations: selected.decorations,
-            themeListStyle: selected.listStyle, themeHeaderTint: selected.readerHeaderTint
-        )
+        var appearance = ThemeAppearance.standard
+        appearance.themeVariants = selected.variants(tinted: tint)
+        appearance.themeFontDesign = selected.fontDesign
+        appearance.themeDecorations = selected.decorations
+        appearance.themeListStyle = selected.listStyle
+        appearance.themeHeaderTint = selected.readerHeaderTint
+        // The stored visibility colours (#937), read on each build: see `readStoredColours`.
+        appearance.readStoredColours(from: store)
+        return appearance
     }
 
     @ObservationIgnored private let store: any SettingsStore
@@ -167,26 +127,11 @@ final class ThemeSettingsModel {
         self.store = store
         self.catalog = catalog
         themeID = store.value(for: SettingKey.themeID)
+        tintValue = store.value(for: SettingKey.themeTint)
         mode = switch store.value(for: SettingKey.autoTheme) {
         case .system: .system
         case .manual: store.value(for: SettingKey.manualTheme) == .dark ? .dark : .light
         }
-        let storedDay = store.value(for: SettingKey.dayActionColor)
-        dayAccent = storedDay ?? ThemeAppearance.standard.dayAccent
-        nightAccent = store.value(for: SettingKey.nightActionColor) ?? ThemeAppearance.standard.nightAccent
-        // The slider shows the hue of the light accent, as legacy's `resolvedTintHue` did.
-        accentHue = storedDay?.hsb.hue ?? ThemeAppearance.defaultHue
-        darkStyle = store.value(for: SettingKey.darkStyle)
-        lightStyle = store.value(for: SettingKey.lightStyle)
-        darkBrightness = Self.clamp(
-            store.value(for: SettingKey.nightBrightness) ?? ThemeAppearance.defaultDarkBrightness,
-            to: 0...ThemeAppearance.maximumDarkBrightness
-        )
-    }
-
-    private static func clamp(_ value: Double, to range: ClosedRange<Double>) -> Double {
-        guard value.isFinite else { return range.lowerBound }
-        return min(max(value, range.lowerBound), range.upperBound)
     }
 }
 
@@ -202,7 +147,7 @@ extension View {
         return environment(theme)
             .environment(\.themeAppearance, appearance)
             .tint(appearance.accentColor)
-            // nil for Legacy: no design set, as before (LOT-188); a value change only, never a new structure.
+            // nil for a theme asking for `default`: no design set (LOT-188); a value change only, never a new structure.
             .fontDesign(appearance.fontDesign)
             .background(WindowStyle(scheme: scheme, tint: appearance.accentUIColor))
     }
@@ -264,7 +209,7 @@ private struct AppScreenBackground: ViewModifier {
 
     /// Nothing changes the structure of the wrapped screen: the theme, the style and the appearance only change values, so the
     /// screen keeps its identity and its state (a reader's web view, a composer, a list, and what its stack pushed from it). #1673:
-    /// a change between Legacy and a theme rebuilt the screen, and its stack dropped the screens pushed from it (Réglages › Thème
+    /// a change between two looks rebuilt the screen, and its stack dropped the screens pushed from it (Réglages › Thème
     /// popped back to Réglages, Réglages back to Plus). The container backgrounds, whose structure does change, are set from a
     /// clear view behind the screen (`ScreenFillCarrier`).
     ///
@@ -272,12 +217,12 @@ private struct AppScreenBackground: ViewModifier {
     /// own opaque fill (measured). In light a darker or OLED user gets the system's background on stacks; a split column and a
     /// sheet lose their own fill (the iPad sidebar's material, the sheet's shade) there, which no empty or fallback form avoids.
     /// A theme (LOT-188) paints its `background` in both appearances with one dynamic colour; Noël abusé (LOT-166) drawn over
-    /// Legacy is a theme too.
+    /// it is a theme too.
     func body(content: Content) -> some View {
         let fill = appearance.screenFill
         let paints = Self.paintsLists(fill, scheme: scheme)
         content
-            // `.automatic` and `false` are what no modifier gives: the system's, as Legacy in the standard style keeps.
+            // `.automatic` and `false` are what no modifier gives: the system's, kept when nothing paints the screen.
             .scrollContentBackground(paints ? .hidden : .automatic)
             .environment(\.screenPaintsLists, paints)
             .background { ScreenFillCarrier(fill: fill, decorations: appearance.themeDecorations, scheme: scheme) }

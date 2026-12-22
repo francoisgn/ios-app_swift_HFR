@@ -27,7 +27,7 @@ struct ThemedListTests {
 
     private func themedModel(dark: Bool = true) throws -> ThemeSettingsModel {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         model.mode = dark ? .dark : .light
         return model
@@ -35,7 +35,8 @@ struct ThemedListTests {
 
     // MARK: The colour rule
 
-    /// Legacy has no list colours, so every modifier keeps its content as is (LOT-188: pixel-identical).
+    /// No theme (`ThemeAppearance.standard`, the fallback; the Legacy theme's look until #1026) has no list colours, so every
+    /// modifier keeps its content as is (LOT-188: pixel-identical).
     @Test func legacyHasNoListColours() {
         #expect(ThemeAppearance.standard.listColors == nil)
         var darker = ThemeAppearance.standard
@@ -172,17 +173,6 @@ struct ThemedListTests {
         #expect(painted, "row \(pixel(of: window, x: thirdRow.x, y: thirdRow.y))")
     }
 
-    /// Legacy: the modifier is there, but the row is the system card, as without it.
-    @Test func underLegacyTheModifierChangesNoPixel() async throws {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(["auto_theme": .int(0), "theme": .int(1)]))
-        let window = try show(ListRoot(model: model, selected: true))
-        defer { window.isHidden = true }
-        let card = await until {
-            window.traitCollection.userInterfaceStyle == .dark && near(pixel(of: window, x: thirdRow.x, y: thirdRow.y), hex(0x1C1C1E))
-        }
-        #expect(card, "row \(pixel(of: window, x: thirdRow.x, y: thirdRow.y))")
-    }
-
     // MARK: The text styles, rendered
 
     /// The test theme with distinct dark text tokens, so a swatch tells each one from the system's white: title #C03030,
@@ -265,8 +255,9 @@ struct ThemedListTests {
         #expect(await until { near(pixel(of: legacy, x: 150, y: 350), grey) }, "\(pixel(of: legacy, x: 150, y: 350))")
     }
 
-    /// Error text on a row: the system red under Legacy (`UIColor.systemRed` in dark, [255, 66, 69] on iOS 27; the test reads
-    /// the system value, so it holds on 26), the app's accessible red under a theme (#FF827A).
+    /// Error text on a row: the system red with no theme (`.standard`, the Legacy theme's look until #1026; `UIColor.systemRed`
+    /// in dark, [255, 66, 69] on iOS 27; the test reads the system value, so it holds on 26), the app's accessible red under a
+    /// theme (#FF827A).
     @Test func errorTextIsTheSystemRedForLegacyAndTheAccessibleRedUnderATheme() async throws {
         let themed = try showSwatch(Rectangle().fill(.themedError), appearance: try swatchAppearance())
         defer { themed.isHidden = true }
@@ -310,7 +301,7 @@ struct ThemedListTests {
 
     /// The `errorText` of the contrast rules is the app's error colour, so the rule checks what a themed row draws.
     @Test func theErrorTextRuleIsTheAppsErrorColour() throws {
-        let tokens = try #require(try ThemeFixtures.testTheme().variants?.light)
+        let tokens = try ThemeFixtures.testTheme().variants.light
         for dark in [false, true] {
             let app = AccessibleColors.rgb(.errorText, dark: dark)
             #expect(tokens.color(named: "errorText", inLight: !dark) == ThemeRGB(red: app.red, green: app.green, blue: app.blue))

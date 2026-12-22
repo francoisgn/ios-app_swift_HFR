@@ -150,6 +150,28 @@ struct RootModelTests {
         #expect(root.unreadPrivateMessages == 4)
     }
 
+    /// #1067: « Alertes confirmées seulement » changes the Plus badge without a relaunch, through `reloadSettings()`.
+    @Test func theConfirmedOnlySettingShowsOnThePlusBadgeAfterReloadSettings() async throws {
+        let store = InMemorySettingsStore()
+        var items = try QualityAlertsTestSupport.capturedItems()
+        items[0].reportCount = 2
+        let alerts = QualityAlertsTestSupport.model(source: FakeQualityAlertsSource(items: items), store: store)
+        let source = FakeDataSource()
+        let forums = ForumListModel(dataSource: source)
+        let root = RootModel(
+            forums: forums,
+            categories: NavigationModel(dataSource: source, forums: forums, startupSource: RootModel.categoriesStartupSource),
+            favorites: NavigationModel(dataSource: source, forums: forums, startupSource: TopicSource(mode: .flagsAndFavorites)),
+            messages: MessageListModel(source: FakePrivateMessages()), store: store, qualityAlerts: alerts
+        )
+        await alerts.refreshCount()
+        #expect(root.plusBadge == 25)
+        store.set(true, for: SettingKey.aqConfirmedOnly)
+        #expect(root.plusBadge == 25)
+        root.reloadSettings()
+        #expect(root.plusBadge == 1)
+    }
+
     @Test func aRebuiltRootKeepsTheDestinationAndTheStartSettingAppliesOnlyOnce() async {
         let store = InMemorySettingsStore()
         store.set(StartupScreen.categories, for: SettingKey.startupScreen)

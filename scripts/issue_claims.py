@@ -4,7 +4,8 @@
 Break-glass: a PR whose body has a line `Direct-PR: <reason>` (or that carries the `direct-pr` label) skips the issue and
 claim rule; the check then labels it `direct-pr` so such PRs can be counted later. Dependabot is exempt.
 
-A session claims an issue with a comment whose first line is `/claim <session-id>` and gives it back with `/release`.
+A session claims an issue with a comment whose first line is `/claim <session-id>` and gives it back with `/release`
+(or `/unclaim`, which the cloud proxy leaves alone).
 The first claim wins; another session's `/claim` is refused until the holder releases. Only comments from repository
 members count (author association OWNER, MEMBER or COLLABORATOR), so outsiders cannot take or drop a claim on a public repo.
 
@@ -29,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tooling" / "common
 import pr_refs  # noqa: E402  (tooling/common/pr_refs.py: one grammar for the check, the sweep and the ledger)
 
 SESSION_ID = re.compile(r"^[a-z]+/[A-Za-z0-9._-]{1,64}$")
-COMMAND = re.compile(r"^/(claim|release)(?:[ \t]+(\S+))?[ \t]*$")
+COMMAND = re.compile(r"^/(claim|release|unclaim)(?:[ \t]+(\S+))?[ \t]*$")
 MEMBERS = {"OWNER", "MEMBER", "COLLABORATOR"}
 CLAIM_LINE = re.compile(r"^Claim:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
 EXEMPT_AUTHORS = {"dependabot[bot]"}
@@ -53,7 +54,11 @@ def parse_command(body: str) -> tuple[str, str | None] | None:
     for line in (body or "").splitlines():
         if line.strip():
             match = COMMAND.match(line.strip())
-            return (match.group(1), match.group(2)) if match else None
+            if not match:
+                return None
+            # `/unclaim` is `/release` under another name: the cloud session proxy rewrites `/release` (#1047).
+            verb = "release" if match.group(1) == "unclaim" else match.group(1)
+            return (verb, match.group(2))
     return None
 
 
@@ -88,7 +93,7 @@ def replay(comments: list[dict]) -> ClaimState:
             elif state.holder != session:
                 state.refused.append((session, state.holder))
         elif session is None or session == state.holder:
-            # `/release` alone frees the issue; `/release <id>` only when it names the holder.
+            # `/release` (or `/unclaim`) alone frees the issue; with an id, only when it names the holder.
             state.holder = None
     return state
 
@@ -242,7 +247,7 @@ def sync_issue() -> int:
         elif command[1] is None or not SESSION_ID.match(command[1]):
             reply = "Claim refused: the session id must look like `cloud/c12-sonnet`, `mac/M1` or `human/<login>`."
         elif state.holder != command[1]:
-            reply = f"Claim refused: this issue is claimed by `{state.holder}`. Ask it to `/release`, or the maintainer."
+            reply = f"Claim refused: this issue is claimed by `{state.holder}`. Ask it to `/release` (or `/unclaim`), or the maintainer."
         else:
             reply = claim_note(labels)
     if reply:

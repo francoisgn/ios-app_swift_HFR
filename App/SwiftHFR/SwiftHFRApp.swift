@@ -41,13 +41,13 @@ struct SwiftHFRApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // First: every request the models below may send carries the one User-Agent (#1059).
+        ForumUserAgent.install()
         let accounts = Self.accountsModel()
         _accounts = State(initialValue: accounts)
         _deletion = State(initialValue: AccountDeletionModel(accounts: accounts, eraser: Self.dataEraser()))
         // Settings keep their legacy keys: clamp an unknown theme mode and migrate the old text size once (LOT-060).
         _ = LegacySettingsNormalizer.run(on: UserDefaultsSettingsStore())
-        // A device that already holds a theme keeps it; one with nothing stored opens on « OG clair » (#1663).
-        _ = DefaultLookMigration.run(on: UserDefaultsSettingsStore())
         // Created after the migration, so it reads the migrated text size.
         _general = State(initialValue: GeneralSettingsModel(
             store: UserDefaultsSettingsStore(), rotationChanged: { OrientationPolicy.refresh() }
@@ -56,8 +56,7 @@ struct SwiftHFRApp: App {
         _theme = State(initialValue: theme)
         _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = Self.legacyImportModel()
-        // Legacy draws no seasonal overlay (THEMES.md §3, #1842): the seasonal model asks the theme model.
-        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore(), overlaysSuppressed: { theme.theme.isLegacy })
+        let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore())
         let appLock = Self.appLockModel()
         _legacyImport = State(initialValue: legacyImport)
         _seasonal = State(initialValue: seasonal)
@@ -122,8 +121,6 @@ struct SwiftHFRApp: App {
                 // One type scale and one list density for every screen, live (LOT-169).
                 .appTypography(general.textScale, density: general.listDensity)
                 .appTheme(theme, seasonal: seasonal.drawnTheme)
-                // Legacy drops a seasonal theme the scheduler switched on (THEMES.md §5, #1842).
-                .onChange(of: theme.theme.isLegacy) { seasonal.themeChanged() }
                 // Snow over the screens, under the lock; the arrival alert waits until nothing covers them (LOT-166).
                 .seasonalDecorations(seasonal, isCovered: { appLock.isCovered })
                 // Over everything the scene shows, sheets included, while locked or in the app switcher (LOT-173).

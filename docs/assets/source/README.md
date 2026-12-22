@@ -1,10 +1,10 @@
 # Visual sources
 
-Two images are built here with `node render.js` (Node, Playwright with Chromium), art direction chosen by the operator on #1380:
+Two images are built here with `node render.js` (Node, Playwright with Chromium):
 
 | Output | Source | What it shows |
 |---|---|---|
-| `../hero.jpg` (2400×1200, at most 500 KB) | `hero.html` | « The lens »: the forum's home page (`hfr.webp`) as a printed sheet on an orange table, and a phone lying on it that shows the same categories in the app |
+| `../hero.jpg` (2400×1029, at most 500 KB) | `../appstore/creative/product-page-header.png` | The README hero is the App Store product page header, option C2 « H + redface » (operator, 2026-12-15), scaled down: one image, one source. How it is drawn and why: [App Store assets](../appstore/README.md) |
 | `../social-preview.png` (1280×640) | `social.html` | « `:o` »: the forum's smiley code as a two-ink typographic poster, with the wordmark (`:o` is a forum smiley code: `/icones/redface.gif` with `alt=":o"`, [HFR-PROTOCOL](../../HFR-PROTOCOL.md), « Smileys »; « U+003A U+006F » are its two characters). The operator uploads it in the repository's Settings › Social preview |
 
 ## Regenerate
@@ -12,30 +12,22 @@ Two images are built here with `node render.js` (Node, Playwright with Chromium)
 ```sh
 cd docs/assets/source
 curl -o inter.woff2 https://fonts.gstatic.com/s/inter/v20/UcCo3FwrK3iLTcviYwY.woff2                        # Inter, SIL OFL 1.1
+curl -o inter-greek.woff2 https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2  # Inter, Greek subset (the β), SIL OFL 1.1
 curl -o jetbrains-mono.woff2 https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbV2o-flEEny0FZhsfKu5WU4xD7OwE.woff2   # JetBrains Mono, SIL OFL 1.1
 node render.js      # writes ../hero.jpg and ../social-preview.png
 ```
 
-`render.js` lowers the JPEG quality from 90 until the hero is at most 500 KB, and fails if a font file is missing.
-
-## The phone screen of the hero
-
-The screen is an image slot (`hero.html?screen=<file>`); the phone takes the image's aspect ratio.
-
-- **`app-forums.png`** (expected, #1380): a simulator capture of the Catégories list of the current `dev-swift` build, default theme, light, status bar overridden (9:41, full signal and battery), public category names only, no account name or avatar. Once this file is here, `render.js` uses it.
-- **Until then, a stand-in**: `app-screen.html` draws that screen from the app's code (the sources are listed at the top of the file) and `render.js` renders it to `app-forums.standin.png` (not committed). It is not a screenshot: Inter replaces the system font, the tab bar is approximate, the tab glyphs are redrawn, the list stops at the eleventh category, and the two listed categories whose icon is a third-party logo (Apple, Windows) show the app's fallback folder. **The committed `hero.jpg` says which one it was built with in the PR that last changed it.**
+`render.js` lowers the JPEG quality from 90 until the hero is at most 500 KB, and fails if a font file or the App Store header is missing. Change the hero by changing the header (`../appstore/`), then run `render.js` again. The previous hero, « The lens » (a phone on a printed page of the forum, #1380), was retired on 2026-12-16; its sources (`hero.html`, `app-screen.html`, `hfr.webp`) are in the history, for example `git show 1b5cb639:docs/assets/source/hero.html`.
 
 ## Assets and licences
 
 | Asset | Origin | Licence |
 |---|---|---|
-| `hfr.webp` | Capture of the forum's public home page, logged out. The « Date du dernier message » and « Modérateur » columns are blanked: only category names, sub-category names and message counters remain | The page and the HARDWARE.FR banner belong to their owner; shown to say which forum the app is a client of, no endorsement implied |
-| Inter (`inter.woff2`), JetBrains Mono (`jetbrains-mono.woff2`) | Google Fonts, downloaded by the lines above, not committed | SIL Open Font License 1.1 |
-| Category icons in the stand-in | Read at render time from `App/SwiftHFR/Assets.xcassets/CategoryIcons/` (nothing copied here) | Legacy HFR+ images, credit icons8: [CREDITS.md](../../../CREDITS.md) |
-| Everything else (layout, phone slab, glyphs, text) | Drawn in the HTML sources | This repository's licence |
+| Inter (`inter.woff2`, `inter-greek.woff2`), JetBrains Mono (`jetbrains-mono.woff2`) | Google Fonts, downloaded by the lines above, not committed | SIL Open Font License 1.1 |
+| Everything else (layout, glyphs, text) | Drawn in `social.html` | This repository's licence |
 
-« A forum from 1997 » on the social preview: the copyright line at the bottom of the captured home page (`hfr.webp`) reads « Copyright © 1997-2025 ». « An app from 2026 »: this repository's history.
+« Un forum de 1997 » on the social preview and the hero: the copyright line at the bottom of the forum's public home page, captured logged out for the previous hero (`git show 1b5cb639:docs/assets/source/hfr.webp`), reads « Copyright © 1997-2025 ». « Une app prête pour 2027 »: built with the iOS 27 SDK and running on iOS 26 and 27 (AGENTS.md §4). « Dès l’iPhone 11 (2019) »: the oldest model on Apple's « iPhone models compatible with iOS 26 » (support.apple.com guide `iphe3fa5df43`), introduced in 2019 (Apple's « Identify your iPhone model », support.apple.com/en-us/108044).
 
-No real member name, avatar, post or cookie appears in either image.
+No real member name, avatar, post or cookie appears in either image. The hero's sources and licences are those of the App Store header ([App Store assets](../appstore/README.md)).
 
-The other files of this folder are the sources of the diagrams (`*.excalidraw`, `roadmap/`).
+The other files of this folder are the sources of the diagrams (`*.excalidraw`, `roadmap/`, `build-loop/`).

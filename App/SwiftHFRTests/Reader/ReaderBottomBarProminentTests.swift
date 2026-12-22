@@ -34,7 +34,8 @@ struct ReaderBottomBarProminentTests {
         #expect(last.bar.trailing.contains(.refresh) && last.prominent == .refresh)
     }
 
-    /// #1830: the label on the filled pill holds 4.5:1 on the Legacy accent, whatever the hue and the appearance (the system's white
+    /// #1830: the label on the filled pill holds 4.5:1 on the no-theme accent (the hue tints, the Legacy theme's until #1026),
+    /// whatever the hue and the appearance (the system's white
     /// label did not: 1.4:1 on the default day tint).
     @Test(arguments: [0.0, 0.1, 0.25, 0.4, 0.5, 190.0 / 360, 0.6, 0.7, 0.85, 1.0])
     func theLabelOnTheLegacyAccentHoldsFourPointFive(hue: Double) {

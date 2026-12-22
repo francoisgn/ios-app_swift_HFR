@@ -150,8 +150,8 @@ struct ReaderThemeTests: ReaderWebTesting {
         #expect(recorder.ready == [3])
     }
 
-    /// LOT-188: a gallery theme's tokens reach the page (its surface, links, quotes and code), live, and going back to Legacy
-    /// gives the Legacy page again without a reload.
+    /// LOT-188: a gallery theme's tokens reach the page (its surface, links, quotes and code), live, and going back to no theme
+    /// (`ThemeAppearance.standard`, the Legacy theme's page until #1026) gives that page again without a reload.
     @Test func aThemeRecoloursThePageAndLegacyRestoresIt() async throws {
         let (controller, recorder) = makeController(transport: imageTransport())
         recorder.window?.overrideUserInterfaceStyle = .dark

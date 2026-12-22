@@ -90,7 +90,7 @@ struct ComposerHeader: View {
     }
 
     var body: some View {
-        // EXPERIMENTAL(modernComposer, #904): replaces legacy's bar by the floating buttons, with no title strip (#972).
+        // The modern composer (an iPhone's): the floating buttons, with no title strip (#972); legacy's bar on an iPad.
         if floats {
             FloatingComposerButtons(
                 title: title, isSending: isSending, canSend: canSend, drafts: drafts, size: toolSize, close: close, send: send

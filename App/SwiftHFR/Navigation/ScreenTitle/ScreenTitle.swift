@@ -120,7 +120,7 @@ private struct BarTitleSlot: View {
 }
 
 /// The title in the bar: plain text in the system's title style, one line cut with « … », and under it the page line of a paged list.
-/// Not a control by default: no glass, no gesture; VoiceOver reads a header. A reader gives it an `action` (#1831): the title is then
+/// Not a control by default: no glass, no gesture; VoiceOver reads a header. A reader gives it an `action` (#978): the title is then
 /// a plain-looking button (no capsule) that opens the page sheet, read as a header and a button with its hint.
 struct BarTitle: View {
     let title: String
@@ -134,7 +134,7 @@ struct BarTitle: View {
 
     /// VoiceOver traits of the title: a header, never a button (#1693).
     static let traits: AccessibilityTraits = .isHeader
-    /// VoiceOver traits of a title that has an action (#1831): the header it is, and a button.
+    /// VoiceOver traits of a title that has an action (#978): the header it is, and a button.
     static let actionTraits: AccessibilityTraits = [.isHeader, .isButton]
 
     var body: some View {
@@ -143,6 +143,7 @@ struct BarTitle: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(Self.actionTraits)
                 .accessibilityHint(actionHint)
+                .accessibilityAction(named: Text(actionHint), action)
         } else {
             label.allowsHitTesting(false).accessibilityAddTraits(Self.traits)
         }

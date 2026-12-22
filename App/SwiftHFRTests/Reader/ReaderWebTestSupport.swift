@@ -44,8 +44,8 @@ final class ReaderWebRecorder {
 protocol ReaderWebTesting {}
 
 extension ReaderWebTesting {
-    /// A gallery theme (`data-app-theme` set): `reader-legacy.css` applies to the Legacy theme only (#1832), so a test of
-    /// `reader.css`'s own rules (the « Nouveau » line, the own-post bar, the rule below a message) draws under this one.
+    /// A gallery theme (`data-app-theme` set), for a test of `reader.css`'s rules under a theme (the « Nouveau » line, the own-post
+    /// bar, the rule below a message).
     func useGalleryTheme(_ controller: ReaderWebController) {
         controller.theme = ThemeAppearance.standard.applying(.noelAbuse)
     }

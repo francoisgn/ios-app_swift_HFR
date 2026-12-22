@@ -9,19 +9,19 @@ import Testing
     @Test func theGroupOutlineIsCheckedOnlyWhereTheCardDoesNotStandOut() throws {
         let catalog = ThemeCatalog(files: try ThemeDefinitionTests.bundledFiles())
         let retro = try #require(catalog.themes.first { $0.id == "retro-5250" })
-        guard case .single(let flat)? = retro.variants else {
+        guard case .single(let flat) = retro.variants else {
             Issue.record("Rétro 5250 is a single variant")
             return
         }
         #expect(!flat.cardStandsOut && flat.groupOutline != nil)
         #expect(flat.resolvedGroupOutline.contrast(with: flat.background) >= ThemeTokens.groupOutlineMinimumContrast)
         #expect(flat.contrastViolations(inLight: false).isEmpty)
-        let swift = try #require(catalog.themes.first { $0.id == "swift" }?.variants?.light)
+        let swift = try #require(catalog.themes.first { $0.id == "swift" }?.variants.light)
         #expect(swift.cardStandsOut && swift.groupOutline == nil && swift.resolvedGroupOutline == swift.separator)
         #expect(ThemeTokens.optionalNames.contains("groupOutline"))
         // OG clair (1.07:1) is outlined too: its `separator` (#C0C0C0, 1.8:1) is too faint, so it carries a 3:1 `groupOutline`.
         let ogClair = try #require(catalog.themes.first { $0.id == "og-clair" })
-        guard case .single(let faint)? = ogClair.variants else {
+        guard case .single(let faint) = ogClair.variants else {
             Issue.record("OG clair is a single variant")
             return
         }
@@ -30,7 +30,7 @@ import Testing
         // OG gris is the forum's mid grey since #1659: its #AAAAAA rows stand out from the #767676 page (1.96:1), so it is not
         // outlined and needs no token.
         let ogGris = try #require(catalog.themes.first { $0.id == "og-gris" })
-        guard case .single(let grey)? = ogGris.variants else {
+        guard case .single(let grey) = ogGris.variants else {
             Issue.record("OG gris is a single variant")
             return
         }
@@ -51,7 +51,7 @@ import Testing
             variants["dark"] = variant
             json["variants"] = variants
             let theme = try JSONDecoder().decode(ThemeDefinition.self, from: JSONSerialization.data(withJSONObject: json))
-            return try #require(theme.variants?.dark)
+            return theme.variants.dark
         }
         func outlineRefusals(_ tokens: ThemeTokens) -> [String] {
             tokens.contrastViolations(inLight: false).filter { $0.rule.foreground == "groupOutline" }.map(\.description)

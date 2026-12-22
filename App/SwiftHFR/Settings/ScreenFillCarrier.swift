@@ -11,8 +11,9 @@ import UIKit
 /// Standard: the dynamic `systemBackground`, the fill SwiftUI gives such a screen (measured), so a later flip follows. Set through
 /// SwiftUI, it is drawn whenever the screen is, covered ones included, with no UIKit write to time. A collapsed split view is a stack
 /// (the iPhone's Catégories, Favoris, Messages: measured, its fill went too). An expanded split view's column and a presented stack
-/// (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack,
-/// the composer's full-screen cover (`ReaderComposerPresenter.swift:55`), has no container to clear (measured, « cover »).
+/// (sheet, cover) keep no such background: their fills came back on their own (measured). A screen with no stack in a
+/// full-screen cover has no container to clear (measured, « cover », on the reader composer's cover, gone since #1034; the image
+/// viewer's is one too).
 struct ScreenFillCarrier: View {
     let fill: ThemeAppearance.ScreenFill
     let decorations: String?

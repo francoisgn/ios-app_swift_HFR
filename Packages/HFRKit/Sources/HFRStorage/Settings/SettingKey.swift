@@ -116,9 +116,10 @@ public enum SettingKey {
     public static let manualTheme = Setting.integerEnum("theme", default: ThemeVariant.light, fallback: { _ in .light }).synced
     /// `theme_style`.
     public static let themeStyle = Setting.integerEnum("theme_style", default: ThemeStyle.modern).synced
-    /// `theme_day_color_action`: nil means the computed default.
+    /// `theme_day_color_action`: nil means the computed default. Retired with the Legacy theme (#1026): kept and synced, drawn by
+    /// no screen.
     public static let dayActionColor = colorSetting("theme_day_color_action")
-    /// `theme_night_color_action`.
+    /// `theme_night_color_action`. Retired with the Legacy theme (#1026), like `dayActionColor`.
     public static let nightActionColor = colorSetting("theme_night_color_action")
     /// `theme_day_color_love`.
     public static let dayLoveColor = colorSetting("theme_day_color_love")
@@ -128,17 +129,24 @@ public enum SettingKey {
     public static let daySuperFavoriteColor = colorSetting("theme_day_color_superfavori")
     /// `theme_night_color_superfavori`.
     public static let nightSuperFavoriteColor = colorSetting("theme_night_color_superfavori")
-    /// `theme_night_brightness`: nil means the computed default.
+    /// `theme_night_brightness`: nil means the computed default. Retired with the Legacy theme (#1026): kept, drawn by no screen.
     public static let nightBrightness = Setting.optionalDouble("theme_night_brightness").synced
     /// `theme_dark_style` (LOT-122, new): standard, darker or OLED black dark surfaces. Device-only: whether black saves power
-    /// or smears is a property of the screen (ADR 0013 matrix E).
+    /// or smears is a property of the screen (ADR 0013 matrix E). Retired with the Legacy theme (#1026): kept, drawn by no screen.
     public static let darkStyle = Setting.integerEnum("theme_dark_style", default: DarkStyle.standard)
     /// `theme_light_style` (#1213, new): Blanc (today's light look) or Doux (warm, low glare). Device-only, like the dark style: how a
-    /// screen looks in light is a property of the screen (ADR 0013 matrix E).
+    /// screen looks in light is a property of the screen (ADR 0013 matrix E). Retired with the Legacy theme (#1026): kept, drawn
+    /// by no screen.
     public static let lightStyle = Setting.integerEnum("theme_light_style", default: LightStyle.blanc)
-    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored reads as « OG clair »
-    /// (#1663), an id no bundled theme has as Legacy, and is left in the store. Device-only, like the dark style (ADR 0013 matrix E).
+    /// `theme_id` (LOT-188, new): the theme of the gallery (THEMES.md); nothing stored, an empty id, an id no bundled theme has
+    /// and the retired `legacy` all read as « OG gris » under Sombre and « OG clair » (the default theme) otherwise (#1663, #1026,
+    /// #1028), and an id is left in the store. Device-only,
+    /// like the dark style (ADR 0013 matrix E).
     public static let themeID = Setting.optionalString("theme_id")
+    /// `theme_tint` (#1027, new): the Swift theme's accent tint (`violet`, `navy`, `cyan`, `green`), as a string so the storage
+    /// needs no theme type. Nothing stored and a value no tint has read as soft violet (`ThemeTint(storedValue:)`); a value is
+    /// left in the store. Device-only, like the theme it tints (ADR 0013 matrix E).
+    public static let themeTint = Setting.optionalString("theme_tint")
 
     // MARK: Messages
 
@@ -202,6 +210,9 @@ public enum SettingKey {
         },
         encode: { $0.map { .double($0.timeIntervalSince1970) } }
     )
+    /// `aq_confirmed_only` (#1067, new key): « Alertes confirmées seulement » of Réglages; on, the Plus badge counts only new
+    /// AQs reported at least twice. Off by default. Device only, like `last_check_aq`.
+    public static let aqConfirmedOnly = Setting.bool("aq_confirmed_only", default: false)
 
     // MARK: Search and rehost
 
@@ -236,10 +247,17 @@ public enum SettingKey {
         key: "season.samain.activeYear", defaultValue: nil, decode: { SettingCoercion.int($0) }, encode: { $0.map { .int($0) } }
     )
 
+    // MARK: Composer (#1034)
+
+    /// `composer.opensFullScreen` (new, #1034): « Ouvrir en plein écran par défaut », a reply, a quote, an edit or an MP opens
+    /// the composer at full height instead of partial (the toggle still reduces it). Off by default. Device-only.
+    public static let composerOpensFullScreen = Setting.bool("composer.opensFullScreen", default: false)
+
     // MARK: Experimental (#903)
 
-    /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Off by default
-    /// since #855 (operator, 2026-11-14): the default is legacy's full-screen composer. Device-only.
+    /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Retired by #1034
+    /// (operator, 2026-12-13): the modern composer is the only one, so the key is no longer shown nor read by the app, and stays
+    /// here so a store written by a build that had it still decodes. Device-only.
     public static let experimentalModernComposer = Setting.bool("experimental.modernComposer", default: false)
     /// `experimental.searchTab` (new, #903/#896): a fifth tab, Recherche. Device-only.
     public static let experimentalSearchTab = Setting.bool("experimental.searchTab", default: false)
@@ -281,13 +299,14 @@ public enum SettingKey {
         privateMessageBadge, mpCheckInterval, mpNotificationsEnabled, startupScreen, mpListDisplay, replyButtonBehavior,
         opensLinksInDefaultBrowser, topicPageSwipe,
         autoTheme, manualTheme, themeStyle, dayActionColor, nightActionColor, dayLoveColor, nightLoveColor, daySuperFavoriteColor,
-        nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, hideBlocklistedPosts, quoteFilterExceptions,
+        nightSuperFavoriteColor, nightBrightness, darkStyle, lightStyle, themeID, themeTint, hideBlocklistedPosts, quoteFilterExceptions,
         quoteFilterMinimumCount, doubleSizeSmileys, embeddedVideos, displaySignatures, displayImages, mpStorageActive,
-        mpStorageLastSync, aqLastCheck, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled, appLockGraceSeconds,
+        mpStorageLastSync, aqLastCheck, aqConfirmedOnly, searchCategory, rehostLinkMode, rehostMaxDimension, appLockEnabled,
+        appLockGraceSeconds,
         seasonalThemesAutomatic, seasonalAnimations, seasonalFir, noelActiveYear, samainActiveYear, experimentalModernComposer,
         experimentalSearchTab,
         experimentalMPDarkTopic, experimentalDenseRows, experimentalImageLoadingChoice, experimentalImageLoadingChoiceStarted,
-        experimentalPageBubble, experimentalUploaderV2
+        experimentalPageBubble, experimentalUploaderV2, composerOpensFullScreen
     ]
 
     /// Every key of the catalogue, for tests and diagnostics.

@@ -1,24 +1,20 @@
 <p align="center">
-  <img src="docs/assets/hero.jpg" alt="SwiftHFR: a phone lying on a printed page of the HFR forum shows the same categories as a native iOS list. Same forum, now native on iOS." width="100%">
+  <img src="docs/assets/hero.jpg" alt="HFR β: on the forum's orange, the app's H icon next to « HFR β » and the caption « Un forum de 1997. Une app prête pour 2027. », with the forum's redface smiley on the left and a tilted printed page of the forum's categories on the right." width="100%">
 </p>
 
-<h1 align="center">SwiftHFR</h1>
+<h1 align="center">HFR β</h1>
 
 <p align="center">
-  <strong>The <a href="https://forum.hardware.fr">forum.hardware.fr</a> community, rebuilt as a native iOS app in Swift &amp; SwiftUI.</strong>
+  <strong>The <a href="https://forum.hardware.fr">forum.hardware.fr</a> community, as its own modern native iOS app in Swift &amp; SwiftUI.</strong><br>
+  <sub>native SwiftUI · modular tested engine · its own themes and navigation · secure by default</sub><br>
+  <sub>HFR β is the app; <code>SwiftHFR</code> is the name of this repository and of its code.</sub>
 </p>
 
-> [!NOTE]
-> **SwiftHFR is free, noncommercial and built by volunteers. It has real costs, and your support helps cover them.**
-> - **Apple Developer account:** $99 per year, needed for TestFlight and the App Store.
-> - **Image-hosting API:** $170 per year.
-> - **Everything else is shared effort:** AI subscriptions, software tools, hardware and time.
->
-> Contribute to the [Leetchi pot](https://www.leetchi.com/fr/c/hfr-app-ios-o-9067155):
->
-> <a href="https://www.leetchi.com/fr/c/hfr-app-ios-o-9067155"><img src="https://img.shields.io/badge/Leetchi-Cagnotte%20HFR%20App%20iOS-1A9EDB?style=for-the-badge" alt="Cagnotte Leetchi HFR App iOS"></a>
->
-> Code, reviews and captures are just as welcome: see [Contributing](#contributing).
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
+
+<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">PolyForm Noncommercial 1.0.0</a></sub></p>
 
 <table align="center">
   <tr>
@@ -51,14 +47,33 @@
   </tr>
 </table>
 
+> [!WARNING]
+> **HFR β is a beta app**, made to try different UI and UX directions on the forum. It can be unstable: expect rough edges and changes between builds.
+>
+> 📲 App Store: *link coming* · 🧪 TestFlight: *link coming*
+
+> [!NOTE]
+> **HFR β is free, noncommercial and built by volunteers. It has real costs, for the developer and for the operator, and your support helps cover them** (see [Support](#support)).
+>
+> Code, reviews and captures are just as welcome: see [Contributing](#contributing).
+
+**TL;DR**
+
+- 🟢 A native iOS app for the [forum.hardware.fr](https://forum.hardware.fr) community, in Swift 6.2 and SwiftUI (iOS 26+), with its own themes and column-based navigation.
+- 🟢 A UI-free engine, `HFRKit`, split into five modules with enforced boundaries and checked against the legacy app by differential tests.
+- 🟢 Secure by default: SAST, SCA, secret scanning and AI code review on every change.
+- 🟠 A beta: expect rough edges; no App Store or TestFlight link yet.
+- 🔴 Not affiliated with Hardware.fr; the code is noncommercial (PolyForm Noncommercial 1.0.0), no commercial use.
+
 <p align="center">
   <a href="#why">Why</a> ·
   <a href="#where-we-are">Where we are</a> ·
-  <a href="#architecture">Architecture</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#how-it-is-built">How it is built</a> ·
-  <a href="#getting-started">Getting started</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#source-map">Source map</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="#license-and-credits">License</a> ·
+  <a href="#license">License</a> ·
   <a href="#support">Support</a>
 </p>
 
@@ -66,71 +81,50 @@
 
 ## Why
 
-HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow**. Each time maintainers moved on, someone forked it and carried on.
+HFR has had a community iOS app for more than a decade: **HFR+ → SuperHFR+ → HFRnow** (HFRnow is published on the App Store as Super HFR+). Each time maintainers moved on, someone forked it and carried on.
 The result works, but it mixes Objective-C, abandoned vendor libraries and newer SwiftUI screens.
 
-SwiftHFR keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones.
+**HFR β does not compete with Super HFR+.** The maintainer of this repository writes the native Swift engine, `HFRKit`, and the native SwiftUI interface, and offers them to Super HFR+ ([App Store](https://apps.apple.com/fr/app/super-hfr/id1303081080) · [code](https://github.com/ezzz/HFRnow) · [topic on HFR](https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1)): its next, native Swift version builds on them. HFR β is where the maintainer then carries on, trying new UI and UX directions. The Super HFR+ build on the App Store today is still the legacy app, the reference `HFRKit` is tested against.
 
-| | |
+HFR β keeps the spirit and restarts on a clean foundation: **100 % Swift, modular, tested, secure by default**, ready for the next generation of iPhones. It is its own app, not a 1:1 port: the legacy app stays the functional oracle of the engine (parsing, protocol, flows), but the interface no longer has to look like it ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
+
+| Principle | In practice |
 |---|---|
 | **Native** | Swift 6.2 and SwiftUI, iOS 26+ (built with the iOS 27 SDK), strict concurrency. No Objective-C, no legacy vendor libraries. |
 | **Modular** | A UI-free engine, `HFRKit`, split into five modules with enforced boundaries. |
-| **Faithful** | Behavioural parity with the legacy app, proven by differential tests against its parsers. |
-| **Modern UI** | Built for today's devices, including column-based navigation: forums → topics → messages. |
+| **Reliable engine** | Parsing and protocol behaviour checked against the legacy app, proven by differential tests against its parsers. |
+| **Its own modern UI** | Built for today's devices, including column-based navigation (forums → topics → messages), its own themes (Swift in four tints, OG light and grey) and the modern composer. Free of the legacy look: the Legacy theme was removed on 2026-12-14 ([#1026](https://github.com/francoisgn/ios-app_swift_HFR/issues/1026)). |
 | **Secure** | SAST, SCA, secret scanning and AI code review on every change. |
 
 ## Where we are
 
-> [!NOTE]
-> **No public build yet.** M1 (MVP), M2 (read & reply) and M3 (engine) are complete; M4 (legacy parity, App Store) is at 81 %. The app is tested on the maintainers' devices from Xcode builds; the first TestFlight build waits for the release pipeline, LOT-161 ([#251](https://github.com/ezzz/HFRnow/issues/251)).
+Progress on **2026-12-15**. Phases 0 to 2 prepared the port; the milestones M1 to M5 carry the engine (M3) and the app (M1, M2, M4) and what comes next (M5). A milestone's progress counts its lot issues: a lot is done when its issue is closed as completed, grouped as in [`tooling/roadmap/`](tooling/roadmap/README.md). Details and exit criteria: [roadmap](docs/ROADMAP.md).
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 · Foundations | Repository, CI, security tooling, agent rules | **done** |
-| 1 · Audit | Legacy engine mapped into [migration lots](docs/LOTS.md) | **done** — [audit](docs/audit/README.md) |
-| 2 · Fixtures | Real HFR pages + legacy parser output as test oracle | **done** — capture corpus and oracles LOT-001 to 005 |
-| 3 · Engine | Models, parsing, network, storage, flows | **done** — M3 complete |
-| 4 · App | SwiftUI app on top of `HFRKit` | **in progress** — M1 and M2 done, M4 below |
-| 5 · iOS 27 experience | Column navigation, large and foldable layouts | planned — part of M5 below |
+| | Step | Scope | Progress | Lots done |
+|---|---|---|---|---|
+| 🟢 | 🧱 **0** · Foundations | Repository, CI, security tooling, agent rules | `██████████ done` | — |
+| 🟢 | 🔍 **1** · Audit | Legacy engine mapped into [migration lots](docs/LOTS.md) ([audit](docs/audit/README.md)) | `██████████ done` | — |
+| 🟢 | 📸 **2** · Fixtures | Real HFR pages + legacy parser output as test oracle | `██████████ done` | LOT-001 to 005 |
+| 🟢 | 🚀 **M1** · MVP | Log in, browse, read, reply, first TestFlight build | `██████████ 100 %` | 40 of 40 |
+| 🟢 | 📖 **M2** · Read & reply | Every reading and answering feature, topics and MPs, offline reading included | `██████████ 100 %` | 28 of 28 |
+| 🟢 | ⚙️ **M3** · Engine | Every `HFRKit` lot: models, parsing, network, storage, flows; parity gates green | `██████████ 100 %` | 43 of 43 |
+| 🟠 | 🏁 **M4** · Final version | MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
+| ⚪ | 🧪 **M5** · UX evolutions | The options and features not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
 
-Details and exit criteria: [roadmap](docs/ROADMAP.md).
-
-### Milestones
+🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), then the App Store submission, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)). M1 and M2 also have exit checks (the first TestFlight build, hand checks) that are not lots; the first one waits for LOT-161. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
 
 <p align="center">
-  <img src="docs/assets/roadmap-milestones.svg" alt="SwiftHFR milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions after the M4 parity; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
+  <img src="docs/assets/roadmap-milestones.svg" alt="HFR β milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions on hold; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
 </p>
 
-Figures from the live boards, snapshot 2026-11-27 ([#324](https://github.com/ezzz/HFRnow/issues/324) body, [#166](https://github.com/ezzz/HFRnow/issues/166) for M1):
+The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done.
 
-| Milestone | Live board | Lots done | Progress |
-|---|---|---|---|
-| 🚀 M1 · MVP: log in, browse, read, reply, first TestFlight build | [#166](https://github.com/ezzz/HFRnow/issues/166) | 40 of 40 | 100 % |
-| 📖 M2 · Read & reply complete: every reading and answering feature, topics and MPs, offline reading included | [#324](https://github.com/ezzz/HFRnow/issues/324) | 28 of 28 | 100 % |
-| ⚙️ M3 · Engine complete: every `HFRKit` lot, parity gates green | [#324](https://github.com/ezzz/HFRnow/issues/324) | 43 of 43 | 100 % |
-| 🏁 M4 · Final version: validated legacy parity, compliance, App Store | [#324](https://github.com/ezzz/HFRnow/issues/324) | 30 of 37 | 81 % |
-| 🧪 M5 · UX evolutions: every change from the plan or the legacy that parity does not need (deferred options, FEAT items, split halves) | [#324](https://github.com/ezzz/HFRnow/issues/324) | 1 of 26 | 4 % |
+**🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. It is on hold: the old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Which on-hold lots HFR β takes, and when M5 opens, is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)); no M5 lot is claimable before.
 
-The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done. The M1 and M2 lot counts are complete, but both milestones also have exit checks (TestFlight builds, hand checks) that are not lots.
-
-**🧪 M5 · UX evolutions** was agreed on 2026-11-02 ([#379](https://github.com/ezzz/HFRnow/issues/379)): M4 is the validated legacy parity, and any change from the initial plan or from the legacy app goes to M5 and is never dropped. M1–M4 therefore ship the legacy UX. M5 opens after the M4 parity is validated, by the orchestrator's decision; no M5 lot is claimable before.
-
-### Big topics planned in M5
-
-Each scope below is still being refined by the product owner on the issues; the issue, not this list, is the source.
-
-- **Home for iPad** — "À suivre" home (MPs, favourites, flags) and its start-screen setting, scoped on 2026-11-07 to iPad and unfolded iPhone behind a setting: [#233](https://github.com/ezzz/HFRnow/issues/233), [#234](https://github.com/ezzz/HFRnow/issues/234).
-- **Reader navigation** — page navigator and scrubber, continuous scrolling option, a clearer first-unread marker: [#201](https://github.com/ezzz/HFRnow/issues/201), [#203](https://github.com/ezzz/HFRnow/issues/203), [#238](https://github.com/ezzz/HFRnow/issues/238), [#418](https://github.com/ezzz/HFRnow/issues/418).
-- **Posting** — poll creation, archived drafts, preview before send (`/apercu.php`), quick-reply bar, emoji refusal with smiley suggestion, deleting a topic's first post: [#191](https://github.com/ezzz/HFRnow/issues/191), [#192](https://github.com/ezzz/HFRnow/issues/192), [#242](https://github.com/ezzz/HFRnow/issues/242), [#449](https://github.com/ezzz/HFRnow/issues/449), [#625](https://github.com/ezzz/HFRnow/issues/625), [#241](https://github.com/ezzz/HFRnow/issues/241), [#415](https://github.com/ezzz/HFRnow/issues/415).
-- **Lists and MPs** — one swipe set in every list, MP thread deletion and member list, MPs to several recipients, an "on t'a cité" replacement: [#417](https://github.com/ezzz/HFRnow/issues/417), [#421](https://github.com/ezzz/HFRnow/issues/421), [#422](https://github.com/ezzz/HFRnow/issues/422), [#244](https://github.com/ezzz/HFRnow/issues/244), [#627](https://github.com/ezzz/HFRnow/issues/627).
-- **Accounts and background** — session expiry sheet, "Vérifier HFR" App Intent: [#232](https://github.com/ezzz/HFRnow/issues/232), [#231](https://github.com/ezzz/HFRnow/issues/231).
-- **iOS 27 platform** — universal links and sharing, state restoration, iPad multi-window, Duo and iPad column layouts, keyboard shortcuts, Spotlight: [#228](https://github.com/ezzz/HFRnow/issues/228), [#235](https://github.com/ezzz/HFRnow/issues/235), [#236](https://github.com/ezzz/HFRnow/issues/236), [#237](https://github.com/ezzz/HFRnow/issues/237), [#239](https://github.com/ezzz/HFRnow/issues/239), [#240](https://github.com/ezzz/HFRnow/issues/240).
-- **Settings** — cache sizes and clearing, single accent colour with live preview: [#419](https://github.com/ezzz/HFRnow/issues/419), [#420](https://github.com/ezzz/HFRnow/issues/420).
-
-## Architecture
+## How it works
 
 <p align="center">
-  <img src="docs/architecture/architecture.svg" alt="SwiftHFR target architecture: SwiftUI app on top of the HFRKit engine (HFRClient, HFRStorage, HFRParsing, HFRNetwork, HFRModels), talking to forum.hardware.fr, community services and the device" width="100%">
+  <img src="docs/architecture/architecture.svg" alt="HFR β architecture: SwiftUI app on top of the HFRKit engine (HFRClient, HFRStorage, HFRParsing, HFRNetwork, HFRModels), talking to forum.hardware.fr, community services and the device" width="100%">
 </p>
 
 <sub>Editable source: <a href="docs/architecture/architecture.excalidraw">architecture.excalidraw</a> (open it on excalidraw.com).</sub>
@@ -147,21 +141,16 @@ Boundaries are enforced by `Package.swift` and checked in CI. Details: [ARCHITEC
 
 ## How it is built
 
-SwiftHFR is developed by people **and AI agents** working in parallel, under rules written for both: **[AGENTS.md](AGENTS.md)**.
+HFR β is developed by people **and AI agents** working in parallel, under rules written for both: **[AGENTS.md](AGENTS.md)**.
 Every piece of the migration follows the same loop:
 
-```mermaid
-flowchart LR
-  A[Claim an issue] --> B[Spec from legacy code]
-  B --> C[Real pages as fixtures]
-  C --> D[Port in Swift]
-  D --> E[Differential tests vs legacy]
-  E --> F[CI, CodeQL, secret scan]
-  F --> G[Review by another model and CodeRabbit]
-  G --> H[Merge]
-```
+<p align="center">
+  <a href="docs/assets/build-loop.svg"><img src="docs/assets/build-loop.svg" alt="How each piece of HFR β is built: 1 claim an issue, 2 spec from legacy code, 3 real pages as fixtures, 4 port in Swift, 5 differential tests against the legacy oracle, 6 CI, CodeQL and secret scan, 7 review by another model and CodeRabbit, 8 merge through the merge gate; every lesson becomes a rule" width="100%"></a>
+</p>
 
-- **The legacy app is the oracle**: new parsers must reproduce its output on real, anonymized pages ([ADR 0004](docs/adr/0004-legacy-app-as-oracle.md)).
+<sub>Full size: <a href="docs/assets/build-loop.svg">build-loop.svg</a>. Source: <a href="docs/assets/source/build-loop/">elements.json</a>, from which <a href="docs/assets/build-loop.excalidraw">build-loop.excalidraw</a> is regenerated (edit the source, not the export).</sub>
+
+- **The legacy app is the oracle of the engine**: new parsers must reproduce its output on real, anonymized pages ([ADR 0004](docs/adr/0004-legacy-app-as-oracle.md)); the UI is HFR β's own ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 - **Orchestrator and child sessions**: an orchestrator session claims each issue it hands out and passes that id to the child session working it ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [child sessions](docs/agents/ORCHESTRATION.md#child-sessions-cloud)).
 - **One issue, one claim, one PR**: work starts with a `/claim <session-id>` comment on the issue, and the PR names the issue and the claim ([ORCHESTRATION](docs/agents/ORCHESTRATION.md#claims), [AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)).
 - **Different models for different jobs, and an adversarial review**: well-specified ports go to fast models, design and risky flows to stronger ones, and the reviewer is never the author ([routing](AGENTS.md#6-model-routing-which-agent-does-what)).
@@ -181,13 +170,14 @@ flowchart LR
 | [AGENTS.md](AGENTS.md) | Operating manual for humans and agents: guardrails, conventions, workflow, learnings |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CREDITS.md](CREDITS.md) | How to contribute · how to report a vulnerability · who to thank |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Modules and dependency rules |
-| [docs/CHANGELOG-LEGACY.md](docs/CHANGELOG-LEGACY.md) | Legacy-app problems fixed by SwiftHFR (FR), base of the v1 changelog |
+| [Packages/HFRKit/ENGINE.md](Packages/HFRKit/ENGINE.md) · [CHANGELOG](Packages/HFRKit/CHANGELOG.md) | The engine's version, its versioned core, and the drift and backports with Super HFR+ |
+| [docs/CHANGELOG-LEGACY.md](docs/CHANGELOG-LEGACY.md) | Legacy-app problems fixed by HFR β (FR), base of the v1 changelog |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and their exit criteria |
 | [docs/LOTS.md](docs/LOTS.md) | The migration plan: lots, dependencies, model routing, one issue each |
-| [Issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) | The tracker: one issue per lot, capture, bug, chore or feature, claimed with `/claim`; MVP roadmap [#166](https://github.com/ezzz/HFRnow/issues/166) |
+| [Issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) | The tracker: one issue per lot, capture, bug, chore or feature, claimed with `/claim`; MVP roadmap [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) |
 | [docs/lots/](docs/lots/) | One spec per engine lot — the file a lot is built from |
 | [docs/FEATURES.md](docs/FEATURES.md) | The app feature backlog (FEAT-XXX): proposals with credit, status; the operator's UX principles |
-| `docs/features/` | One spec per app feature (`FEAT-XXX.md`), created with the first feature |
+| [docs/features/](docs/features/) | One spec per app feature (`FEAT-XXX.md`) |
 | [docs/THEMES.md](docs/THEMES.md) · [docs/ICONS.md](docs/ICONS.md) | How themes and app icons are built, and how to propose one by PR |
 | [docs/assets/appstore/README.md](docs/assets/appstore/README.md) | App Store screenshots: art direction, captions, Apple's sizes, how to capture and render them |
 | [docs/HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) | How forum.hardware.fr works, every fact with its source |
@@ -195,11 +185,11 @@ flowchart LR
 | [docs/adr/](docs/adr/) | Architecture decisions |
 | [docs/agents/](docs/agents/) | Agent process: parallel sessions, review rounds, lessons |
 | [docs/audit/](docs/audit/README.md) · [docs/research/](docs/research/) | Reference material: the legacy audit and its open questions, external comparisons |
-| [docs/migration/GAP-LEGACY-VS-SWIFT.md](docs/migration/GAP-LEGACY-VS-SWIFT.md) | Gap report legacy app vs SwiftHFR final form (M1–M4), one row per feature, input of the UI convergence; images in `docs/assets/gap-legacy-vs-swift-*.png` |
+| [docs/migration/GAP-LEGACY-VS-SWIFT.md](docs/migration/GAP-LEGACY-VS-SWIFT.md) | Gap report legacy app vs HFR β (M1–M4), one row per feature: the record of the parity work, no longer a target for the UI; images in `docs/assets/gap-legacy-vs-swift-*.png` |
 | [docs/DELIVERY.md](docs/DELIVERY.md) | Branch model A (`dev-swift` → `beta` → `master`), promotions, TestFlight through Xcode Cloud and its secrets |
 | [docs/migration/EZZZ-CUTOVER.md](docs/migration/EZZZ-CUTOVER.md) | Historical runbook of the 2026-10-27 move to `ezzz/HFRnow`, left on 2026-12-11 ([ADR 0016](docs/adr/0016-independent-repository-branch-model-a.md)) |
 
-## Getting started
+## Quick start
 
 The engine builds and tests on macOS or Linux with Swift 6.2+:
 
@@ -212,6 +202,26 @@ python3 scripts/check-lot-deps.py   # migration plan respects module boundaries
 
 The iOS app (Xcode 27) is in `App/`: see [App/README](App/README.md). Work to pick up is on the [issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) (`status: ready`); the plan of the lots is [LOTS.md](docs/LOTS.md).
 
+## Source map
+
+<!-- readme:begin sitemap -->
+```text
+README.md        — this page
+AGENTS.md        — rules for humans and AI agents; start here before changing anything
+CLAUDE.md        — the guardrails a Claude session must never break (imports AGENTS.md)
+CONTRIBUTING.md  — from a task to a merged PR, merge criteria
+SECURITY.md      — how to report a vulnerability
+CREDITS.md       — the previous apps and their authors
+LICENSE          — PolyForm Noncommercial 1.0.0 (code)
+LICENSE-docs.md  — CC BY 4.0 (protocol documentation and fixtures)
+Packages/        — HFRKit, the UI-free Swift engine (Models, Parsing, Network, Storage, Client) and its tests
+App/             — the iOS app (Xcode project, SwiftUI sources, tests); see App/README.md
+docs/            — architecture, roadmap, lots, ADRs, HFR protocol, agent process, assets and diagrams
+scripts/         — CI, release and repository scripts; run by CI and by hand
+tooling/         — fixture capture and anonymizing, legacy oracle, roadmap board, icons, art
+```
+<!-- readme:end sitemap -->
+
 ## Contributing
 
 Humans and agents follow the same path. Each step links to the one document that owns the rule.
@@ -223,7 +233,7 @@ Humans and agents follow the same path. Each step links to the one document that
 5. **Open the PR** against `dev-swift` as a draft, with `Closes #N` (or `Refs #N` for partial work), `Claim: <session-id>` and, for a lot, `LOT-XXX`; a small fix without an issue says `Direct-PR: <reason>` ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)). If the PR fixes or deliberately changes a legacy behaviour, adds a gap row or edits an existing one, add a `### Ledger` section to the body (no entry, no section; no label to set); never edit the GAP report or the legacy changelog yourself ([the ledger rule](tooling/docs/README.md#the-ledger-rule)).
 6. **Get it reviewed**: an adversarial review by a different model ([routing](AGENTS.md#6-model-routing-which-agent-does-what)); reviews open to outside agents are flagged `REVIEW WANTED: <model>` ([EXTERNAL-AGENTS §4](docs/agents/EXTERNAL-AGENTS.md#4-what-you-may-take)). Handle CodeRabbit once per round ([REVIEW-ROUNDS](docs/agents/REVIEW-ROUNDS.md)).
 7. **Merge**: when the [merge criteria](CONTRIBUTING.md#2-merge-criteria) hold the author merges (squash) unless AGENTS.md §8 reserves the merge for the core orchestrator or the maintainer (risky flows, ADRs, `HFRModels` public types, authors without write access) ([AGENTS.md §8](AGENTS.md#8-git-and-pr-workflow)); whoever merges checks that each `Closes #N` issue is closed and leaves `Refs #N` issues open.
-8. **Stuck or stopping?** Say what is done and left on the PR and the issue, then comment `/release` on the issue, not the PR (without write access: `RELEASE REQUEST <session-id>`, a member releases it, [EXTERNAL-AGENTS §5](docs/agents/EXTERNAL-AGENTS.md#5-claim-protocol-no-orchestrator-watches-for-you)).
+8. **Stuck or stopping?** Say what is done and left on the PR and the issue, then comment `/release` (or `/unclaim` from a cloud session) on the issue, not the PR (without write access: `RELEASE REQUEST <session-id>`, a member releases it, [EXTERNAL-AGENTS §5](docs/agents/EXTERNAL-AGENTS.md#5-claim-protocol-no-orchestrator-watches-for-you)).
 
 **Limits**: at most 5 open PRs per contributor id (10 for Bybifok), see [EXTERNAL-AGENTS §10](docs/agents/EXTERNAL-AGENTS.md#the-open-pr-limit).
 
@@ -249,18 +259,20 @@ CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py`
 
 Found a security issue? Follow [SECURITY.md](SECURITY.md), never a public issue.
 
-<p align="center">
-  <a href="https://github.com/francoisgn/ios-app_swift_HFR/graphs/contributors"><img src="https://contrib.rocks/image?repo=francoisgn/ios-app_swift_HFR" alt="Contributors"></a>
-</p>
-
-## License and credits
+## License
 
 Code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE): free to use, modify and share for any noncommercial purpose. Commercial use is not allowed, and the copyright notice must be kept.
 The [HFR protocol documentation](docs/HFR-PROTOCOL.md) and the fixtures under `Packages/HFRKit/Tests/**/Fixtures/` are open under [CC BY 4.0](LICENSE-docs.md), so other community clients can reuse them.
 
-SwiftHFR stands on the shoulders of the previous apps and their authors: see [CREDITS.md](CREDITS.md).
+HFR β stands on the shoulders of the previous apps and their authors: see [CREDITS.md](CREDITS.md).
 It is an independent community project, not affiliated with Hardware.fr.
 
 ## Support
 
-SwiftHFR runs on volunteer time and a few fixed costs (Apple Developer account, image-hosting API): see the note at the top of this page and the [Leetchi pot](https://www.leetchi.com/fr/c/hfr-app-ios-o-9067155). Starring the repository helps people find it.
+HFR β runs on volunteer time, and it has real costs, for the developer and for the operator. Support helps cover them:
+
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
+
+Starring the repository helps people find it.

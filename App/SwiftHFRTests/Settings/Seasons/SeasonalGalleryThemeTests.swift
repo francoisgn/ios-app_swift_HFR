@@ -4,9 +4,8 @@ import HFRStorage
 import Testing
 import UIKit
 
-/// Noël soft with LOT-188's theme engine (LOT-166; operator decision (a), 2026-11-12, THEMES.md §5): the overlay paints legacy's
-/// red over Legacy only, a gallery theme keeps its own accent (and gets the snow and the crossings); the saved previous theme
-/// is the stored `theme_id`, and restoring never writes it.
+/// Noël soft with LOT-188's theme engine (LOT-166; operator decision (a), 2026-11-12, THEMES.md §5): a gallery theme keeps its own
+/// accent (and gets the snow and the crossings); the saved previous theme is the stored `theme_id`, and restoring never writes it.
 @MainActor
 struct SeasonalGalleryThemeTests {
     private func rgb(_ color: UIColor, dark: Bool) -> [Int] {
@@ -18,7 +17,7 @@ struct SeasonalGalleryThemeTests {
 
     @Test func overAGalleryThemeTheOverlayKeepsTheThemesAccent() throws {
         let catalog = try ThemeFixtures.catalog()
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme(), catalog: catalog)
+        let model = ThemeSettingsModel(store: InMemorySettingsStore(), catalog: catalog)
         model.select(try #require(catalog.themes.first { $0.id == "test-theme" }))
         let noel = model.appearance.applying(.noelSoft)
         // Nothing of the overlay under a gallery theme: no red stored in the appearance, none in the reader's variables.
@@ -28,13 +27,6 @@ struct SeasonalGalleryThemeTests {
         #expect(rgb(noel.accentUIColor, dark: false) == [0x00, 0x57, 0xB8])
         #expect(rgb(noel.accentUIColor, dark: true) == [0xFF, 0xC0, 0x40])
         #expect(noel.screenFill == model.appearance.screenFill)
-    }
-
-    @Test func overLegacyTheOverlayIsLegacysRed() {
-        let model = ThemeSettingsModel(store: InMemorySettingsStore.holdingLegacyTheme())
-        let noel = model.appearance.applying(.noelSoft)
-        #expect(rgb(noel.accentUIColor, dark: false) == [0xFF, 0x00, 0x00])
-        #expect(rgb(noel.accentUIColor, dark: true) == [0xFF, 0x00, 0x00])
     }
 
     /// The saved previous theme is the stored `theme_id`; « Désactiver » drops it and never writes `theme_id`: a theme the

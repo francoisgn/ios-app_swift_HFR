@@ -84,9 +84,10 @@ struct ThemeEngineWindowTests {
         defer { window.isHidden = true }
         let expected = dark ? Self.darkRed : Self.lightRed
         #expect(await until { red(in: window, x: 150) == expected }, "list: \(red(in: window, x: 150))")
-        // Back to Legacy: the system's grouped background again (light #F2F2F7, dark #000000).
-        model.select(model.catalog.themes[0])
-        #expect(await until { red(in: window, x: 150) == (dark ? 0 : 0xF2) }, "legacy: \(red(in: window, x: 150))")
+        // To the default theme, OG clair (the fixture catalog's built-in copy): its white background, light in both modes since
+        // its one variant imposes its scheme (#1026: there is no Legacy theme to go back to).
+        model.select(model.catalog.theme(id: ThemeDefinition.defaultID))
+        #expect(await until { red(in: window, x: 150) >= 0xFD }, "default theme: \(red(in: window, x: 150))")
     }
 
     @Test func aPushedScreenShowsTheTheme() async throws {

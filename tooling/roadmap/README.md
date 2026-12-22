@@ -71,8 +71,8 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
    the last tile, none is dropped; a `FEAT-0xx` intake issue is left out, its lot stands for it), a category radar, and a bottom band
    listing the open SwiftHFR issues outside every milestone, by kind, hidden when there is none.
 
-7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, the Legacy theme as
-   close to 1:1 as possible, the other themes free), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
+7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, every theme
+   free, no Legacy theme since #1026), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
    changelog count, and the live status (issue and newest PR) of `PARITY_ISSUES` (#1829, #1832, #1833, #1842, #1843, #1846–#1849).
 8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned` only; a `duplicate` is left out of every count of the slide) now and at the `--since`
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
@@ -80,7 +80,7 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 
 9. **Fonctionnalités expérimentales**: one card per option of `ExperimentalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
    the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (#1826) read from
-   `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `modernComposer.png`; anonymized fixtures only;
+   `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `searchTab.png`; anonymized fixtures only;
    a crop zoomed on the feature is fine, drawn whole and unframed). While a capture is missing the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.
 10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): every icon of
    the app's picker, no phone frame, one grid per pack titled with the app's pack name, packs and icons in the picker's order, read by
