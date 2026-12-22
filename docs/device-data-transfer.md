@@ -28,10 +28,25 @@ user's data across each upgrade of this app; it is kept.
    ```
 
 4. Check the file list in `<work>/files-to-copy.txt`, then the same command with `--apply` and a new `--work` folder
-   (`run2`). The script first saves the new app's current container to `<work>/before-…`, then writes.
+   (`run2`). The script first saves the new app's current container to `<work>/before-…`, writes, reads the
+   container back and compares every file; it says « Done » only if all are there and identical.
 5. Open « HFR β » on the iPhone, log in, check drafts, favourites and reading positions.
 6. Install HFR β from TestFlight: it replaces the Xcode install (same bundle id and team) and keeps its container. Do it
    after the transfer, not before: `devicectl` cannot open the container of a TestFlight install.
 7. Once checked, delete both work folders, `run1` and `run2`: each holds a full copy of personal data.
+
+### If the write fails
+
+The old app's container is only read, never changed, so nothing is lost there. A partial write only affects the new app:
+
+- « HFR β » held nothing to keep (the usual case): delete it from the iPhone, install it again from Xcode (step 1), then run
+  step 4 again with a new `--work` folder.
+- It already held data: its previous files are in `<work>/before-com.francois-g.hfrbeta`. Delete the app and install it again,
+  then put them back, app closed:
+
+  ```sh
+  xcrun devicectl device copy to --device <udid> --domain-type appDataContainer \
+    --domain-identifier com.francois-g.hfrbeta --source <work>/before-com.francois-g.hfrbeta/. --destination /
+  ```
 
 A backup of the old app's container taken on 2026-12-11 also exists on the operator's Mac (outside the repository).
