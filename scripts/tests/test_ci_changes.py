@@ -40,6 +40,10 @@ class ClassifyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, True))
 
+    def test_a_space_belongs_to_the_file_name(self):
+        self.assertEqual(ci_changes.classify(["Packages/HFRKit/notes.md "]), (True, True))
+        self.assertEqual(ci_changes.classify([" Packages/HFRKit/ENGINE.md"]), (False, False))
+
     def test_bundled_markdown_still_starts_both(self):
         self.assertEqual(ci_changes.classify(["Packages/HFRKit/Sources/HFRModels/Resources/notes.md"]), (True, True))
 
@@ -55,6 +59,7 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(ci_changes.classify(["App/README.md"]), (True, False))
 
     def test_drivers(self):
+        self.assertEqual(ci_changes.classify(["scripts/ci_changes.py"]), (True, True))  # the rule itself
         for path in ci_changes.DRIVERS:
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, True))

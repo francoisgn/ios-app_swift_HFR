@@ -46,8 +46,7 @@ def classify(paths):
     """Return (app, engine) for a whole change: a job runs if any path needs it."""
     app = engine = False
     for path in paths:
-        path = path.strip()
-        if not path:
+        if not path:  # a blank line; a space may belong to a file name, so nothing is trimmed
             continue
         a, e = needs(path)
         app, engine = app or a, engine or e
