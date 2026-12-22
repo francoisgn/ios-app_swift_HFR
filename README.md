@@ -6,20 +6,15 @@
 
 <p align="center">
   <strong>The <a href="https://forum.hardware.fr">forum.hardware.fr</a> community, as its own modern native iOS app in Swift &amp; SwiftUI.</strong><br>
+  <sub>native SwiftUI · modular tested engine · its own themes and navigation · secure by default</sub><br>
   <sub>HFR β is the app; <code>SwiftHFR</code> is the name of this repository and of its code.</sub>
 </p>
 
-> [!NOTE]
-> **HFR β is free, noncommercial and built by volunteers. It has real costs, for the developer and for the operator, and your support helps cover them.**
->
-> <a href="https://buymeacoffee.com/francoisgn"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support%20HFR%20%CE%B2-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee: support HFR β"></a>
->
-> Code, reviews and captures are just as welcome: see [Contributing](#contributing).
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
 
-> [!WARNING]
-> **HFR β is a beta app**, made to try different UI and UX directions on the forum. It can be unstable: expect rough edges and changes between builds.
->
-> 📲 App Store: *link coming* · 🧪 TestFlight: *link coming*
+<p align="center"><sub>English &nbsp;|&nbsp; license <a href="LICENSE">PolyForm Noncommercial 1.0.0</a></sub></p>
 
 <table align="center">
   <tr>
@@ -52,14 +47,33 @@
   </tr>
 </table>
 
+> [!WARNING]
+> **HFR β is a beta app**, made to try different UI and UX directions on the forum. It can be unstable: expect rough edges and changes between builds.
+>
+> 📲 App Store: *link coming* · 🧪 TestFlight: *link coming*
+
+> [!NOTE]
+> **HFR β is free, noncommercial and built by volunteers. It has real costs, for the developer and for the operator, and your support helps cover them** (see [Support](#support)).
+>
+> Code, reviews and captures are just as welcome: see [Contributing](#contributing).
+
+**TL;DR**
+
+- 🟢 A native iOS app for the [forum.hardware.fr](https://forum.hardware.fr) community, in Swift 6.2 and SwiftUI (iOS 26+), with its own themes and column-based navigation.
+- 🟢 A UI-free engine, `HFRKit`, split into five modules with enforced boundaries and checked against the legacy app by differential tests.
+- 🟢 Secure by default: SAST, SCA, secret scanning and AI code review on every change.
+- 🟠 A beta: expect rough edges; no App Store or TestFlight link yet.
+- 🔴 Not affiliated with Hardware.fr; the code is noncommercial (PolyForm Noncommercial 1.0.0), no commercial use.
+
 <p align="center">
   <a href="#why">Why</a> ·
   <a href="#where-we-are">Where we are</a> ·
-  <a href="#architecture">Architecture</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#how-it-is-built">How it is built</a> ·
-  <a href="#getting-started">Getting started</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#source-map">Source map</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="#license-and-credits">License</a> ·
+  <a href="#license">License</a> ·
   <a href="#support">Support</a>
 </p>
 
@@ -107,7 +121,7 @@ The boards are kanbans: each lot is one issue with its own definition of done, s
 
 **🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. It is on hold: the old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Which on-hold lots HFR β takes, and when M5 opens, is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)); no M5 lot is claimable before.
 
-## Architecture
+## How it works
 
 <p align="center">
   <img src="docs/architecture/architecture.svg" alt="HFR β architecture: SwiftUI app on top of the HFRKit engine (HFRClient, HFRStorage, HFRParsing, HFRNetwork, HFRModels), talking to forum.hardware.fr, community services and the device" width="100%">
@@ -175,7 +189,7 @@ Every piece of the migration follows the same loop:
 | [docs/DELIVERY.md](docs/DELIVERY.md) | Branch model A (`dev-swift` → `beta` → `master`), promotions, TestFlight through Xcode Cloud and its secrets |
 | [docs/migration/EZZZ-CUTOVER.md](docs/migration/EZZZ-CUTOVER.md) | Historical runbook of the 2026-10-27 move to `ezzz/HFRnow`, left on 2026-12-11 ([ADR 0016](docs/adr/0016-independent-repository-branch-model-a.md)) |
 
-## Getting started
+## Quick start
 
 The engine builds and tests on macOS or Linux with Swift 6.2+:
 
@@ -187,6 +201,26 @@ python3 scripts/check-lot-deps.py   # migration plan respects module boundaries
 ```
 
 The iOS app (Xcode 27) is in `App/`: see [App/README](App/README.md). Work to pick up is on the [issues](https://github.com/francoisgn/ios-app_swift_HFR/issues) (`status: ready`); the plan of the lots is [LOTS.md](docs/LOTS.md).
+
+## Source map
+
+<!-- readme:begin sitemap -->
+```text
+README.md        — this page
+AGENTS.md        — rules for humans and AI agents; start here before changing anything
+CLAUDE.md        — the guardrails a Claude session must never break (imports AGENTS.md)
+CONTRIBUTING.md  — from a task to a merged PR, merge criteria
+SECURITY.md      — how to report a vulnerability
+CREDITS.md       — the previous apps and their authors
+LICENSE          — PolyForm Noncommercial 1.0.0 (code)
+LICENSE-docs.md  — CC BY 4.0 (protocol documentation and fixtures)
+Packages/        — HFRKit, the UI-free Swift engine (Models, Parsing, Network, Storage, Client) and its tests
+App/             — the iOS app (Xcode project, SwiftUI sources, tests); see App/README.md
+docs/            — architecture, roadmap, lots, ADRs, HFR protocol, agent process, assets and diagrams
+scripts/         — CI, release and repository scripts; run by CI and by hand
+tooling/         — fixture capture and anonymizing, legacy oracle, roadmap board, icons, art
+```
+<!-- readme:end sitemap -->
 
 ## Contributing
 
@@ -225,11 +259,7 @@ CONTRIBUTING.md §2 and has an adversarial APPROVED on its head (`merge-gate.py`
 
 Found a security issue? Follow [SECURITY.md](SECURITY.md), never a public issue.
 
-<p align="center">
-  <a href="https://github.com/francoisgn/ios-app_swift_HFR/graphs/contributors"><img src="https://contrib.rocks/image?repo=francoisgn/ios-app_swift_HFR" alt="Contributors"></a>
-</p>
-
-## License and credits
+## License
 
 Code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE): free to use, modify and share for any noncommercial purpose. Commercial use is not allowed, and the copyright notice must be kept.
 The [HFR protocol documentation](docs/HFR-PROTOCOL.md) and the fixtures under `Packages/HFRKit/Tests/**/Fixtures/` are open under [CC BY 4.0](LICENSE-docs.md), so other community clients can reuse them.
@@ -241,6 +271,8 @@ It is an independent community project, not affiliated with Hardware.fr.
 
 HFR β runs on volunteer time, and it has real costs, for the developer and for the operator. Support helps cover them:
 
-<a href="https://buymeacoffee.com/francoisgn"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support%20HFR%20%CE%B2-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee: support HFR β"></a>
+<p align="center">
+  <a href="https://buymeacoffee.com/francoisgn"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&amp;logoColor=black"></a>
+</p>
 
 Starring the repository helps people find it.
