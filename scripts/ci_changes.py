@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Does a PR's change need the macOS jobs? The `Detect app changes` job of ci.yml asks (#1106).
+
+Reads the changed paths (one per line, `git diff --name-only`) on stdin and prints, for $GITHUB_OUTPUT:
+  app=true|false     the app build and tests (`App build + tests`, the iOS 26 smoke gate);
+  engine=true|false  the engine's macOS tests and iOS build.
+A path under `App/` or `Packages/`, or one of the files that drive those jobs, needs them; Markdown under `Packages/`
+(`ENGINE.md`, `CHANGELOG.md`, fixture READMEs) does not: no target compiles or reads it, and the `Docs consistency`
+job checks it on Linux. Markdown under `App/` keeps the rule, since the app bundles some of its text.
+
+  git diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py
+"""
+import re
+import sys
+
+# The files that change what the macOS jobs run, so a change to one is verified by running them.
+DRIVERS = (
+    ".github/workflows/ci.yml",
+    ".github/workflows/ci-scope.yml",
+    "scripts/ci_scope.py",
+    "scripts/ci_changes.py",
+)
+APP_ONLY_DRIVERS = (".github/flaky-tests.txt", "scripts/flaky_tests.py")
+DOCS_UNDER_PACKAGES = re.compile(r"^Packages/.*\.md$", re.IGNORECASE)
+
+
+def needs(path):
+    """Return (app, engine) for one changed path."""
+    if path in DRIVERS:
+        return True, True
+    if path in APP_ONLY_DRIVERS:
+        return True, False
+    if path.startswith("Packages/"):
+        if DOCS_UNDER_PACKAGES.match(path):
+            return False, False
+        return True, True
+    if path.startswith("App/"):
+        return True, False
+    return False, False
+
+
+def classify(paths):
+    """Return (app, engine) for a whole change: a job runs if any path needs it."""
+    app = engine = False
+    for path in paths:
+        path = path.strip()
+        if not path:
+            continue
+        a, e = needs(path)
+        app, engine = app or a, engine or e
+    return app, engine
+
+
+def main(stdin=sys.stdin):
+    app, engine = classify(stdin.read().splitlines())
+    print(f"app={'true' if app else 'false'}")
+    print(f"engine={'true' if engine else 'false'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
