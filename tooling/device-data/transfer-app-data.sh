@@ -38,6 +38,8 @@ done
 [ -n "$DEVICE" ] && [ -n "$FROM" ] && [ -n "$TO" ] && [ -n "$WORK" ] || die "Missing option: --device, --from, --to and --work are required."
 [ "$FROM" != "$TO" ] || die "--from and --to are the same bundle id."
 case "$WORK" in /*) ;; *) die "--work must be an absolute path (outside the repository: it holds personal data)." ;; esac
+# A « .. » after a folder still to create would hide where the path really ends from the check below.
+case "$WORK/" in */../*) die "--work must not contain '..': give the plain path." ;; esac
 # Inside a repository? Asked of the nearest existing folder, so a folder still to create is caught too.
 probe="$WORK"; while [ ! -d "$probe" ]; do probe=$(dirname "$probe"); done
 if top=$(git -C "$probe" rev-parse --show-toplevel 2>/dev/null); then die "--work is inside the git repository $top: pick a folder outside it."; fi
@@ -45,8 +47,9 @@ command -v xcrun >/dev/null || die "xcrun not found: run on a Mac with Xcode."
 
 info "Device $DEVICE: checking that both apps are installed"
 apps=$(xcrun devicectl device info apps --device "$DEVICE" --include-all-apps 2>/dev/null) || die "Device $DEVICE not reachable (unlocked, trusted, on the same Wi-Fi or cable?)."
-printf '%s\n' "$apps" | grep -qF " $FROM " || die "$FROM is not installed on the device."
-printf '%s\n' "$apps" | grep -qF " $TO " || die "$TO is not installed: install it from Xcode (Run on the device) first."
+# Here-strings: with pipefail, `grep -q` closing a pipe early would make an installed app look missing.
+grep -qF " $FROM " <<<"$apps" || die "$FROM is not installed on the device."
+grep -qF " $TO " <<<"$apps" || die "$TO is not installed: install it from Xcode (Run on the device) first."
 ok "Both apps installed."
 
 mkdir -p "$WORK"; chmod 700 "$WORK"
@@ -61,10 +64,12 @@ ok "Pulled $(find "$SRC" -type f | wc -l | tr -d ' ') files ($(du -sh "$SRC" | c
 
 info "Preparing the data for $TO"
 rm -rf "$DST"; mkdir -p "$DST"
-( cd "$SRC" && tar -cf - . ) | ( cd "$DST" && tar -xf - )
-# Left out: caches, the OS's launch snapshots and scene state, temporary files.
-for x in "Library/Caches" "Library/SplashBoard" "Library/Saved Application State" "Library/LanguageModeling" "tmp"; do
-  [ -e "$DST/$x" ] && rm -rf "${DST:?}/$x" && info "  left out: $x"
+# Only the user's data moves. The rest stays: caches, web view and cookie stores (a session is not carried over), the OS's
+# launch snapshots, scene state and SystemData, temporary files.
+for x in "Documents" "Library/Application Support" "Library/Preferences"; do
+  if [ ! -e "$SRC/$x" ]; then info "  nothing in $x"; continue; fi
+  { ( cd "$SRC" && tar -cf - "$x" ) | ( cd "$DST" && tar -xf - ); } || die "Could not prepare $x: nothing written to the device."
+  ok "  $x"
 done
 if [ -f "$DST/Library/Preferences/$FROM.plist" ]; then
   mv "$DST/Library/Preferences/$FROM.plist" "$DST/Library/Preferences/$TO.plist"
@@ -72,7 +77,7 @@ if [ -f "$DST/Library/Preferences/$FROM.plist" ]; then
 else
   warn "No Library/Preferences/$FROM.plist: no preferences to carry over."
 fi
-find "$DST" -type f | sed "s#^$DST/#  #" | sort > "$WORK/files-to-copy.txt"
+( cd "$DST" && find . -type f ) | sed 's#^\./#  #' | sort > "$WORK/files-to-copy.txt"
 ok "$(wc -l < "$WORK/files-to-copy.txt" | tr -d ' ') files ready ($(du -sh "$DST" | cut -f1)), list in $WORK/files-to-copy.txt"
 
 if [ "$APPLY" -eq 0 ]; then
@@ -89,4 +94,4 @@ ok "Saved to $BEFORE"
 info "Writing the data into $TO"
 xcrun devicectl device copy to --device "$DEVICE" --domain-type appDataContainer --domain-identifier "$TO" \
   --source "$DST/." --destination / >/dev/null || die "Copy to $TO failed (installed from Xcode? quit on the device?). Previous state in $BEFORE."
-ok "Done. Open $TO on the device and log in again (the Keychain is not copied). Keep $WORK until checked, then delete it (personal data)."
+ok "Done. Open $TO on the device and log in again (the Keychain is not copied). Keep $WORK until checked, then delete it and the dry run's folder (personal data)."
