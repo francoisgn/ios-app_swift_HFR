@@ -20,15 +20,15 @@ Read-only, ezzz/HFRnow `master` @ `21173e77`:
 One Mac script, run by the maintainer (no `workflow_dispatch`: workflows only run from the legacy default branch, ADR 0010).
 
 ```sh
-scripts/release-testflight.sh --version 5.0 --build 37 --dry-run [--unsigned]   # stops before the upload
-scripts/release-testflight.sh --version 5.0 --build 37 --upload                 # operator only
+scripts/release-testflight.sh --version 1.0.0 --build 1 --dry-run [--unsigned]   # stops before the upload
+scripts/release-testflight.sh --version 1.0.0 --build 1 --upload                 # operator only
 ```
 
 Steps, in order (each failure stops the script):
 
 | # | Step | Dry run | `--upload` |
 |---|---|---|---|
-| 1 | Arguments: `--version` and `--build` are required (no default), numeric, version strictly above the legacy floor `4.0.3` | checked | checked |
+| 1 | Arguments: `--version` and `--build` are required (no default), numeric (no legacy floor since #1019) | checked | checked |
 | 2 | Local settings: environment variables, then `~/.config/swifthfr/release.env` (or `--config`, `HFR_RELEASE_CONFIG`; with `--beta` `release-beta.env`, `HFR_BETA_RELEASE_CONFIG`), parsed for known keys, never sourced; refused inside the repository; warns when group/other can read it; `HFR_CHANNEL` (`store`/`beta`) set and not this run's mode → refused | loaded | loaded |
 | 3 | Preflight: Xcode ≥ 27; on `dev-swift`; clean tree; `HEAD` = freshly fetched `origin/dev-swift`; API key id, issuer and `.p8` present **and outside the repository**; manual signing names a profile, automatic signing has the provisioning opt-in, `--since` ref exists | warnings (a key file inside the repository, an unknown `--since` ref: hard failures) | hard failures |
 | 4 | `xcodebuild archive` (scheme `SwiftHFR`, Release, `generic/platform=iOS`) with `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` passed as overrides; `--unsigned` adds `CODE_SIGNING_ALLOWED=NO` | yes | yes (signed) |
@@ -151,7 +151,7 @@ capability** on the App ID. To enable now anyway, so #447 does not break the nex
 by itself. Not wanted: Push Notifications, Associated Domains (out of scope above), App Groups.
 
 ### Beta numbering rule
-- The beta record is a new app: **no legacy floor**; `--version` is required (5.0 while `MARKETING_VERSION` is 5.0).
+- The beta record is a new app: **no legacy floor**; `--version` is required (the project's `MARKETING_VERSION`, 1.0.0 for the first TestFlight, #1092).
 - **One build counter for the record, from 1**, +1 per upload, never reused, across versions and channels (option A's
   monotonic rule; the record is shared with the store run, ADR 0018). Integers only for a beta.
 - The last uploaded build, beta or store, is kept **outside the repository** in `~/.config/swifthfr/beta-build-number`
@@ -195,13 +195,13 @@ tester; create the internal testing group with ezzz and the operator. The operat
 4. `App/Config/Secrets.xcconfig` filled on that Mac, or the beta ships with image upload and the GIF picker off.
 
 ### Dry-run procedure
-1. Anyone, agents included: `scripts/release-testflight.sh --beta --version 5.0 --dry-run --unsigned` (archive, Info.plist
+1. Anyone, agents included: `scripts/release-testflight.sh --beta --version 1.0.0 --dry-run --unsigned` (archive, Info.plist
    and bundle-id checks, `ExportOptions.plist`, notes; nothing sent to Apple).
-2. Operator: `scripts/release-testflight.sh --beta --version 5.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
+2. Operator: `scripts/release-testflight.sh --beta --version 1.0.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
    (signed archive and export; nothing uploaded, counter untouched).
-3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 5.0 --upload`, type `upload beta com.francois-g.hfrbeta 5.0 (N)`. Then
+3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 1.0.0 --upload`, type `upload beta com.francois-g.hfrbeta 1.0.0 (N)`. Then
    record the build on #251, add the build to the internal group if it is not automatic, paste the notes in "What to
-   Test", tag `swifthfr-beta-5.0-N` (operator-confirmed push).
+   Test", tag `swifthfr-beta-1.0.0-N` (operator-confirmed push).
 
 ### Known limits of the beta id
 - **No legacy data migration test**: the app (every configuration since #1019) has its own container and keychain service,

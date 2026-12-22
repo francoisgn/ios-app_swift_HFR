@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Archive, export and (optionally) upload a SwiftHFR build to TestFlight (LOT-161, docs/lots/LOT-161-release-pipeline.md).
 #
-#   scripts/release-testflight.sh --version 5.0 --build 1 --dry-run [--unsigned]   # stops before the upload
-#   scripts/release-testflight.sh --version 5.0 --build 1 --upload                 # operator only: asks for confirmation
-#   scripts/release-testflight.sh --beta --version 5.0 --dry-run                  # internal TestFlight beta
+#   scripts/release-testflight.sh --version 1.0.0 --build 1 --dry-run [--unsigned]   # stops before the upload
+#   scripts/release-testflight.sh --version 1.0.0 --build 1 --upload                 # operator only: asks for confirmation
+#   scripts/release-testflight.sh --beta --version 1.0.0 --dry-run                  # internal TestFlight beta
 #
 # Both runs build the app's one identity, com.francois-g.hfrbeta on team 6CG7VUW5Q9, the App Store Connect record « HFR β »
 # (ADR 0018, #1019): --beta archives the Beta configuration (internal testing only), a store run the
