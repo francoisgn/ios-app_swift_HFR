@@ -338,6 +338,10 @@ jobs:
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
+        # A hung test fails by name after 10 minutes, a blocked main thread included, then xcodebuild restarts the app and runs the
+        # rest (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test that asks for more. The
+        # limit counts per argument of a Swift Testing test. Slowest one in 25 green runs (2026-12-11 to 12-17): 241 s here, 274 s in
+        # the quarantine step, 108 s or less in 20 of the runs; about 290 s on a loaded Mac.
         timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
@@ -350,6 +354,7 @@ jobs:
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
           xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
@@ -376,6 +381,7 @@ jobs:
           status=0
           xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$RUNNER_TEMP/quarantine.log" || status=$?
           {
