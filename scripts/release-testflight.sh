@@ -6,7 +6,7 @@
 #   scripts/release-testflight.sh --beta --version 5.0 --dry-run                  # internal TestFlight beta
 #
 # Both runs build the app's one identity, com.francois-g.hfrbeta on team 6CG7VUW5Q9, the App Store Connect record « HFR β »
-# (ADR 0018, #1019): --beta archives the Beta configuration (Icon-BETA, internal testing only), a store run the
+# (ADR 0018, #1019): --beta archives the Beta configuration (internal testing only), a store run the
 # Release one.
 #
 # Credentials (App Store Connect API key) and signing choices come from environment variables or from a local file

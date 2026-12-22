@@ -37,7 +37,7 @@ xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 
 Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --version X.Y --build N --dry-run`, then `--upload`
 ([LOT-161](../docs/lots/LOT-161-release-pipeline.md); credentials stay outside the repository). The internal beta is the
-configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-BETA, product name « HFR Beta »),
+configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-GLASS-H as in Debug and Release, product name « HFR Beta »),
 released with `scripts/release-testflight.sh --beta`.
 
 The app has one identity in every configuration (Debug, Release, Beta; [ADR 0018](../docs/adr/0018-one-app-identity.md)): bundle id

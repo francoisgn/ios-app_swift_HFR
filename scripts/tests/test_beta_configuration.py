@@ -25,6 +25,8 @@ TEAM = "6CG7VUW5Q9"
 DISPLAY_NAME = "HFR β"
 # The legacy app's identity (ezzz's record): never this app's own (#1019).
 LEGACY_IDENTITY = ("hfrplus.red.super", "QMG83DG7YP")
+# The bundle id of the second record that ADR 0018 dropped (#1102): nothing may point to it any more.
+DROPPED_ID = re.compile(r"com\.francois-g\.hfr(?!beta)")
 
 
 def configurations(project: str, list_name: str) -> dict[str, str]:
@@ -82,6 +84,7 @@ class BetaConfigurationTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             for legacy in LEGACY_IDENTITY:
                 self.assertNotIn(legacy, text, path.relative_to(ROOT))
+            self.assertNotRegex(text, DROPPED_ID, path.relative_to(ROOT))
 
     def test_beta_takes_its_identity_from_the_xcconfig(self):
         beta = configurations(self.project, APP_TARGET_LIST)["Beta"]
@@ -89,10 +92,9 @@ class BetaConfigurationTests(unittest.TestCase):
         # A target-level value would override the xcconfig (Beta.xcconfig holds the identity of this configuration).
         self.assertNotIn("PRODUCT_BUNDLE_IDENTIFIER", beta)
         self.assertNotIn("CFBundleDisplayName", beta)
-        # The Beta configuration has its own primary icon so a TestFlight build can be told from a store build (home screen,
-        # TestFlight, Xcode Cloud, #1013); Debug and Release keep Icon-GLASS-H, and the alternate icon list is the same in
-        # every configuration.
-        self.assertIn('ASSETCATALOG_COMPILER_APPICON_NAME = "Icon-BETA";', beta)
+        # The primary icon is Icon-GLASS-H, as in Debug and Release (operator, 2026-12-15, #1076; Icon-BETA from #1013 until
+        # then); Icon-BETA stays an alternate icon, and the alternate icon list is the same in every configuration.
+        self.assertIn('ASSETCATALOG_COMPILER_APPICON_NAME = "Icon-GLASS-H";', beta)
         # Its own product name too, so Xcode Cloud's « Select Product » lists « HFR Beta » apart from « SwiftHFR »; the Swift
         # module stays SwiftHFR (imports, @testable, type names unchanged).
         self.assertIn('PRODUCT_NAME = "HFR Beta";', beta)
@@ -120,9 +122,9 @@ class BetaConfigurationTests(unittest.TestCase):
 
     def test_beta_build_settings_otherwise_match_release(self):
         app = configurations(self.project, APP_TARGET_LIST)
-        # The primary icon differs on purpose (Icon-BETA, #1013): asserted in test_beta_takes_its_identity_from_the_xcconfig.
+        # The primary icon is the same as Release's since #1076, so it is compared here too.
         dropped = ("PRODUCT_BUNDLE_IDENTIFIER", "INFOPLIST_KEY_CFBundleDisplayName", "baseConfigurationReference", "name =",
-                   "ASSETCATALOG_COMPILER_APPICON_NAME =", "PRODUCT_NAME =", "PRODUCT_MODULE_NAME =")
+                   "PRODUCT_NAME =", "PRODUCT_MODULE_NAME =")
 
         def settings(block: str) -> list[str]:
             return [line for line in block.splitlines()[1:] if not any(key in line for key in dropped)]

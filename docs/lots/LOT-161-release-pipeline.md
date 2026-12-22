@@ -119,7 +119,7 @@ operator's team `6CG7VUW5Q9`, with its App Store Connect record (« HFR β ») i
 Debug, Release and Beta all carry `com.francois-g.hfrbeta` on team `6CG7VUW5Q9`, display name « HFR β »; TestFlight
 (`beta`) and the App Store (`master`) publish the same record « HFR β » ([DELIVERY](../DELIVERY.md)). The store run
 (`scripts/release-testflight.sh` without `--beta`) therefore expects that id too and has no legacy floor. The Beta configuration
-stays the TestFlight flavour (icon Icon-BETA, product name « HFR Beta », internal testing only);
+stays the TestFlight flavour (primary icon Icon-GLASS-H like the others since #1076, product name « HFR Beta », internal testing only);
 `hfrplus.red.super` and `QMG83DG7YP` are the legacy app's, the behaviour reference, and never this app's identity.
 
 ### Configuration and scheme
@@ -211,8 +211,8 @@ tester; create the internal testing group with ezzz and the operator. The operat
   builds share it, being one App ID.
 - **One record, two channels** ([ADR 0018](../adr/0018-one-app-identity.md)): store and beta builds are numbered in one sequence; the
   script refuses a build at or below the shared counter and advances it after an upload of either channel.
-- Since #1013 the beta has its own primary icon (Icon-BETA); since #1019 it is the same app as a store build (same id and
-  display name « HFR β »): installing one replaces the other.
+- A beta build and a store build are the same app (same id, same display name « HFR β » since #1019, same primary icon
+  Icon-GLASS-H since #1076): installing one replaces the other, and nothing on the home screen tells which one is installed.
 - The counter is per Mac (above).
 
 ### Measured (2026-11-27, mac/mac-mbp-w251, Xcode 27.2)
