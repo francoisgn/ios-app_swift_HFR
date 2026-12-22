@@ -12,6 +12,11 @@ MODERATOR_ALERT_MAIL_ADDRESS = marc@hardware.fr
 // left empty, the AQ list and badge are off.
 AQ_BASE_URL = https:/$()/aq.super-h.fr
 
+// The channel the app names in its User-Agent (`ForumUserAgent`, Info.plist key AppChannel): `dev` for a local or CI Debug build,
+// `appstore` for Release, `beta` in Beta.xcconfig. TestFlight and the App Store ship one bundle id (ADR 0018), so it cannot tell them apart.
+APP_CHANNEL = dev
+APP_CHANNEL[config=Release] = appstore
+
 // A compile-time guard for what only the iOS 27 SDK declares (#1740): `#if IOS27_SDK` is true when the build uses an iOS 27 (or
 // later) SDK, whatever the deployment target (26.0, #1688). `#available(iOS 27, *)` alone is not enough: it is a run-time check,
 // and an iOS 26 SDK (Xcode 26, the `ios26` smoke job) does not know the symbol, so the file would not compile. Conditional build settings

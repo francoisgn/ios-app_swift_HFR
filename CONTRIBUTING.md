@@ -30,8 +30,8 @@ A PR into `dev-swift` is merged only when **all** of these hold (enforced by the
   |---|---|
   | `SwiftLint` | Style and conventions of the Swift code |
   | `HFRKit tests (Linux)` | The engine builds and its tests pass on Linux (Swift 6.2) |
-  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS 27; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml` (if change detection fails, the gated checks run anyway) |
-  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on the iOS 27 simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml` |
+  | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS, plus a build for iOS 27; skipped, and counted as passed, when the PR touches neither `Packages/` nor `ci.yml`, Markdown under `Packages/` outside a `Resources/` folder not counting (`scripts/ci_changes.py`, #1106; if change detection fails, the gated checks run anyway) |
+  | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on the iOS 27 simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor `ci.yml`, Markdown under `Packages/` outside a `Resources/` folder not counting (#1106) |
   | `App build + smoke tests (iOS 26 simulator)` (workflow `iOS 26 smoke`) | Not required: the app builds for the minimum system, iOS 26, and the suites whose values depend on the system pass there. Builds with the iOS 26 SDK (Xcode 26) on the standard `macos-26` runner. Runs only on a PR labelled `ios26` (#1688, #1740); the required checks stay on `xcode-27` |
   | `Pre-commit` | `pre-commit run --all-files`: YAML/JSON syntax, private keys, ShellCheck (the gitleaks hook guards your commits locally) |
   | `Analyze (actions)` | CodeQL analysis of the workflows |

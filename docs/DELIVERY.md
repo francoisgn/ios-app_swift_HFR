@@ -2,8 +2,9 @@
 
 **TL;DR**
 - Work goes to `dev-swift` by PR (squash). A build from Xcode on `dev-swift` is the quick check.
-- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build « HFR β » through Xcode Cloud.
-- A PR `beta → master`, merged with a merge commit, is the App Store release (later: the App Store pipeline is not set up yet).
+- A PR `dev-swift → beta`, merged with a merge commit, delivers a TestFlight build of « HFR β » through Xcode Cloud.
+- A PR `beta → master`, merged with a merge commit, is the App Store release of the same record « HFR β » (later: the App Store pipeline is not set up yet).
+- One app identity in every configuration ([ADR 0018](adr/0018-one-app-identity.md)): bundle id `com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, display name « HFR β », App Store Connect record « HFR β » (id 6846205254).
 
 Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §Model A), adopted by the operator on 2026-12-11 (#1007), when this repository became an independent project.
 
@@ -11,7 +12,7 @@ Branch model A of the Belayline harness (`.harness/docs/BRANCHING-RELEASE.md` §
 
 ```text
 lot/*, fix/*, feat/*, chore/*, docs/*, dependabot/*  ──PR (squash)──▶  dev-swift  ──PR (merge commit)──▶  beta  ──PR (merge commit)──▶  master
-                                                                      integration        TestFlight «HFR β»           App Store (later)
+                                                                      integration        TestFlight «HFR β»           App Store «HFR β» (later)
 hotfix/* (from master) ──PR──▶ master, then carried over master → beta → dev-swift
 ```
 
@@ -59,7 +60,7 @@ Created from Xcode: Report Navigator (⌘9) → **Cloud** → Xcode Cloud assist
 | Actions › Archive – iOS | Scheme `SwiftHFR Beta`, distribution preparation **App Store Connect** |
 | Post-Actions › TestFlight Internal Testing | the internal group of the « HFR β » app |
 
-The App ID, team and App Store Connect record of the beta are those of `App/Config/Beta.xcconfig` (LOT-161; #1005 moves them). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
+The App ID, team and App Store Connect record are the app's one identity (#1019), set for this configuration by `App/Config/Beta.xcconfig` (LOT-161). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
 
 ### 2.2 Secrets: `App/ci_scripts/ci_post_clone.sh`
 
@@ -79,7 +80,7 @@ The names are the keys of [`App/Config/Secrets.xcconfig.example`](../App/Config/
 
 ## 3. App Store (`master`)
 
-Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. Until then a merge into `master` delivers nothing by itself. When it is set up, this section gets the same table as §2.1 (workflow on `master`, scheme `SwiftHFR`, configuration Release) and the submission steps; the tag `vX.Y.Z` is set by the operator after the merge.
+`master` publishes the same App Store Connect record as `beta`, « HFR β » (`com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, #1019): a TestFlight build and an App Store release are the same app. Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. Until then a merge into `master` delivers nothing by itself. When it is set up, this section gets the same table as §2.1 (workflow on `master`, scheme `SwiftHFR`, configuration Release) and the submission steps; the tag `vX.Y.Z` is set by the operator after the merge.
 
 ## 4. CI, reviews and scanning (model A: verified once, promoted without re-running)
 
@@ -95,6 +96,6 @@ Not set up yet: no Xcode Cloud workflow on `master` and no submission pipeline. 
 
 The rule lives in `scripts/ci_scope.py` (tests: `scripts/tests/test_ci_scope.py`), called by `ci-scope.yml` from `ci.yml` and `codeql.yml`. A job the scope skips reports « skipped », which a ruleset counts as passed; so the verdict jobs (`CI verdict`, `CodeQL verdict`), required on every protected branch and never skipped, decide: they fail on any job result other than success or skipped (a failed scope excepted: it runs everything; #1072), on a draft and on a wrong pair, and pass a run where nothing ran only for a promotion. A failed scope runs everything. Retargeting a PR runs nothing: push or close and reopen it (a `hotfix/*` PR retargeted from `dev-swift` to `master` keeps its verdicts from the `dev-swift` run: push or reopen it so it runs against `master`). A draft or wrong-pair PR on the same commit as a ready PR fails that commit's verdicts too (fail-safe): re-run the ready PR's workflows once it is closed or ready.
 
-**CodeRabbit.** The app is installed, but its free tier does not review this repository automatically (fewer than 10 stars). `coderabbit-trigger.yml` posts `@coderabbitai review` once per PR, when it becomes reviewable: a ready PR into `dev-swift` or a `hotfix/*` PR into `beta`/`master`, opened ready, marked ready for review or reopened; not on each push (the free tier's quota: ask again by hand with the same comment after a fix round), never on a draft, a promotion, a Dependabot or fork PR. CodeRabbit ignores comments from `github-actions[bot]`, so the workflow posts with the repository secret `CODERABBIT_TRIGGER_TOKEN` (a fine-grained token of the owner, this repository only, permission Pull requests: read and write, created by the owner); without it the job only leaves a notice. The workflow runs on `pull_request_target` (from the default branch, nothing of the PR checked out), so a PR cannot edit it to read the token; GitHub blocks that event in public repositories unless an Actions event policy allows it (`.github/actions-policies/pull-request-target.json`, for this workflow and `pr-issue.yml` only, applied by `configure-repo.sh --repo-wide`). `.coderabbit.yaml` sets the review itself (no drafts, `dev-swift`, path filters).
+**CodeRabbit.** The app is installed, but its free tier does not review this repository automatically (fewer than 10 stars). `coderabbit-trigger.yml` posts `@coderabbitai review` once per PR, when it becomes reviewable: a ready PR into `dev-swift` or a `hotfix/*` PR into `beta`/`master`, opened ready, marked ready for review or reopened; not on each push (the free tier's quota: ask again by hand with the same comment after a fix round), never on a draft, a promotion, a Dependabot or fork PR. CodeRabbit ignores comments from `github-actions[bot]`, so the workflow posts with the repository secret `CODERABBIT_TRIGGER_TOKEN` (one fine-grained token of the owner, shared by the owner's public repositories that use the trigger, permission Pull requests: read and write only, created by the owner and kept in their keychain, service `github-coderabbit-trigger`, and KeePass); without it the job only leaves a notice. The free tier allows about 1 review per hour (CodeRabbit's review footer): the allowance, like the chat-message limit, is shared by all the owner's repositories, and a request over it is dropped, not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives. The workflow runs on `pull_request_target` (from the default branch, nothing of the PR checked out), so a PR cannot edit it to read the token; GitHub blocks that event in public repositories unless an Actions event policy allows it (`.github/actions-policies/pull-request-target.json`, for this workflow and `pr-issue.yml` only, applied by `configure-repo.sh --repo-wide`). `.coderabbit.yaml` sets the review itself (no drafts, `dev-swift`, path filters).
 
 **Repository settings** (`scripts/configure-repo.sh --repo-wide`, admin): Dependabot alerts and security updates, private vulnerability reporting, secret scanning with push protection, code scanning default setup off (advanced `codeql.yml`), immutable releases, Discussions on, squash and merge commits (no rebase), auto-merge, head branches deleted after merge, update-branch suggested, no wiki, workflow token read-only and unable to approve PRs, actions pinned by SHA, first-time contributors' PRs approved before their workflows run.

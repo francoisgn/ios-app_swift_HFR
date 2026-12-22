@@ -12,25 +12,23 @@ enum ForumUserAgent {
     static let product = "HFRBeta"
     /// The version when the bundle has none (never the case in a built app).
     static let unknownVersion = "0.0.0"
-    /// Bundle id of the TestFlight build (`beta` branch, ADR 0017).
-    static let betaBundleID = "com.francois-g.hfrbeta"
-    /// Bundle id of the App Store build (`master` branch, ADR 0017).
-    static let appStoreBundleID = "com.francois-g.hfr"
+    /// The Info.plist key of the build's channel: the build setting `APP_CHANNEL`, one value per configuration
+    /// (`App/Config`). Not the bundle id: TestFlight and the App Store ship the same one (ADR 0018).
+    static let channelKey = "AppChannel"
 
-    /// `beta` for the TestFlight bundle id, `appstore` for the App Store one, `dev` for any other or a missing one.
-    static func channel(bundleID: String?) -> String {
-        switch bundleID {
-        case betaBundleID: "beta"
-        case appStoreBundleID: "appstore"
+    /// `beta` (TestFlight, configuration Beta) and `appstore` (Release) as set, `dev` for any other value or none.
+    static func channel(_ setting: String?) -> String {
+        switch setting {
+        case "beta", "appstore": setting ?? "dev"
         default: "dev"
         }
     }
 
     /// The string for fixed values. A missing, blank or non-ASCII version becomes `0.0.0`, so the result is always valid.
-    static func make(bundleID: String?, shortVersion: String?, systemVersion: OperatingSystemVersion) -> String {
+    static func make(channel setting: String?, shortVersion: String?, systemVersion: OperatingSystemVersion) -> String {
         let version = usableVersion(shortVersion) ?? unknownVersion
         let system = "\(systemVersion.majorVersion).\(systemVersion.minorVersion)"
-        return "\(product)/\(version) (iOS \(system); \(channel(bundleID: bundleID)))"
+        return "\(product)/\(version) (iOS \(system); \(channel(setting)))"
     }
 
     /// `version` when it is a plain token: printable ASCII with none of the characters that structure the header value.
@@ -45,7 +43,7 @@ enum ForumUserAgent {
     /// The string of this build on this system.
     static func current(bundle: Bundle = .main, process: ProcessInfo = .processInfo) -> String {
         make(
-            bundleID: bundle.bundleIdentifier,
+            channel: bundle.object(forInfoDictionaryKey: channelKey) as? String,
             shortVersion: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
             systemVersion: process.operatingSystemVersion
         )

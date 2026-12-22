@@ -62,6 +62,12 @@ jobs:
         run: |
           git fetch --no-tags origin "$BASE_REF"
           python3 tooling/docs/ledger.py guard --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
+      - name: A change to the HFRKit core adds a CHANGELOG line; VERSION is X.Y.Z (Packages/HFRKit/ENGINE.md)
+        if: github.event_name == 'pull_request'
+        env: { BASE_REF: "${{ github.base_ref }}", HEAD_REF: "${{ github.head_ref }}" }
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          python3 scripts/hfrkit-drift.py check --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
       - name: The Ledger section of the PR body, when there is one, parses (the label is not read, #826)
         if: github.event_name == 'pull_request'
         env:
@@ -245,22 +251,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # The macOS jobs take ~10 min each on the shared xcode-27 queue; docs-only PRs skip them. A manual run builds all.
+          # The macOS jobs hold a shared xcode-27 runner (over an hour for the app job, #882); docs-only PRs skip them. A manual run builds all.
           if [ "$EVENT" != "pull_request" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          # No pipe into grep -q: on a large diff the writer gets SIGPIPE and pipefail turns a match into a miss.
-          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '^(App/|Packages/|\.github/workflows/(ci|ci-scope)\.yml$|scripts/ci_scope\.py$|\.github/flaky-tests\.txt$|scripts/flaky_tests\.py$)' <<< "$changed"; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "app=false" >> "$GITHUB_OUTPUT"
-          fi
-          if grep -qE '^(Packages/|\.github/workflows/(ci|ci-scope)\.yml$|scripts/ci_scope\.py$)' <<< "$changed"; then
-            echo "engine=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "engine=false" >> "$GITHUB_OUTPUT"
-          fi
+          # The rule is scripts/ci_changes.py (tested in scripts/tests): Markdown under Packages/, outside a Resources/ folder, starts no macOS job (#1106).
+          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change".
+          git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
+          python3 scripts/ci_changes.py < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
 
   app:
     name: App build + tests (iOS 27 simulator)

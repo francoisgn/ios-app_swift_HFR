@@ -43,8 +43,7 @@ struct VideoPlayerSheetTests {
             for: url("https://www.youtube.com/embed/a"), referer: "https://app.example/"
         )
         #expect(request.value(forHTTPHeaderField: "Referer") == "https://app.example/")
-        #expect(VideoPlayerSheet.appReferer(bundleIdentifier: "hfrplus.red.super") == "https://hfrplus.red.super/")
-        // The internal beta (LOT-161, App/Config/Beta.xcconfig) identifies itself with its own id.
+        // The app's id in every configuration (#1019).
         #expect(VideoPlayerSheet.appReferer(bundleIdentifier: "com.francois-g.hfrbeta") == "https://com.francois-g.hfrbeta/")
         #expect(VideoPlayerSheet.appReferer(bundleIdentifier: "Com.Example.App") == "https://com.example.app/")
         #expect(VideoPlayerSheet.refererHosts == ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com"])

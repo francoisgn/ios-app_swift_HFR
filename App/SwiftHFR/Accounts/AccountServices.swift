@@ -35,7 +35,7 @@ enum LiveCredentials {
         state: KeychainDataItem(service: service, descriptor: .syncState)
     )
 
-    private static let service = Bundle.main.bundleIdentifier ?? "hfrplus.red.super"
+    private static let service = Bundle.main.bundleIdentifier ?? "com.francois-g.hfrbeta"
 }
 
 /// What a session check learned about a restored account session.

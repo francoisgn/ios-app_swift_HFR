@@ -2,7 +2,7 @@
 
 **Status:** Proposed — 2026-10-27 (maintainer; needs the agreement of ezzz, owner of the repository). Hosting itself is [ADR 0010](0010-hosting-on-ezzz-hfrnow-dev-swift.md).
 
-> Superseded in part by [ADR 0017](0017-app-identity-and-direction.md) (2026-12-13): the app ships under its own identities (`com.francois-g.hfrbeta`, `com.francois-g.hfr`), not as an in-place update of `hfrplus.red.super`, so it does not read the legacy app's container.
+> Superseded in part by [ADR 0017](0017-app-identity-and-direction.md) (2026-12-13) and [ADR 0018](0018-one-app-identity.md) (2026-12-22, one identity): the app ships under its own identity (`com.francois-g.hfrbeta`), not as an in-place update of `hfrplus.red.super`, so it does not read the legacy app's container.
 
 ## Context
 - SwiftHFR lives on `ezzz/HFRnow:dev-swift` ([ADR 0010](0010-hosting-on-ezzz-hfrnow-dev-swift.md)). `master` is the shipped Objective-C app with its `HFRswift/` SwiftUI layer.
