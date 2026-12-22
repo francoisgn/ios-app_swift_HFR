@@ -78,9 +78,10 @@ class ClassifyTests(unittest.TestCase):
 
     def test_ci_yml_calls_the_script_on_unquoted_paths(self):
         workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("python3 scripts/ci_changes.py <", workflow)
-        self.assertIn("git -c core.quotePath=false diff --no-renames --name-only", workflow)
         self.assertNotIn("grep -qE '^(App/|Packages/", workflow)
+        job = workflow.split("\n  app-changes:\n", 1)[1].split("\n  app:\n", 1)[0]
+        self.assertIn("git -c core.quotePath=false diff --no-renames --name-only", job)
+        self.assertIn("python3 scripts/ci_changes.py <", job)
 
     def test_main_prints_github_outputs(self):
         out = io.StringIO()
