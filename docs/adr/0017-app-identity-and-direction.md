@@ -4,7 +4,7 @@
 
 > Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): one identity, `com.francois-g.hfrbeta`, for TestFlight and the App Store. The bundle ids, records and channels of the §Identity below, and the consequences drawn from two records, are history. In that section the origin of the prefix, the rule on the legacy app's ids and the primary icon row stay, as do the fork base and the product direction.
 
-> Superseded in part by [ADR 0019](0019-engine-exchange-with-super-hfr.md) (2026-12-23), only on §Fork base « Nothing is synced from ezzz/HFRnow after that point »: the engine core may cross by reviewed backports and forward-ports, with no automatic sync.
+> Superseded in part by [ADR 0019](0019-engine-exchange-with-super-hfr.md) (2026-12-23), only on §Fork base « so a change can be carried either way with `git cherry-pick` » and « Nothing is synced from ezzz/HFRnow after that point »: ADR 0019 says what may cross (the engine core) and how (reviewed backports and forward-ports, no automatic sync). The fork commit and the tag `fork-base` stay.
 
 ## Context
 
