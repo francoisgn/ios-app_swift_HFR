@@ -24,13 +24,15 @@ public final class AQWriteLimit: Sendable {
 
     /// What the default clock counts from.
     private static let origin = ContinuousClock.now
+    /// The default clock: seconds since `origin`.
+    @Sendable static func deviceSeconds() -> Double { origin.duration(to: .now) / .seconds(1) }
 
     private let sent = Mutex<[Double]>([])
     private let now: @Sendable () -> Double
 
     /// Creates a limit on the device's `ContinuousClock`.
     public convenience init() {
-        self.init { Self.origin.duration(to: .now) / .seconds(1) }
+        self.init(now: Self.deviceSeconds)
     }
 
     /// Creates a limit on another monotonic clock, `now` in seconds: an injection point for tests.

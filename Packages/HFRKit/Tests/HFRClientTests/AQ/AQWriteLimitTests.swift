@@ -127,17 +127,18 @@ struct AQWriteLimitTests {
         #expect(await transport.requests.count == 2)
     }
 
+    /// Bracketed by the same system clock, so a loaded runner changes nothing: any other unit falls outside.
     @Test("the default clock counts in seconds (#1119)")
     func defaultClockCountsInSeconds() async throws {
-        let limit = AQWriteLimit()
-        #expect(limit.reserve() == nil)
-        #expect(limit.reserve() == nil)
-        let first = try #require(limit.reserve())
-        #expect(first > 0 && first <= AQWriteLimit.window)
+        let clock = ContinuousClock()
+        let outerStart = clock.now
+        let first = AQWriteLimit.deviceSeconds()
+        let innerStart = clock.now
         try await Task.sleep(for: .milliseconds(50))
-        let later = try #require(limit.reserve())
-        // Milliseconds would count 50 or more, and a loaded runner may take some seconds.
-        #expect((0.05..<40).contains(first - later), "\(first - later) s for a 50 ms wait")
+        let inner = innerStart.duration(to: clock.now) / .seconds(1)
+        let elapsed = AQWriteLimit.deviceSeconds() - first
+        let outer = outerStart.duration(to: clock.now) / .seconds(1)
+        #expect(inner <= elapsed && elapsed <= outer, "\(inner) <= \(elapsed) <= \(outer)")
     }
 
     @Test("every client shares the device's limit by default")
