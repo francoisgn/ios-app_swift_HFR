@@ -49,6 +49,8 @@ Lines of <https://github.com/ezzz/HFRnow> @ `2440d79`.
   the same constant. API answers and media URLs may not be cached, so an answer is never kept to save a call.
 - **« Powered By GIPHY »** (`PoweredByGiphyMark`, #1129): Giphy's mark, unmodified (source in [CREDITS.md](../../CREDITS.md)), in the bottom bar above the search field, whatever the list shows.
   One image for light, dark and every theme: it has its own black ground, while Giphy's transparent marks (grey or white letters) do not read on OG gris' mid-grey page. VoiceOver says « Powered By GIPHY ».
+  Its size does not follow Dynamic Type. **Known limit**: on an iPhone on its side, at the largest text size, with the keyboard up, the field takes all the room left and neither the mark nor the GIFs show; they
+  come back when the search is sent (the keyboard closes).
 - Tapping a GIF opens a confirmation (legacy `showConfirmationScreen`), pushed inside the panel with the system back button (not a third sheet over the composer, #1177): preview and "Insérer"; the snippet is `[img]<url>[/img]` and a line break, put
   through `ComposerFormattingModel.insert`, so the draft autosave and every composer rule apply.
 - **Which URL is posted:** `images.original.url` **as served**, query included (what `T40`/`T41` verify and what the SDK's `gifUrl` gave). The
@@ -78,10 +80,14 @@ Lines of <https://github.com/ezzz/HFRnow> @ `2440d79`.
 `T40` (search) and `T41` (trending), read in place from `Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/`, answered through `MockTransport` to the real
 `GiphyClient`. Keys in tests are fakes (`DUMMYKEY0123`); no real request.
 
+**Pending capture** (#1129): what trending answers past Giphy's documented maximum offset, 499 ([endpoints](https://developers.giphy.com/docs/api/endpoint/), read 2026-12-23). The panel asks `offset=500` after ten pages when
+`total_count` is larger (`T41`: 170); a refusal shows « Réessayer » under the list.
+
 ## Tests
 
 `GifPickerModelTests` (gate before N1, notice text, search, snippet, off-CDN original and preview), `GifPickerPagingTests` (paging, 50 per page and its size, end of list, failures, stale answers),
-`PoweredByGiphyMarkTests` (the mark over trending, results and no result, light and dark; the file is Giphy's),
+`PoweredByGiphyMarkTests` (the mark over trending, results and no result, light and dark; mark, field and a row of GIFs at the largest text size, upright and on
+its side; the file is Giphy's),
 `GifServicesTests` (configuration, `live(bundle:)` on a bundle with and without key, `GifMediaPolicy`), `ThumbnailLayoutTests` (a 480-point image does not impose its size),
 and `aHostFilterStopsARedirectOffItsHost` in `ReaderImageFetcherTests`, in `App/SwiftHFRTests/`. `GiphyClient` is used directly (no protocol: one implementation).
 
@@ -89,6 +95,8 @@ and `aHostFilterStopsARedirectOffItsHost` in `ReaderImageFetcherTests`, in `App/
 
 Real key in `App/Config/Secrets.xcconfig`: button visible; first open shows N1, "Annuler" sends nothing (proxy or Charles); trending, search,
 paging, confirmation, insertion at the caret, animation of previews; light, dark, Dynamic Type XL, iPhone and iPad; build without key: no button.
+With the « Powered By GIPHY » mark (#1129), still to look at on a device: real GIFs behind the bar, the panel as the composer's sheet at the largest text size (iPad and its landscape included), the iPhone Duo.
+Seen in the simulator on test data at that size: iPhone upright and on its side, iPad upright, keyboard up and down (`docs/assets/checks/1129-3.png` to `1129-6.png`).
 No post is sent to HFR from the check unless the operator decides.
 
 ## Intentional differences from legacy

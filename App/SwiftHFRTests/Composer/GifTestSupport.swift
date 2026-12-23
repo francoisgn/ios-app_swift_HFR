@@ -63,6 +63,8 @@ enum GifTestSupport {
         var empty: Set<Int> = []
         /// These requests wait on their gate before answering.
         var gates: [Int: ReaderGate] = [:]
+        /// Searches for these words answer an empty page, whatever the number of requests before.
+        var searchesWithoutResult: Set<String> = []
         /// Each request answers ids of its own (`fill`'s ids prefixed by the request's number), as Giphy's next pages do.
         var distinctPages = false
     }
@@ -79,13 +81,15 @@ enum GifTestSupport {
         let (search, trending) = (try body("T40-giphy-search.json"), try body("T41-giphy-trending.json"))
         let none = try edited("T41-giphy-trending.json") { $0["data"] = [Any]() }
         let (failing, empty, gates) = (script.failing, script.empty, script.gates)
-        let distinct = script.distinctPages
+        let (distinct, fruitless) = (script.distinctPages, script.searchesWithoutResult)
         let calls = Counter()
         let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in
             let index = calls.next()
             if let gate = gates[index] { await gate.wait() }
             if failing.contains(index) { throw .offline }
-            let answer = empty.contains(index) ? none : request.url.path().hasSuffix("/search") ? search : trending
+            let words = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value
+            let isEmpty = empty.contains(index) || words.map(fruitless.contains) == true
+            let answer = isEmpty ? none : request.url.path().hasSuffix("/search") ? search : trending
             return HTTPResponse(statusCode: 200, url: request.url, body: distinct ? Self.renumbered(answer, page: index) : answer)
         }
         let configuration = try GiphyConfiguration(baseURL: base, apiKey: fakeKey)

@@ -42,18 +42,18 @@ struct GifPickerPagingTests {
         #expect(model.items.count == 150)
     }
 
-    /// 50 items of the captured shape stay well under what the client reads: a refused body would leave the panel empty.
+    /// A full page of the captured shape stays well under what the client reads: a refused body would leave the panel empty.
     @Test(arguments: ["T40-giphy-search.json", "T41-giphy-trending.json"])
     func aFullPageFitsTheClientsAnswerLimit(capture: String) throws {
         let body = try GifTestSupport.edited(capture) { GifTestSupport.fill(&$0, count: GifPickerModel.pageSize) }
-        #expect(body.count > 50 * 5_000)
+        #expect(body.count > GifPickerModel.pageSize * 5_000)
         #expect(body.count * 2 < GiphyClient.maximumResponseBytes)
     }
 
     @Test func theListEndsWhenTheOffsetReachesTheTotal() async throws {
         let (transport, client) = try GifTestSupport.giphy(.init(edit: { json in
             var pagination = json["pagination"] as? [String: Any] ?? [:]
-            pagination["total_count"] = 50
+            pagination["total_count"] = GifPickerModel.pageSize
             json["pagination"] = pagination
         }))
         let (model, _) = GifTestSupport.model(client, accepted: true)
