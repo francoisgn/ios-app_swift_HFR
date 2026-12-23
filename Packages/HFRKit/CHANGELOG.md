@@ -10,7 +10,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 ### Changed
 
 - `AQWriteLimit` counts on a `ContinuousClock` instead of the system's uptime, an API that Apple wants declared in the
-  privacy manifest; its window now also runs while the device sleeps (#PRNUM, upstream).
+  privacy manifest; its window now also runs while the device sleeps (#1124, upstream).
 
 ## [1.0.0] - 2026-12-21
 
