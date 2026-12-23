@@ -4,6 +4,8 @@
 
 > Superseded in part by [ADR 0018](0018-one-app-identity.md) (2026-12-22): one identity, `com.francois-g.hfrbeta`, for TestFlight and the App Store. The bundle ids, records and channels of the §Identity below, and the consequences drawn from two records, are history. In that section the origin of the prefix, the rule on the legacy app's ids and the primary icon row stay, as do the fork base and the product direction.
 
+> Superseded in part by [ADR 0019](0019-engine-exchange-with-super-hfr.md) (2026-12-23), only on §Fork base « Nothing is synced from ezzz/HFRnow after that point »: the engine core may cross by reviewed backports and forward-ports, with no automatic sync.
+
 ## Context
 
 This repository became an independent project on 2026-12-11 ([ADR 0016](0016-independent-repository-branch-model-a.md)). On `dev-swift`, until [#1020](https://github.com/francoisgn/ios-app_swift_HFR/pull/1020) lands, Debug and Release still carry the legacy app's identity (`hfrplus.red.super`, team `QMG83DG7YP`) and Beta still shows « SwiftHFR β », planned as an in-place update of the legacy app's App Store record ([ADR 0011](0011-contribution-model-and-feature-intake.md) Q-1). The fork now ships its own app, on the operator's Apple team, with a TestFlight channel and an App Store channel. The values were decided over three days and scattered over issue and PR threads; sessions asked for them again. This ADR is the one place they are written.

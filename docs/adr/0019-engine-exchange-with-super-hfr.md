@@ -1,0 +1,32 @@
+# 0019 — Engine exchange with Super HFR+: backports and forward-ports, no automatic sync
+
+**Status:** Accepted — 2026-12-23 (operator's decisions of 2026-12-19 and 2026-12-21, [#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097) and [its decision table](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-7914207219)); the licence check is still open (below). Supersedes [ADR 0016](0016-independent-repository-branch-model-a.md) only on « Nothing is synced from or to ezzz/HFRnow », and the line of [ADR 0017](0017-app-identity-and-direction.md) §Fork base that repeats it (« Nothing is synced from ezzz/HFRnow after that point »). The rest of both stays as it was.
+
+## Context
+
+HFR β (this repository) and Super HFR+ ([ezzz/HFRnow](https://github.com/ezzz/HFRnow) `dev-swift`) share the engine, `HFRKit`, up to the tag `fork-base`. ADR 0016 made this repository independent and ruled out any sync. Read literally, that also rules out offering an engine fix to the other app or taking one from it, so each fix would be written twice and the two engines would drift apart with nothing to measure it.
+
+The operator kept « no automatic sync » (2026-12-19) and decided what may cross, in which direction and how (2026-12-21). [`Packages/HFRKit/ENGINE.md`](../../Packages/HFRKit/ENGINE.md) holds the working rules (#1101, #1104). This ADR records the policy behind them.
+
+## Decision
+
+1. **No automatic sync, either way**: no mirror merge, no scheduled cherry-pick. Every exchange is a deliberate, reviewed PR.
+2. **HFR β is the upstream**, the source of truth of the engine; Super HFR+ is the downstream.
+   - **Backport**: HFR β → Super HFR+, one downstream PR per tagged version `hfrkit-vX.Y.Z`.
+   - **Forward-port**: Super HFR+ → HFR β. An engine fix born downstream gets an issue here, enters an upstream version, then goes back by backport.
+3. **Only the versioned core of `HFRKit` crosses.** `HFRStorage`, `Theme` and `Settings` stay local to each app.
+4. **A backport is the core's difference between two versions**, minus the deviations the downstream declares. It touches `App/` or local files only for the adaptation a MAJOR change forces.
+5. **Traceability is in files, not labels**: the engine's version, changelog and declared deviations, the drift report, and one umbrella issue on each side.
+
+[ENGINE.md](../../Packages/HFRKit/ENGINE.md) is the operational reference: exact scope (with [`engine.json`](../../Packages/HFRKit/engine.json)), version rules, flows, tracking and routine. Its details may change by an ordinary PR; changing one of the five points above takes a new ADR.
+
+### Open: the licence check
+
+Not decided here; it stays with the operator on [#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097). The question is whether anything other than the licence texts blocks a transfer in either direction. Checked on 2026-12-23: `LICENSE` (PolyForm Noncommercial 1.0.0, [ADR 0003](0003-polyform-noncommercial-license.md)) and `LICENSE-docs.md` (CC BY 4.0, which covers the test fixtures, [ADR 0009](0009-open-protocol-docs-license.md)) are identical on the `dev-swift` branches of the two repositories. That is a fact, not a clearance.
+
+## Consequences
+
+- ADR 0016 stays in force on everything else: independent repository, tracker, branch model A, releases. Its sync workflows stay out of this repository.
+- An engine change is made here first. A fix needed urgently downstream still goes through an upstream version, so the two cores never differ under one version number.
+- The drift is accepted between two versions and measured by `scripts/hfrkit-drift.py report`; nothing closes it by itself. Someone has to open each backport.
+- This ADR binds this repository only. A PR, issue or comment on ezzz/HFRnow is still confirmed by the operator first ([AGENTS.md](../../AGENTS.md) §0).
