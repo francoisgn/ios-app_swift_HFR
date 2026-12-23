@@ -41,9 +41,14 @@ Lines of <https://github.com/ezzz/HFRnow> @ `2440d79`.
   is read. The caret is saved when the button is tapped (the sheet takes focus) and used at insertion; focus returns to the editor.
 - **Nothing is contacted before the panel opens, nor before N1 is accepted.** Opening shows the notice (it names "le service Giphy (api.giphy.com)"); "Continuer" remembers it
   and loads trending, "Annuler" closes the panel. `start`, `submitSearch`, `loadMore` and `retry` stop at the same gate (tests).
-- Trending first; the search field (submit) searches; an empty field goes back to trending. Rating `r` (legacy). 25 per page, the next page loads
+- Trending first; the search field (submit) searches; an empty field goes back to trending. Rating `r` (legacy). 50 per page (`GifPickerModel.pageSize`, #1129), the next page loads
   when the grid reaches its last five items; repeated ids are dropped; an empty page ends the list. A failed first page shows its reason and "Réessayer";
   a failed next page keeps the list and offers "Réessayer".
+- **Giphy's rules** (#1129; [API documentation](https://developers.giphy.com/docs/api/) and [endpoints](https://developers.giphy.com/docs/api/endpoint/), read 2026-12-23): a test
+  key has 100 calls per hour, for every install together, and « max limit is 50 »: each page asks 50, passed by the app (the client's default stays 25), and the offset moves by
+  the same constant. API answers and media URLs may not be cached, so an answer is never kept to save a call.
+- **« Powered By GIPHY »** (`PoweredByGiphyMark`, #1129): Giphy's mark, unmodified (source in [CREDITS.md](../../CREDITS.md)), in the bottom bar above the search field, whatever the list shows.
+  One image for light, dark and every theme: it has its own black ground, while Giphy's transparent marks (grey or white letters) do not read on OG gris' mid-grey page. VoiceOver says « Powered By GIPHY ».
 - Tapping a GIF opens a confirmation (legacy `showConfirmationScreen`), pushed inside the panel with the system back button (not a third sheet over the composer, #1177): preview and "Insérer"; the snippet is `[img]<url>[/img]` and a line break, put
   through `ComposerFormattingModel.insert`, so the draft autosave and every composer rule apply.
 - **Which URL is posted:** `images.original.url` **as served**, query included (what `T40`/`T41` verify and what the SDK's `gifUrl` gave). The
@@ -75,7 +80,8 @@ Lines of <https://github.com/ezzz/HFRnow> @ `2440d79`.
 
 ## Tests
 
-`GifPickerModelTests` (gate before N1, notice text, search, snippet, off-CDN original and preview), `GifPickerPagingTests` (paging, end of list, failures, stale answers),
+`GifPickerModelTests` (gate before N1, notice text, search, snippet, off-CDN original and preview), `GifPickerPagingTests` (paging, 50 per page and its size, end of list, failures, stale answers),
+`PoweredByGiphyMarkTests` (the mark over trending, results and no result, light and dark; the file is Giphy's),
 `GifServicesTests` (configuration, `live(bundle:)` on a bundle with and without key, `GifMediaPolicy`), `ThumbnailLayoutTests` (a 480-point image does not impose its size),
 and `aHostFilterStopsARedirectOffItsHost` in `ReaderImageFetcherTests`, in `App/SwiftHFRTests/`. `GiphyClient` is used directly (no protocol: one implementation).
 

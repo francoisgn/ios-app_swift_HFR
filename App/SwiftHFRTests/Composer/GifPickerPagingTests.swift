@@ -15,7 +15,7 @@ struct GifPickerPagingTests {
         await model.loadMore()
         let queries = await transport.requests.map { $0.url.query() ?? "" }
         #expect(queries.count == 2)
-        #expect(queries[1].contains("offset=25"))
+        #expect(queries[1].contains("offset=50"))
         // The capture answers the same three GIFs again: nothing is added, and that page ends the list.
         #expect(model.items == first)
         #expect(!model.moreFailed)
@@ -24,10 +24,36 @@ struct GifPickerPagingTests {
         #expect(await transport.requests.count == 2)
     }
 
+    /// #1129: 50 GIFs a page, and an offset that follows, for trending and search: a gap would skip GIFs, an overlap repeat them.
+    @Test(arguments: ["", "hello"])
+    func everyPageAsksFiftyGifsFromWhereTheLastOneStopped(query: String) async throws {
+        let (transport, client) = try GifTestSupport.giphy(.init(edit: { GifTestSupport.fill(&$0, count: 50) }, distinctPages: true))
+        let (model, _) = GifTestSupport.model(client, accepted: true)
+        model.query = query
+        await model.submitSearch()
+        await model.loadMore()
+        await model.loadMore()
+
+        let pages = await transport.requests.map { request in
+            let items = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            return ["limit", "offset"].map { name in items.first { $0.name == name }?.value }
+        }
+        #expect(pages == [["50", "0"], ["50", "50"], ["50", "100"]])
+        #expect(model.items.count == 150)
+    }
+
+    /// 50 items of the captured shape stay well under what the client reads: a refused body would leave the panel empty.
+    @Test(arguments: ["T40-giphy-search.json", "T41-giphy-trending.json"])
+    func aFullPageFitsTheClientsAnswerLimit(capture: String) throws {
+        let body = try GifTestSupport.edited(capture) { GifTestSupport.fill(&$0, count: GifPickerModel.pageSize) }
+        #expect(body.count > 50 * 5_000)
+        #expect(body.count * 2 < GiphyClient.maximumResponseBytes)
+    }
+
     @Test func theListEndsWhenTheOffsetReachesTheTotal() async throws {
         let (transport, client) = try GifTestSupport.giphy(.init(edit: { json in
             var pagination = json["pagination"] as? [String: Any] ?? [:]
-            pagination["total_count"] = GiphyClient.defaultLimit
+            pagination["total_count"] = 50
             json["pagination"] = pagination
         }))
         let (model, _) = GifTestSupport.model(client, accepted: true)

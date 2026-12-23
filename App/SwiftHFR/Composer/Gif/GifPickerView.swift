@@ -22,7 +22,12 @@ struct GifPickerView: View {
     var body: some View {
         ThemedNavigationStack {
             content
-                .safeAreaBar(edge: .bottom, spacing: 0) { searchBar }
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        PoweredByGiphyMark()
+                        searchBar
+                    }
+                }
                 .navigationTitle("GIF")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -139,6 +144,24 @@ struct GifPickerView: View {
         // surface under Reduce Transparency / Increase Contrast (#856; glass for floating elements, LOT-185).
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+}
+
+/// Giphy's « Powered By GIPHY » mark, which its API rules ask to show « conspicuously » where the API is used (#1129): in the bottom
+/// bar, so it stays on screen above any list and the keyboard. Giphy's file unmodified (CREDITS.md). One image for every theme: it
+/// carries its own black ground, where Giphy's transparent marks fade on a mid-grey page such as OG gris.
+struct PoweredByGiphyMark: View {
+    static let label = "Powered By GIPHY"
+    /// Within the 100 to 200 points Giphy's ReadMe gives for a phone.
+    static let width: CGFloat = 160
+
+    var body: some View {
+        Image("PoweredByGiphy")
+            .resizable()
+            .scaledToFit()
+            .frame(width: Self.width)
+            .accessibilityLabel(Self.label)
+            .padding(.top, 8)
     }
 }
 

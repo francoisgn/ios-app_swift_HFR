@@ -26,6 +26,31 @@ enum GifTestSupport {
         return try JSONSerialization.data(withJSONObject: json, options: [.withoutEscapingSlashes])
     }
 
+    /// Repeats the capture's items up to `count`, each with its own id.
+    static func fill(_ json: inout [String: Any], count: Int) {
+        let items = json["data"] as? [[String: Any]] ?? []
+        guard !items.isEmpty else { return }
+        json["data"] = (0..<count).map { index in
+            items[index % items.count].merging(["id": "gif\(index)"]) { _, new in new }
+        }
+    }
+
+    /// `body` with `fill`'s ids made those of page `page`.
+    private static func renumbered(_ body: Data, page: Int) -> Data {
+        guard let text = String(bytes: body, encoding: .utf8) else { return body }
+        return Data(text.replacing("\"id\":\"gif", with: "\"id\":\"page\(page)-gif").utf8)
+    }
+
+    /// Moves every grid preview off Giphy's CDN: the panel then shows an empty tile and requests no image.
+    static func dropPreviews(_ json: inout [String: Any]) {
+        json["data"] = (json["data"] as? [[String: Any]])?.map { item in
+            var (item, images) = (item, item["images"] as? [String: Any] ?? [:])
+            images["fixed_width_small"] = ["url": "https://evil.example/100w.gif"]
+            item["images"] = images
+            return item
+        }
+    }
+
     /// What a test changes in the answers and how the requests behave. Requests are numbered from 0.
     struct Script {
         /// Edits the JSON of both captures.
@@ -38,6 +63,8 @@ enum GifTestSupport {
         var empty: Set<Int> = []
         /// These requests wait on their gate before answering.
         var gates: [Int: ReaderGate] = [:]
+        /// Each request answers ids of its own (`fill`'s ids prefixed by the request's number), as Giphy's next pages do.
+        var distinctPages = false
     }
 
     static func giphy(_ script: Script = Script()) throws -> (MockTransport, GiphyClient) {
@@ -52,13 +79,14 @@ enum GifTestSupport {
         let (search, trending) = (try body("T40-giphy-search.json"), try body("T41-giphy-trending.json"))
         let none = try edited("T41-giphy-trending.json") { $0["data"] = [Any]() }
         let (failing, empty, gates) = (script.failing, script.empty, script.gates)
+        let distinct = script.distinctPages
         let calls = Counter()
         let transport = MockTransport { request async throws(NetworkError) -> HTTPResponse in
             let index = calls.next()
             if let gate = gates[index] { await gate.wait() }
             if failing.contains(index) { throw .offline }
             let answer = empty.contains(index) ? none : request.url.path().hasSuffix("/search") ? search : trending
-            return HTTPResponse(statusCode: 200, url: request.url, body: answer)
+            return HTTPResponse(statusCode: 200, url: request.url, body: distinct ? Self.renumbered(answer, page: index) : answer)
         }
         let configuration = try GiphyConfiguration(baseURL: base, apiKey: fakeKey)
         return (transport, GiphyClient(configuration: configuration, transport: transport))
