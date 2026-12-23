@@ -29,7 +29,7 @@ The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer bui
 2.1(a) asks for demo account information when an app has a login, so App Review may still ask for it.
 
 ```text
-HFR β is an independent client for the French forum forum.hardware.fr (HFR), made by a member of the forum. It is not published by HardWare.fr. The interface and the content are in French.
+HFR β is an independent client for the French forum forum.hardware.fr (HFR), made by a member of the forum. It is not published by HardWare.fr. The interface and the content are in French. The "β" is part of the app's name. This is a final version, not a beta.
 
 NO ACCOUNT IS NEEDED TO READ
 Open the "Catégories" tab, choose a category, then a topic. Categories, topic lists, topics, images and videos all work signed out. The app does not create accounts: a user signs in with an existing account of the forum. We do not provide a demo account. The features below marked (account) need a forum account; the "Favoris" and "Messages" tabs show a sign-in prompt without one.
@@ -57,7 +57,8 @@ NOTIFICATIONS
 New private message notifications (account) are local: the app checks the forum in the background. There is no push server.
 ```
 
-Optional last line, if the operator agrees (#1103): `The "β" is part of the app's name. This is a final version, not a beta.`
+Name (operator, 2026-12-23, #1103): the notes say that « β » is part of it. The icon family named « Beta » stays, in the app and in the
+screenshots.
 
 Left out: the App Review configuration of LOT-159 R1 to R8 (a hidden forum category and refused search words), by operator
 decision D5, whose risk under guideline 2.3.1 is written there.
@@ -100,7 +101,7 @@ forum's messages cannot be read in the code, so the second table is a proposal t
 | Gambling, simulated gambling, contests, loot boxes | No / None | no such feature |
 | Dating and relationships | No | no such feature |
 
-| Theme, from members' messages and GIFs | Proposed | Rating |
+| Theme, from members' messages and GIFs | Answered | Rating |
 |---|---|---|
 | Profanity or crude humor | Frequent | 13+ |
 | Horror or fear | Infrequent | 9+ |

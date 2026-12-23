@@ -186,7 +186,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   no server. The row's menu asks first, says that the request is public and needs a GitHub account, then copies the alert's title,
   date and message link (no pseudo) and opens the page; the maintainer passes the request on to the service's operator. A direct
   address or page of the service (option A) can replace it in `QualityAlertReport` once its operator gives one. The row is not hidden
-  after a report. The reader's « Plussoyer » question, signed in, also quotes an alert's title; that alert is reported from the list.
+  after a report. The reader's « Plussoyer » question, signed in, also quotes an alert's title; that alert is reported from the list, while
+  the feed still holds it (its last 25).
 - **D5 — the review account (operator, 2026-11-24).** The `applereview` filter stays as legacy (Q-7), and the App Review notes
   do not mention it. The risk stated before the decision: guideline 2.3.1 asks for features to be described in the review notes
   and states "if you're dishonest, we don't want to do business with you"; a filter keyed on the reviewer's account and not
