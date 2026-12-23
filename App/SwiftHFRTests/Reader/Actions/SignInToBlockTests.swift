@@ -6,7 +6,7 @@ import HFRStorage
 import Testing
 
 /// LOT-159 D3 (#1297), the reader's author menu: the handlers `TopicReaderView` registers (`PseudoListActionHandler.all`) show
-/// « Connectez-vous pour bloquer » while logged out, in place of Blacklist, and open the login.
+/// « Connecte-toi pour bloquer » while logged out, in place of Blacklist, and open the login.
 @MainActor
 struct SignInToBlockTests {
     private func registry(account: String?, opened: Counter) -> MessageActionRegistry {
@@ -80,6 +80,10 @@ struct SignInToBlockTests {
             ),
             pseudoLists: PseudoListManager(store: PseudoListStore(persistence: InMemoryPseudoListPersistence()), account: account)
         )
+        if account == nil {
+            let member = try #require(linked.actions.profileMemberID)
+            await #expect(throws: ListLoadError.profileLoginRequired) { try await services.profiles.profile(memberID: member) }
+        }
         let flow = AuthorMenuFlow()
         reader.install(MessageActionRegistry(reader.authorHandlers(
             flow: flow, services: services, composer: nil, confirm: { _ in }, rebuild: {}

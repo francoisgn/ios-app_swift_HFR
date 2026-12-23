@@ -181,7 +181,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   **Amended by #1121 (2026-12-23):** HFR refuses profiles to signed-out visitors since 2026-11-26 (HFR-PROTOCOL R9, `R1363a`), two
   days after this decision, so the reader's author tap opened a profile that could not load and the entry was out of reach. Signed
   out, the reader no longer registers « Profil » (`ReaderServices.opensProfiles`), so the tap opens the author menu, and the author
-  button is announced as a menu. The profile sheet keeps its entry for a profile that did load. Tests:
+  button is announced as a menu. The profile sheet keeps its entry for a profile that did load. A profile link inside a
+  message's text still opens that sheet signed out, and its error: it names no author to block. Tests:
   `SignInToBlockTests.aSignedOutTapOnAnAuthorOffersToSignInToBlock`, `aSignedInTapOnAnAuthorStillOpensTheProfile`.
 - **D2 — terms (operator, 2026-11-24).** No terms agreement: parity with legacy (the charter is a page, R13).
 - **D5 — the review account (operator, 2026-11-24).** The `applereview` filter stays as legacy (Q-7), and the App Review notes

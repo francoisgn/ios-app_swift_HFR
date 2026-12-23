@@ -19,7 +19,7 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     let menuFeedbackTimer = ConfirmationAutoDismiss()
     /// Bumped when an action changed the pseudo lists: the sheet builds its document again, so a blocked author's posts hide.
     private(set) var listsRevision = 0
-    /// « Connectez-vous pour bloquer » was picked: the sheet opens the login (LOT-159 D3); the view clears it when it closes.
+    /// « Connecte-toi pour bloquer » was picked: the sheet opens the login (LOT-159 D3); the view clears it when it closes.
     var wantsSignIn = false
     /// "Alerter": the mail to the moderators (LOT-135's fallback), with its confirmation alert.
     private(set) var alerts: ModeratorAlertModel?
