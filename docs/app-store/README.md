@@ -17,8 +17,8 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
 To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out). The last three change the
-app, so they need a new build. The notes below describe the app as it is at that commit.
+(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
+Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
 
 ## App Review notes
 
@@ -33,7 +33,7 @@ Open the "Catégories" tab, choose a category, then a topic. Categories, topic l
 (account): replying, quoting, editing, creating a topic, private messages, favourites, the moderator alert form, the block list.
 
 USER-GENERATED CONTENT
-All content belongs to the forum, which has its own rules and its own moderation team. The app posts only through the forum's own forms and has no feed or channel of its own.
+Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below.
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
 - Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
@@ -43,10 +43,11 @@ All content belongs to the forum, which has its own rules and its own moderation
 EXTERNAL SERVICES
 We run no server. There is no analytics, advertising, tracking or in-app purchase.
 - forum.hardware.fr: all content. The password is sent only there, over HTTPS, and is never stored.
-- Image hosts chosen by the forum's members; YouTube, Vimeo and Streamable players, loaded only after a tap.
-- Giphy (account): GIF search in the message editor, after a first-use notice. Only the search words are sent.
+- Image hosts chosen by the forum's members: images load with the page. Videos: YouTube thumbnails load with the page and a tap opens the YouTube app or the browser; Vimeo and Streamable players load in the app only after a tap.
+- Giphy (account): trending GIFs and GIF search in the message editor, after a first-use notice. The search words are sent, without the user's name or cookies.
 - A community image host (account): only for an image the user chooses to attach; metadata is removed first.
-- "Alertes Qualitay": a community list of noteworthy messages, read at launch. Creating an alert is a user action, after a notice.
+- "Alertes Qualitay" service (aq.super-h.fr): the public list is read at launch. Creating or supporting an alert (account), after a notice, publishes the user's forum name, the topic, the link to the message and the text typed.
+- iCloud Keychain (optional, off by default): copies the forum session, never the password, to the user's other devices.
 Web links open in Safari's in-app view or in the default browser.
 
 NOTIFICATIONS
@@ -73,7 +74,8 @@ Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the 
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
 an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
 user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md), whose « Data Not Collected » is replaced
-by this decision (#1119).
+by this decision (#1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
+project cannot read; the app uses no other iCloud storage.
 
 ## Age rating
 
@@ -116,8 +118,8 @@ forum's messages cannot be read in the code, so the second table is a proposal t
 
 | Field | Value |
 |---|---|
-| Primary category | Social Networking |
-| Secondary category | News |
+| Primary category | Social Networking (proposed) |
+| Secondary category | News (proposed) |
 | Copyright | `2026 <name of the rights holder>`, the operator's to type (no © sign: Apple adds it) |
 | Content rights | contains third-party content: Yes. Apple then asks for the right to show it (guideline 5.2.2): the operator's to confirm |
 | Export compliance | nothing to answer: `ITSAppUsesNonExemptEncryption` is NO in the build |
