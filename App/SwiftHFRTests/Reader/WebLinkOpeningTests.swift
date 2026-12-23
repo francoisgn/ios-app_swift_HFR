@@ -78,6 +78,14 @@ struct WebLinkOpeningSourceTests {
         #expect(wrappers == ["Reader/SafariView.swift"], "a second URL wrapper: \(wrappers)")
     }
 
+    /// Without the modifier a tap sets the link and nothing shows, « Navigateur par défaut » off (#1120).
+    @Test func everyScreenThatOpensAWebLinkHostsTheSafariSheet() throws {
+        let openers = try sources().filter { $0.text.contains(".open(in: $external") }
+        #expect(openers.contains { $0.path == "Settings/AboutView.swift" })
+        let missing = openers.filter { !$0.text.contains(".webLinkOpener($external)") }.map(\.path).sorted()
+        #expect(missing.isEmpty, "a tap would open nothing: \(missing)")
+    }
+
     @Test func everyLinkCopyGoesThroughLinkClipboard() throws {
         // The row menus copy through it too (#1548); the others never write a link themselves.
         let allowed: Set = [
