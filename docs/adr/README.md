@@ -20,6 +20,7 @@ Format: Context → Decision → Consequences. Never rewrite an accepted ADR; su
 | [0013](0013-storage-tiers.md) | Where persisted data lives: MPStorage, iCloud key-value store, or the device (with the matrix of persisted items) | Accepted; superseded in part by 0017 and 0018 |
 | [0014](0014-bbcode-preview-renderer.md) | BBCode preview renderer: HFR's own rendering model in `HFRParsing`, output through the LOT-034 normalizer; O-1 = (b): plus an on-demand `/apercu.php` preview (LOT-184) | Accepted |
 | [0015](0015-third-party-source-as-protocol-source.md) | Third-party open-source code as a protocol source: a secondary source, facts only, captures stay the oracle | Accepted |
-| [0016](0016-independent-repository-branch-model-a.md) | Independent repository `francoisgn/ios-app_swift_HFR`, branch model A (`dev-swift` → `beta` → `master`) | Accepted |
-| [0017](0017-app-identity-and-direction.md) | App identity (two records), fork base and product direction of the fork | Accepted; superseded in part by 0018 (identity) |
+| [0016](0016-independent-repository-branch-model-a.md) | Independent repository `francoisgn/ios-app_swift_HFR`, branch model A (`dev-swift` → `beta` → `master`) | Accepted; superseded in part by 0019 (engine exchange) |
+| [0017](0017-app-identity-and-direction.md) | App identity (two records), fork base and product direction of the fork | Accepted; superseded in part by 0018 (identity) and 0019 (engine exchange) |
 | [0018](0018-one-app-identity.md) | One app identity: « HFR β », `com.francois-g.hfrbeta`, team `6CG7VUW5Q9`, for TestFlight and the App Store | Accepted |
+| [0019](0019-engine-exchange-with-super-hfr.md) | Engine exchange with Super HFR+: backports and forward-ports of the `HFRKit` core, no automatic sync | Accepted; licence check open |
