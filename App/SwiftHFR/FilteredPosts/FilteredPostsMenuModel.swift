@@ -58,6 +58,7 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
         var options = baseOptions()
         options.showsMessageMenus = registry.offers(.message)
         options.showsAuthorMenus = registry.offers(.avatar)
+        options.authorsOpenProfiles = registry.opensProfiles
         return options
     }
 

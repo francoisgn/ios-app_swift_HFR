@@ -11,7 +11,8 @@ import SwiftUI
 // `:4415-4420`, `userProfileQuickActions` `:4387-4412`, `dismissUserProfile(then:)` `:4422-4490`) @ 87fe0d1c. Differences: as
 // legacy, a tap on the author opens the profile when the message links to it (#652, which reverses #595's menu-first choice), and
 // the author menu, anchored at the author rather than a sheet, only otherwise (GAP-064); the profile is fetched with the
-// account's session, as legacy (LOT-116, #1363, GAP-167); Blacklist and Whitelist are `PseudoListActionHandler` (LOT-118).
+// account's session, as legacy (LOT-116, #1363, GAP-167), so signed out the author menu opens instead (#1121); Blacklist and
+// Whitelist are `PseudoListActionHandler` (LOT-118).
 
 /// "Profil" in the author menu, and what a tap on the author runs when the message has a profile link (#652): opens the
 /// member's profile screen (LOT-116) for that message.
@@ -34,7 +35,7 @@ struct ProfileActionHandler: MessageActionHandler {
 
 extension MessageActions {
     /// The member the message's profile link names (LOT-095's router); nil without a link or for a link that is no profile.
-    /// A tap on the author opens that profile (#652), and the author menu only when this is nil.
+    /// A tap on the author opens that profile (#652), and the author menu only when this is nil or signed out (#1121).
     var profileMemberID: Int? {
         guard let profileURL, case .profile(let memberID) = HFRLinkRoute.route(for: profileURL) else { return nil }
         return memberID
@@ -97,18 +98,20 @@ final class AuthorMenuFlow {
 
     /// Profil (through `reader`'s link router, LOT-116) and, with a composer, MP. `makeProfile` builds the profile screen's model
     /// of a member (`ReaderServices.profileModel`); `confirm` tells the user the result of a list toggle made on it.
+    /// Without `opensProfiles` (signed out, #1121) there is no Profil: a tap on an author opens the author menu.
     /// `reader` is held weakly: the registry lives in it.
     func handlers(
-        reader: TopicReaderModel, composer: ComposerServices?, makeProfile: @escaping @MainActor (Int) -> UserProfileModel,
-        confirm: @escaping @MainActor (String) -> Void
+        reader: TopicReaderModel, composer: ComposerServices?, opensProfiles: Bool = true,
+        makeProfile: @escaping @MainActor (Int) -> UserProfileModel, confirm: @escaping @MainActor (String) -> Void
     ) -> [any MessageActionHandler] {
         self.reader = reader
-        var handlers: [any MessageActionHandler] = [
-            ProfileActionHandler { [weak self, weak reader] url, context in
+        var handlers: [any MessageActionHandler] = []
+        if opensProfiles {
+            handlers.append(ProfileActionHandler { [weak self, weak reader] url, context in
                 guard let self, case .profile(let id)? = reader?.action(forLink: url, defaultBrowser: false) else { return }
                 self.showProfile(makeProfile(id), from: context, composer: composer, confirm: confirm)
-            }
-        ]
+            })
+        }
         if let composer {
             handlers.append(PrivateMessageActionHandler { [weak self] target in
                 self?.openMessage(to: target, composer: composer)
@@ -177,6 +180,27 @@ final class AuthorMenuFlow {
         let next = afterProfile
         afterProfile = nil
         next?()
+    }
+}
+
+extension ReaderServices {
+    /// Whether a member's profile can be opened: HFR refuses every profile to a signed-out visitor since 2026-11-26 (HFR-PROTOCOL
+    /// R9, `R1363a`), so without an account a tap on an author opens the author menu, where « Connecte-toi pour bloquer » is
+    /// (#1121, LOT-159 D3). The account is the one the blocklist belongs to; without lists (previews), profiles open.
+    @MainActor var opensProfiles: Bool { pseudoLists?.isAvailable(.blocklist) ?? true }
+}
+
+extension TopicReaderModel {
+    /// The author menu's handlers for `services`: Profil and MP through `flow`, then the lists. One place the view calls, so a
+    /// test can see what the reader registers signed in and out.
+    func authorHandlers(
+        flow: AuthorMenuFlow, services: ReaderServices, composer: ComposerServices?,
+        confirm: @escaping @MainActor (String) -> Void, rebuild: @escaping @MainActor () -> Void
+    ) -> [any MessageActionHandler] {
+        flow.handlers(
+            reader: self, composer: composer, opensProfiles: services.opensProfiles,
+            makeProfile: { services.profileModel(memberID: $0, listsChanged: rebuild) }, confirm: confirm
+        ) + pseudoListHandlers(lists: services.pseudoLists, confirm: confirm, rebuild: rebuild)
     }
 }
 

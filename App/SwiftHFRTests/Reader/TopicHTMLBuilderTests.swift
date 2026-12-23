@@ -235,6 +235,15 @@ struct TopicHTMLBuilderTests {
         #expect(!html.contains("aria-haspopup=\"menu\">auteur</button>"))
     }
 
+    /// #1121: where no author opens a profile (signed out, the filtered posts), the same author is announced as a menu.
+    @Test func anAuthorWithAProfileLinkAnnouncesTheMenuWhereProfilesDoNotOpen() {
+        var linked = message()
+        linked.actions = MessageActions(profileURL: url("https://forum.hardware.fr/hfr/profil-1234.htm"))
+        let options = ReaderRenderOptions(showsAuthorMenus: true, authorsOpenProfiles: false)
+        let html = TopicHTMLBuilder.document(for: page([linked]), token: 1, options: options)
+        #expect(html.contains("data-menu=\"avatar\" data-post=\"42\" aria-haspopup=\"menu\">auteur</button></span>"))
+    }
+
     /// Issue #820: the page carries the app's one floating gap (8 points), which the stylesheet puts under the last message.
     @Test func thePageCarriesTheSharedFloatingGap() {
         #expect(FloatingSpacing.gap == 8)

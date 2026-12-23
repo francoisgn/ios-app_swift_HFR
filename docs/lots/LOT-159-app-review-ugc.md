@@ -72,7 +72,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R8 | AQ list and Plus badge hide category 25 for the logged out and the review account, count included | `AQTableViewController.m:332-347`, `AQPlusView.swift:52-57`, `:69-87` | `QualityAlertsModel` with `ForumVisibility.hidesCategory` | `QualityAlertsVisibilityTests` (4 tests) |
 | R9 | "Alerter" (report) on every message of another member: HFR's alert form with an account, else the mail to the moderators | guideline 1.2 (report); `MessagesView.swift:197-260` | `MessageMenuPolicy`, `ModeratorAlertModel` | `ModeratorAlertModelTests` (LOT-135) |
 | R10 | The mail fallback always ships: the committed build setting reaches the app | Q-10, LOT-135 | `Shared.xcconfig` `MODERATOR_ALERT_MAIL_ADDRESS` | `ModeratorAlertModelTests.theCommittedBuildSettingReachesTheApp` |
-| R11 | "Blacklist" (block) on every message of another member, for an account: hides that member's posts | guideline 1.2 (block); `MessagesView.swift:204-216` | `PseudoListActionHandler`, the author menu, the profile sheet | LOT-118 suites `PseudoListManagerTests`, `PseudoListActionHandlerTests`, `UserProfileListsTests` (file `PseudoListTests.swift`); the own-pseudo check with a URL-encoded key: `PseudoListManagerTests.theOwnPseudoIsFoundFromAURLEncodedAccountKey`, `UserProfileListsTests.theAccountsOwnProfileOffersNoListWithAURLEncodedKey` (LOT-159) |
+| R11 | "Blacklist" (block) on every message of another member, for an account: hides that member's posts | guideline 1.2 (block); `MessagesView.swift:204-216` | `PseudoListActionHandler`, the author menu, the profile sheet; signed out, the author menu with « Connecte-toi pour bloquer » (D3, #1121) | `SignInToBlockTests` (signed out); LOT-118 suites `PseudoListManagerTests`, `PseudoListActionHandlerTests`, `UserProfileListsTests` (file `PseudoListTests.swift`); the own-pseudo check with a URL-encoded key: `PseudoListManagerTests.theOwnPseudoIsFoundFromAURLEncodedAccountKey`, `UserProfileListsTests.theAccountsOwnProfileOffersNoListWithAURLEncodedKey` (LOT-159) |
 | R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | `FilteredPostsMenuModel` (new), `FilteredPostsView` | `FilteredPostsMenuModelTests` (new, red without the change) |
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
 | R14 | Contact: « Nous contacter » in Crédits: legacy's "not developed by the hardware.fr team" sentence above legacy's forum contact, which opens the app's topic | `credits.html:7-12` | `AboutContact`, `AboutModel.openForumContact` | `AboutModelTests.theForumContactOpensTheAppsTopicInTheReader` (LOT-159); D1 |
@@ -100,7 +100,7 @@ UGC entries only:
 
 - message menu: "Link" (the message's permalink) and "Alerter";
 - author menu: "Blacklist" and "Whitelist" (for an account; the allowlist logged out too, as LOT-118); logged out,
-  « Connectez-vous pour bloquer » stands in for "Blacklist" and opens the login (D3).
+  « Connecte-toi pour bloquer » stands in for "Blacklist" and opens the login (D3).
 
 The posts are read cookie-less (LOT-093), so they carry no toolbar link: no alert link, no edit link. Hence:
 
@@ -127,8 +127,9 @@ sheet stays read-only, as LOT-114 decided.
 - A filtered message whose page is unknown (never: every kept post carries its page) gets no permalink, so neither "Link" nor
   the mail "Alerter".
 - A menu tap from a document that is no longer shown (a newer batch) opens nothing (token check, as the reader).
-- Logged out: no blocklist anywhere (LOT-118, per-account lists); the author menus and the profile sheet show
-  « Connectez-vous pour bloquer » instead, which opens the login (D3, #1297).
+- Logged out: no blocklist anywhere (LOT-118, per-account lists); the author menus show « Connecte-toi pour bloquer » instead,
+  which opens the login (D3, #1297). In the reader a tap on an author opens that menu, without « Profil », even when the message
+  links to the profile: HFR refuses every profile signed out (#1121).
 - **Pending capture:** how HFR encodes an accented pseudo in `md_user` (UTF-8 or Latin-1 percent-encoding) is not captured. A
   key that does not decode as UTF-8 is compared raw only (never guessed): an accented own pseudo may then not be recognised.
   The capture is #140 (login with a pseudo holding a space or an accent: the `md_user` value set).
@@ -170,13 +171,18 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   nothing: `MessagesView.swift:213-216` adds it with no account check, and `BlackList.m:37-47` adds to the throwaway array that
   `getBlackListForActiveCompte` returns without a current pseudo (`:92-94`) @ 87fe0d1c; a legacy bug fixed on purpose. Instead
   of that false success, every author menu (the reader's
-  and the filtered posts sheet's) and the profile sheet show « Connectez-vous pour bloquer », which opens the login
+  and the filtered posts sheet's) and the profile sheet show « Connecte-toi pour bloquer », which opens the login
   (`SignInToBlockActionHandler`, `UserProfileModel.offersSignInToBlock`; VoiceOver reads the title, the profile button adds a
   hint). "Blacklist" stays hidden; "Whitelist" keeps its LOT-118 rule (global, offered logged out too); "Alerter" is unchanged;
   logged in, nothing changes. After the login the root is rebuilt and the block the reader asked for is not applied (deliberate:
   the account's list has to be read first; the reader taps Blacklist again). GAP-1297. Tests:
   `SignInToBlockTests`, `FilteredPostsMenuModelTests.loggedOutTheAuthorMenuSaysToSignInToBlockAndOpensTheLogin`,
   `UserProfileListsTests.loggedOutTheProfileSaysToSignInToBlockAndOpensTheLogin`.
+  **Amended by #1121 (2026-12-23):** HFR refuses profiles to signed-out visitors since 2026-11-26 (HFR-PROTOCOL R9, `R1363a`), two
+  days after this decision, so the reader's author tap opened a profile that could not load and the entry was out of reach. Signed
+  out, the reader no longer registers « Profil » (`ReaderServices.opensProfiles`), so the tap opens the author menu, and the author
+  button is announced as a menu. The profile sheet keeps its entry for a profile that did load. Tests:
+  `SignInToBlockTests.aSignedOutTapOnAnAuthorOffersToSignInToBlock`, `aSignedInTapOnAnAuthorStillOpensTheProfile`.
 - **D2 — terms (operator, 2026-11-24).** No terms agreement: parity with legacy (the charter is a page, R13).
 - **D5 — the review account (operator, 2026-11-24).** The `applereview` filter stays as legacy (Q-7), and the App Review notes
   do not mention it. The risk stated before the decision: guideline 2.3.1 asks for features to be described in the review notes

@@ -76,7 +76,8 @@ session check of LOT-044 and `TopicFlagFlow`; no handler yet, so hidden).
    the profile first, then open the composer or show the result as a toast, and the page is rebuilt with the lists (`:4422-4490`;
    legacy reloaded the page). The author menu opens only for a message without a profile link (legacy's fallback sheet, here the
    edit-menu callout at the author), so its entries there are MP, Blacklist and Whitelist; only that author button announces a menu
-   (`aria-haspopup`).
+   (`aria-haspopup`). Signed out, HFR refuses every profile: « Profil » is not registered, every author opens the author menu, with
+   « Connecte-toi pour bloquer » and Whitelist, and is announced as a menu (#1121, LOT-159 D3).
 6. The message menu is the system's horizontal edit-menu callout (`UIEditMenuInteraction` on the web view,
    `ReaderMessageEditMenu`), anchored at the tapped "+", paging with "›", as legacy (`MessagesView.swift:1249-1251, 2011-2081,
    2799-2827` @ 87fe0d1c; operator decision of 2026-11-15 on #594). It opens above the button, below it within 40 points of the bars

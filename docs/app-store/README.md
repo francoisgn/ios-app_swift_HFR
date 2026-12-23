@@ -17,8 +17,9 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
 To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
-Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+(privacy policy link in the app, guideline 5.1.1(i)), #1123 (the text of an Alerte
+Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 and #1120 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+Fixed since build 1.0.0 (1), so a submission needs a newer build: #1121 (blocking could not be found signed out).
 
 ## App Review notes
 
@@ -35,7 +36,7 @@ Open the "Catégories" tab, choose a category, then a topic. Categories, topic l
 USER-GENERATED CONTENT
 Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below.
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
-- Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
+- Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". Signed out, the same tap offers "Connecte-toi pour bloquer", which opens the sign-in screen. The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
 - Contact: the support page linked from the App Store listing.
 - Account: Plus > "Supprimer mon compte" links to the forum's own procedure and erases the account's data from the device.
