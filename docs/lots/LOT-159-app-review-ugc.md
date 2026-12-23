@@ -189,6 +189,9 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 
 ## App Review notes (draft for the operator, App Store Connect › App Review Information › Notes)
 
+**Superseded (2026-12-23, #622):** the notes to paste are in [docs/app-store](../app-store/README.md#app-review-notes), written without a
+demo account. The draft below is the record of this lot.
+
 No credential here: the sign-in name and password go in App Store Connect's "Sign-in required" fields only.
 
 > SwiftHFR is a free, volunteer-made client for the French forum forum.hardware.fr ("HFR"). It is not made by the

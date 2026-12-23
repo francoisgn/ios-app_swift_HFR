@@ -180,6 +180,7 @@ Every piece of the migration follows the same loop:
 | [docs/features/](docs/features/) | One spec per app feature (`FEAT-XXX.md`) |
 | [docs/THEMES.md](docs/THEMES.md) · [docs/ICONS.md](docs/ICONS.md) | How themes and app icons are built, and how to propose one by PR |
 | [docs/assets/appstore/README.md](docs/assets/appstore/README.md) | App Store screenshots: art direction, captions, Apple's sizes, how to capture and render them |
+| [docs/app-store/README.md](docs/app-store/README.md) | App Store listing texts (`fiche.json`), App Review notes, App Privacy and age rating answers, TestFlight notes |
 | [docs/HFR-PROTOCOL.md](docs/HFR-PROTOCOL.md) | How forum.hardware.fr works, every fact with its source |
 | [docs/FIXTURES.md](docs/FIXTURES.md) | How pages are captured and anonymized |
 | [docs/adr/](docs/adr/) | Architecture decisions |
