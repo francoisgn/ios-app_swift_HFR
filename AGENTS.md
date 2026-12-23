@@ -51,6 +51,7 @@ License: [PolyForm Noncommercial 1.0.0](LICENSE) — no commercial use, credit t
 | `docs/lots/` | One spec file per lot (`LOT-XXX-name.md`) |
 | `docs/FEATURES.md` | App feature backlog (FEAT-XXX, with credit to who proposed it) and status; one spec per feature in `docs/features/FEAT-XXX.md` ([ADR 0011](docs/adr/0011-contribution-model-and-feature-intake.md) §2) |
 | `docs/THEMES.md` · `docs/ICONS.md` | The theme and app-icon contracts: model, tokens, decoration and season rules, illustration style, packs, and how to submit a theme or an icon by PR (agents and humans) |
+| `docs/app-store/` | App Store Connect texts and answers: `fiche.json` (the listing as sent), and the [README](docs/app-store/README.md) (App Review notes, App Privacy, age rating, « Nouveautés » template, « What to Test ») |
 | `docs/HFR-PROTOCOL.md` | What we know about HFR: URLs, forms, cookies, HTML structure |
 | `docs/FIXTURES.md` | How fixtures are captured, anonymized and used |
 | `docs/adr/` | Architecture Decision Records. A decision not in an ADR is not a decision |

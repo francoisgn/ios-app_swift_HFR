@@ -51,3 +51,7 @@ The fork is its own app, not a 1:1 port of the legacy look. Decided theme change
 - The iCloud capability of [ADR 0013](0013-storage-tiers.md) §9 (*Key-value storage* only, entitlement `$(TeamIdentifierPrefix)$(CFBundleIdentifier)`) is enabled on both App IDs, `com.francois-g.hfrbeta` and `com.francois-g.hfr`, on team `6CG7VUW5Q9`, not on `hfrplus.red.super`. The two apps keep separate iCloud stores, as their records are separate.
 - Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record of `com.francois-g.hfr`).
 - A session that needs a name, a bundle id, a team, a record, a channel or the theme direction reads it here. Changing one of them takes a new ADR that supersedes this one, not a comment.
+
+## Amendment 1 — 2026-12-23: HFR β starts at 1.0.0 ([#1116](https://github.com/francoisgn/ios-app_swift_HFR/issues/1116))
+
+Decided by the operator (2026-12-23): **HFR β starts at version 1.0.0.** It is a fresh start on the app's own identity ([ADR 0018](0018-one-app-identity.md)), no longer tied to ezzz's app or to its version numbers (4.x, then the 5.0 planned to follow them). The project carries it since [#1093](https://github.com/francoisgn/ios-app_swift_HFR/pull/1093) (`MARKETING_VERSION = 1.0.0`); 5.0 is not this app's version.

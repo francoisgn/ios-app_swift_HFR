@@ -1,0 +1,192 @@
+# App Store: listing texts and submission answers (#622)
+
+What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
+[assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
+of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
+`fd4e08a9` (2026-12-23); read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+§0). No contact detail, key or account goes in this file.
+
+| Part | Where in App Store Connect | State on 2026-12-23 |
+|---|---|---|
+| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is; four sentences to change first: #1103 |
+| [Review notes](#app-review-notes) | version page › App Review Information › Notes | to paste |
+| [App Privacy](#app-privacy) | App Privacy | to answer and publish |
+| [Age rating](#age-rating) | App Information › Age Ratings | to answer |
+| [Other fields](#other-fields) | App Information, version page | to fill |
+| [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
+| [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
+
+To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120
+(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
+Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+
+## App Review notes
+
+« Sign-in required »: unticked. No demo account (operator, 2026-12-22): the notes say what works without one. Guideline
+2.1(a) asks for demo account information when an app has a login, so App Review may still ask for it.
+
+```text
+HFR β is an independent client for the French forum forum.hardware.fr (HFR), made by a member of the forum. It is not published by HardWare.fr. The interface and the content are in French.
+
+NO ACCOUNT IS NEEDED TO READ
+Open the "Catégories" tab, choose a category, then a topic. Categories, topic lists, topics, images and videos all work signed out. The app does not create accounts: a user signs in with an existing account of the forum. We do not provide a demo account. The features below marked (account) need a forum account; the "Favoris" and "Messages" tabs show a sign-in prompt without one.
+(account): replying, quoting, editing, creating a topic, private messages, favourites, the moderator alert form, the block list.
+
+USER-GENERATED CONTENT
+Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below.
+- Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
+- Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
+- Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
+- Contact: the support page linked from the App Store listing.
+- Account: Plus > "Supprimer mon compte" links to the forum's own procedure and erases the account's data from the device.
+
+EXTERNAL SERVICES
+We run no server. There is no analytics, advertising, tracking or in-app purchase.
+- forum.hardware.fr: all content. The password is sent only there, over HTTPS, and is never stored.
+- Image hosts chosen by the forum's members: images load with the page. Videos: YouTube thumbnails load with the page and a tap opens the YouTube app or the browser; Vimeo and Streamable players load in the app only after a tap.
+- Giphy (account): trending GIFs and GIF search in the message editor, after a first-use notice. The search words are sent, without the user's name or cookies.
+- A community image host (account): only for an image the user chooses to attach; metadata is removed first.
+- "Alertes Qualitay" service (aq.super-h.fr): the public list is read at launch. Creating or supporting an alert (account), after a notice, publishes the user's forum name, the topic, the link to the message and the text typed.
+- iCloud Keychain (optional, off by default): copies the forum session, never the password, to the user's other devices.
+Web links open in Safari's in-app view or in the default browser.
+
+NOTIFICATIONS
+New private message notifications (account) are local: the app checks the forum in the background. There is no push server.
+```
+
+Optional last line, if the operator agrees (#1103): `The "β" is part of the app's name. This is a final version, not a beta.`
+
+Left out: the App Review configuration of LOT-159 R1 to R8 (a hidden forum category and refused search words), by operator
+decision D5, whose risk under guideline 2.3.1 is written there.
+
+## App Privacy
+
+Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
+
+1. « Get Started »: "Do you or your third-party partners collect data from this app?": **Yes**.
+2. Data types: tick **Search History** only.
+3. Search History › purpose: **App Functionality** only.
+4. Linked to the user's identity: **No**.
+5. Used for tracking: **No**.
+6. Check the preview (« Data Not Linked to You: Search History »), then **Publish**: an unpublished answer blocks the submission.
+
+Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
+identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
+an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
+user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md), whose « Data Not Collected » is replaced
+by this decision (#1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
+project cannot read; the app uses no other iCloud storage.
+
+## Age rating
+
+Definitions read on 2026-12-23 on
+[Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
+Expected result: **16+**, from unrestricted web access. The code settles the first table; how often a theme appears in a
+forum's messages cannot be read in the code, so the second table is a proposal the operator confirms.
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Parental controls, age assurance | No | none in the app |
+| Unrestricted web access | **Yes** | any `http(s)` link of a message opens in `SFSafariViewController` (`WebLinkAction`, `SafariView`), from where every page can be reached |
+| User-generated content | **Yes** | the whole app: forum topics, replies, images |
+| Social media | **Yes**, the cautious reading | public topics, listed by activity, are how members' messages reach many people; there is no share, repost or follow of a member. No effect on the result (13+) |
+| Social media disabled under 13 | No | no Declared Age Range call |
+| Messaging and chat | **Yes** | private messages (tab Messages) |
+| Shared location | No | no location API; attached photos lose their metadata |
+| Advertising | No | no advertising SDK; the forum's pages are parsed and only their messages shown |
+| Gambling, simulated gambling, contests, loot boxes | No / None | no such feature |
+| Dating and relationships | No | no such feature |
+
+| Theme, from members' messages and GIFs | Proposed | Rating |
+|---|---|---|
+| Profanity or crude humor | Frequent | 13+ |
+| Horror or fear | Infrequent | 9+ |
+| Alcohol, tobacco or drug use or references | Infrequent | 13+ |
+| Medical or treatment information | Infrequent | 13+ |
+| Health or wellness topics | Yes | 9+ |
+| Mature or suggestive themes | Frequent | 16+ |
+| Sexual content or nudity | Infrequent: GIF search asks Giphy for its ceiling `r` (`GifPickerModel`) | 13+ |
+| Graphic sexual content and nudity | None: the forum's rules require decency; any other answer makes the app « Unrated » | |
+| Cartoon or fantasy violence | Infrequent | 9+ |
+| Realistic violence | Infrequent | 13+ |
+| Prolonged graphic or sadistic realistic violence | None; any other answer makes the app « Unrated » | |
+| Guns or other weapons | Infrequent | 9+ |
+
+« Frequent » for alcohol and drugs, sexual content or realistic violence gives 18+.
+
+## Other fields
+
+| Field | Value |
+|---|---|
+| Primary category | Social Networking (proposed) |
+| Secondary category | News (proposed) |
+| Copyright | `2026 <name of the rights holder>`, the operator's to type (no © sign: Apple adds it) |
+| Content rights | contains third-party content: Yes. Apple then asks for the right to show it (guideline 5.2.2): the operator's to confirm |
+| Export compliance | nothing to answer: `ITSAppUsesNonExemptEncryption` is NO in the build |
+
+## Release notes template
+
+Not accepted by Apple for a first version. From the second one, in `fiche.json` (`whatsNew`), at most 4000 characters. Keep what
+a member of the forum notices, one line each, in the present tense; leave out empty sections, internal work and issue numbers.
+
+```text
+HFR β X.Y.Z
+
+NOUVEAU
+• …
+
+AMÉLIORÉ
+• …
+
+CORRIGÉ
+• …
+
+Une remarque, un bug ? La page d'assistance est liée depuis la fiche de l'app.
+```
+
+## TestFlight notes
+
+Field « What to Test », build 1.0.0 (1). French, at most 4000 characters. It starts from the draft of #1093.
+
+```text
+HFR β 1.0.0 : première version TestFlight
+
+HFR β est une app iOS native, écrite en Swift, pour le forum HardWare.fr. Merci de tester vos usages de tous les jours et de signaler ce qui coince, avec une capture d'écran si possible (masquez les pseudos et les MP).
+
+ATTENTION : l'app parle au vrai forum. Vos messages, MP, alertes à la modération et Alertes Qualitay sont réels. N'envoyez pas d'alerte pour essayer.
+
+À TESTER EN PRIORITÉ
+- Se connecter, lire ses favoris et répondre sur un sujet.
+- Citer un message et envoyer une image.
+- Lire un MP et y répondre.
+- Changer de thème, en clair et en sombre.
+- Utiliser l'app sur iPad ou en écran partagé.
+
+COMPTE
+- Connexion, déconnexion, plusieurs comptes et passage de l'un à l'autre.
+- Lecture sans compte : catégories, sujets, images.
+
+LECTURE
+- Catégories, sous-forums, listes de sujets, favoris, drapeaux et sujets lus.
+- Dans un sujet : changement de page, reprise au premier message non lu, citations, images, liens et vidéos.
+- Appui long sur un sujet dans une liste : « Page numéro… ».
+
+ÉCRITURE
+- Réponse, citation simple ou multiple, « Fractionner la citation », édition, nouveau sujet, smileys.
+- Envoi d'images, recherche de GIF.
+- Brouillons : fermez l'app pendant la rédaction, puis rouvrez-la.
+
+MESSAGES PRIVÉS
+- Liste, lecture, réponse, nouveau MP, repère « non lu ».
+- Notifications de nouveaux MP (Plus › Réglages › Notifications MP).
+
+INTERFACE
+- Thèmes : Swift (quatre teintes), OG clair, OG gris, Rétro 5250, et les thèmes de saison.
+- Icônes de l'app, taille du texte, mode compact.
+- Colonnes sur iPad et sur grand écran.
+- Plus › Réglages › Expérimental : options à l'essai, à activer et à commenter.
+
+LIMITES CONNUES
+- HFR β est une app à part : les réglages, comptes et brouillons d'une autre app HFR ne sont pas repris.
+- Sans compte, le profil d'un membre ne s'affiche pas : le forum le réserve aux membres connectés.
+```
