@@ -29,6 +29,30 @@ struct PrivacyManifestTests {
         ])
     }
 
+    /// #1119: `AQWriteLimit` read the system's uptime while the manifest declared no boot time category. The sources of the app and
+    /// of HFRKit use no API of the categories the manifest leaves out (Apple, « Describing use of required reason API »).
+    @Test func undeclaredRequiredReasonAPIsStayOutOfTheSources() throws {
+        let undeclared = [
+            "systemUptime", "mach_absolute_time", // system boot time
+            "volumeAvailableCapacity", "volumeTotalCapacity", "systemFreeSize", "systemSize", "statfs", "statvfs", // disk space
+            "activeInputModes" // active keyboards
+        ]
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var offenders: [String] = []
+        var filesRead = 0
+        for folder in ["App/SwiftHFR", "Packages/HFRKit/Sources"] {
+            let files = try #require(FileManager.default.enumerator(at: root.appending(path: folder), includingPropertiesForKeys: nil))
+            for case let file as URL in files where file.pathExtension == "swift" {
+                filesRead += 1
+                let source = try String(contentsOf: file, encoding: .utf8)
+                offenders += undeclared.filter(source.contains).map { "\(file.lastPathComponent): \($0)" }
+            }
+        }
+        #expect(filesRead > 100, "the sources were not read")
+        #expect(offenders.isEmpty, "declare the category in PrivacyInfo.xcprivacy or use another API: \(offenders)")
+    }
+
     /// Operator decision 2026-12-22 (#1119): the Giphy search terms, declared as in App Store Connect › App Privacy
     /// (docs/app-store/README.md); re-check when an SDK, analytics or a server lands.
     @Test func manifestDeclaresOnlyTheGiphySearchTerms() throws {

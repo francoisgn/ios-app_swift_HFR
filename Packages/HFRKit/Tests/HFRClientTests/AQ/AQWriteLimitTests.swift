@@ -127,6 +127,18 @@ struct AQWriteLimitTests {
         #expect(await transport.requests.count == 2)
     }
 
+    @Test("the default clock counts in seconds (#1119)")
+    func defaultClockCountsInSeconds() async throws {
+        let limit = AQWriteLimit()
+        #expect(limit.reserve() == nil)
+        #expect(limit.reserve() == nil)
+        let first = try #require(limit.reserve())
+        #expect(first > 0 && first <= AQWriteLimit.window)
+        try await Task.sleep(for: .milliseconds(50))
+        let later = try #require(limit.reserve())
+        #expect(first - later >= 0.05 && later > 0)
+    }
+
     @Test("every client shares the device's limit by default")
     func clientsShareTheDeviceLimit() throws {
         let client = AQClient(configuration: try AQConfiguration(baseURL: AQClientTests.base))

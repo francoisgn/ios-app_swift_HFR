@@ -26,12 +26,13 @@ Read-only, `origin/master`: `HFRswift/Info.plist` (usage strings, lines 198-203:
 |---|---|---|
 | UserDefaults | `CA92.1` (app's own data) | `HFRStorage/Settings/UserDefaultsSettingsStore.swift` (`UserDefaults.standard`, legacy keys) |
 | File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
-| System boot time | not declared | no `systemUptime`, `mach_absolute_time`, `ProcessInfo.systemUptime`; SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
+| System boot time | not declared | no `systemUptime`, no `mach_absolute_time`: elapsed time is measured with `ContinuousClock`, not on Apple's list. `AQWriteLimit` read `systemUptime` undeclared from #1068 to #1119 (reason `35F9.1` would have fitted); SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
 | Disk space | not declared | no `volumeAvailableCapacity*`, `systemFreeSize`, `attributesOfFileSystem` (`fileSizeKey` in `CacheEvictor` is a file size, not a volume) |
 | Active keyboard | not declared | no `activeInputModes` |
 
 SwiftUI/SwiftSoup ship no manifest of their own to merge: SwiftSoup is a pure-Swift package without required-reason calls and is not on
-Apple's list of SDKs that must carry a manifest. A new dependency or API use updates this table in its own PR.
+Apple's list of SDKs that must carry a manifest. A new dependency or API use updates this table in its own PR;
+`undeclaredRequiredReasonAPIsStayOutOfTheSources` fails when the app or HFRKit uses an API of the three undeclared categories.
 
 ### Collected data: Search History (operator decision 2026-12-22, #1119)
 One data type, declared the same way in `NSPrivacyCollectedDataTypes` and in App Store Connect › App Privacy
@@ -77,7 +78,7 @@ None.
 
 ## Tests
 `App/SwiftHFRTests/PrivacyManifestTests.swift` (app-hosted, reads `Bundle.main`): manifest present with tracking false; required-reason
-categories and reasons equal the table above; the one collected data type, its linkage, tracking and purpose equal the table above; usage
+categories and reasons equal the table above; no source uses an API of an undeclared category (#1119); the one collected data type, its linkage, tracking and purpose equal the table above; usage
 strings non-empty and `ITSAppUsesNonExemptEncryption` false. Each fails without the change (no manifest, no keys).
 
 ## Intentional differences from legacy
