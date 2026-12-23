@@ -34,7 +34,8 @@ struct PrivacyManifestTests {
     @Test func undeclaredRequiredReasonAPIsStayOutOfTheSources() throws {
         let undeclared = [
             "systemUptime", "mach_absolute_time", // system boot time
-            "volumeAvailableCapacity", "volumeTotalCapacity", "systemFreeSize", "systemSize", "statfs", "statvfs", // disk space
+            "volumeAvailableCapacity", "volumeTotalCapacity", "systemFreeSize", "systemSize", "statfs", "statvfs",
+            "getattrlist", // disk space ("getattrlist" is in "fgetattrlist" and "getattrlistat" too)
             "activeInputModes" // active keyboards
         ]
         let root = URL(fileURLWithPath: #filePath)

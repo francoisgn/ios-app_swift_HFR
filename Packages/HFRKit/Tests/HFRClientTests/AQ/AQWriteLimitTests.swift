@@ -136,7 +136,8 @@ struct AQWriteLimitTests {
         #expect(first > 0 && first <= AQWriteLimit.window)
         try await Task.sleep(for: .milliseconds(50))
         let later = try #require(limit.reserve())
-        #expect(first - later >= 0.05 && later > 0)
+        // Milliseconds would count 50 or more, and a loaded runner may take some seconds.
+        #expect((0.05..<40).contains(first - later), "\(first - later) s for a 50 ms wait")
     }
 
     @Test("every client shares the device's limit by default")

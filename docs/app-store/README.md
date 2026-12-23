@@ -3,7 +3,7 @@
 What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
 [assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
 of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
-`fd4e08a9` (2026-12-23); read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
 | Part | Where in App Store Connect | State on 2026-12-23 |
@@ -16,10 +16,11 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
-Qualitay cannot be reported, guideline 1.2: the operator's decision). #1120 and #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
-Fixed since build 1.0.0 (1), so a submission needs a newer build: #1119 (privacy manifest).
+To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1120 (privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte Qualitay cannot be reported, guideline 1.2).
+
+The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
+
+- #1119: the privacy manifest declares Search History, as App Privacy does.
 
 ## App Review notes
 

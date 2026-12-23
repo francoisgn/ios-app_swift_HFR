@@ -25,7 +25,7 @@ Read-only, `origin/master`: `HFRswift/Info.plist` (usage strings, lines 198-203:
 | Category | Reason | Evidence |
 |---|---|---|
 | UserDefaults | `CA92.1` (app's own data) | `HFRStorage/Settings/UserDefaultsSettingsStore.swift` (`UserDefaults.standard`, legacy keys) |
-| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
+| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files), `HFRStorage/Offline/OfflineTopicStore.swift:166` (the same on saved topics); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
 | System boot time | not declared | no `systemUptime`, no `mach_absolute_time`: elapsed time is measured with `ContinuousClock`, not on Apple's list. `AQWriteLimit` read `systemUptime` undeclared from #1068 to #1119 (reason `35F9.1` would have fitted); SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
 | Disk space | not declared | no `volumeAvailableCapacity*`, `systemFreeSize`, `attributesOfFileSystem` (`fileSizeKey` in `CacheEvictor` is a file size, not a volume) |
 | Active keyboard | not declared | no `activeInputModes` |
