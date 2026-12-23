@@ -29,10 +29,16 @@ struct PrivacyManifestTests {
         ])
     }
 
-    @Test func manifestDeclaresNoCollectedData() throws {
-        // Operator decision 2026-10-28 ("Data Not Collected"); re-check when an SDK, analytics or a server lands.
-        let entries = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [Any])
-        #expect(entries.isEmpty)
+    /// Operator decision 2026-12-22 (#1119): the Giphy search terms, declared as in App Store Connect › App Privacy
+    /// (docs/app-store/README.md); re-check when an SDK, analytics or a server lands.
+    @Test func manifestDeclaresOnlyTheGiphySearchTerms() throws {
+        let entries = try #require(try manifest()["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        try #require(entries.count == 1)
+        let entry = entries[0]
+        #expect(entry["NSPrivacyCollectedDataType"] as? String == "NSPrivacyCollectedDataTypeSearchHistory")
+        #expect(entry["NSPrivacyCollectedDataTypeLinked"] as? Bool == false)
+        #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
+        #expect(entry["NSPrivacyCollectedDataTypePurposes"] as? [String] == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
     }
 
     @Test func infoPlistHasTheUsageStringsAndExportComplianceAnswer() throws {
