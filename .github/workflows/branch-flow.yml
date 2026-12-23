@@ -1,0 +1,46 @@
+name: Branch flow
+
+# Branch model A (AGENTS.md §8, docs/DELIVERY.md, harness BRANCHING-RELEASE.md): dev-swift → beta → master, nothing else.
+# beta only receives dev-swift (a promotion) or a hotfix/*; master only receives beta or a hotfix/*. A hotfix is then
+# carried over master → beta → dev-swift. Same syntax as the `flow` input of the harness's pr-hygiene.yml: base:head
+# pairs, a head ending in `*` is a prefix. Required check of the beta and master rulesets (.github/rulesets/).
+# The branch names are only compared, never run; no checkout, no token.
+on:
+  pull_request:
+    branches: [beta, master]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  source:
+    name: Allowed source branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the base ← head pair
+        env:
+          FLOW: "beta:dev-swift beta:hotfix/* master:beta master:hotfix/*"
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A fork's branch named dev-swift or beta is not ours: promotions come from this repository only.
+          if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then
+            echo "::error::$HEAD_REPO:$HEAD → $BASE refused: promotions and hotfixes come from branches of $GITHUB_REPOSITORY."
+            exit 1
+          fi
+          read -r -a pairs <<< "$FLOW"
+          for pair in "${pairs[@]}"; do
+            base="${pair%%:*}" head="${pair#*:}"
+            [[ "$base" == "$BASE" ]] || continue
+            if [[ "$head" == *'*' ]]; then
+              [[ "$HEAD" == "${head%\*}"?* ]] && { echo "OK: $HEAD → $BASE"; exit 0; }
+            elif [[ "$HEAD" == "$head" ]]; then
+              echo "OK: $HEAD → $BASE"; exit 0
+            fi
+          done
+          echo "::error::$HEAD → $BASE is outside the branch flow ($FLOW). Work goes to dev-swift; beta and master only take promotions and hotfixes (docs/DELIVERY.md)."
+          exit 1

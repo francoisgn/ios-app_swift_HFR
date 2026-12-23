@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # dev-swift is the default branch since #1007, reviewed by default; listed so the rule reads the same as the CI.
+    # beta and master are left out on purpose: a promotion is code already reviewed on dev-swift. A hotfix/* PR into
+    # them is reviewed on request (`@coderabbitai review`), which coderabbit-trigger.yml posts (#1010).
+    # CodeRabbit's free tier skips the automatic review on this repository (under 10 stars): that workflow posts the
+    # same comment once when a PR into dev-swift becomes ready, so these settings apply to those reviews too.
+    base_branches:
+      - "^dev-swift$"
+  # The vendored Belayline harness is reviewed upstream, not here (harness 0.7.0 action, #1814); images and diagram
+  # sources carry no reviewable logic.
+  path_filters:
+    - "!.harness/**"
+    - "!.claude/skills/**"
+    - "!.claude/agents/**"
+    - "!docs/assets/**"
+    - "!**/*.xcassets/**"
+  path_instructions:
+    - path: "Packages/HFRKit/Sources/**"
+      instructions: >-
+        Engine code. Enforce AGENTS.md: Foundation-only (no SwiftUI/UIKit/WebKit), HFRParsing/HFRNetwork/HFRStorage
+        must not import each other, SwiftSoup only inside HFRParsing, async/await only, no force unwraps,
+        parsers must be pure functions. Flag any secret, cookie or credential handling that could leak to logs.
+    - path: "Packages/HFRKit/Tests/**/Fixtures/**"
+      instructions: >-
+        Fixtures must be anonymized (docs/FIXTURES.md): no real pseudos, cookies, session IDs, hash_check tokens,
+        e-mails or private message content. Flag anything that looks real.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Actions must be pinned by full commit SHA, permissions least-privilege, no pull_request_target with checkout
+        of untrusted code, no secrets exposed to forks.
+    - path: "docs/**"
+      instructions: "Check consistency with AGENTS.md and that HFR protocol facts cite a source."
+chat:
+  auto_reply: true
