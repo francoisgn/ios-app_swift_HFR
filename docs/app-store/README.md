@@ -3,7 +3,7 @@
 What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
 [assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
 of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
-`fd4e08a9` (2026-12-23); read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
 | Part | Where in App Store Connect | State on 2026-12-23 |
@@ -16,8 +16,12 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1121 (blocking cannot be found signed out). #1119 and #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
-Fixed since build 1.0.0 (1), so a submission needs a newer build: #1120 (privacy policy link in the app, guideline 5.1.1(i)), #1123 (« Signaler » on an Alerte Qualitay, guideline 1.2).
+To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1121 (blocking cannot be found signed out).
+
+The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
+
+- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
+- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
 
 ## App Review notes
 
@@ -32,7 +36,7 @@ Open the "Catégories" tab, choose a category, then a topic. Categories, topic l
 (account): replying, quoting, editing, creating a topic, private messages, favourites, the moderator alert form, the block list.
 
 USER-GENERATED CONTENT
-Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below. To report the text of the note itself: long press it, then "Signaler"; the app copies its link and opens our support page, and we pass the report on to that service.
+Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below. To report the text of the note itself: long press it, then "Signaler" and "Ouvrir l’assistance"; the app copies a reference to the note and opens our support page, where a request (public, GitHub account needed) reaches us; we pass it on to that service.
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
 - Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.

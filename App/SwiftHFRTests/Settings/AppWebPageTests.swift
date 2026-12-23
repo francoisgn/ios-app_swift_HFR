@@ -17,6 +17,16 @@ struct AppWebPageTests {
         #expect(AppWebPage.allCases.map(\.address) == [Self.policy, Self.support])
     }
 
+    /// The listing holds the same two addresses: one that changes there changes here.
+    @Test func theListingFileHoldsTheSameAddresses() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "docs/app-store/fiche.json")
+        let listing = try String(contentsOf: file, encoding: .utf8)
+        #expect(listing.contains("\"privacyPolicyUrl\": \"\(AppWebPage.privacyPolicy.address)\""))
+        #expect(listing.contains("\"supportUrl\": \"\(AppWebPage.support.address)\""))
+    }
+
     @Test(arguments: AppWebPage.allCases)
     func aPageFollowsTheBrowserSetting(page: AppWebPage) throws {
         let url = try #require(URL(string: page.address))

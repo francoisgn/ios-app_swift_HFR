@@ -8,30 +8,32 @@ import Testing
 struct QualityAlertReportTests {
     private func row(link: String) throws -> QualityAlertsModel.Row {
         let item = AQFeedItem(
-            topicTitle: "Sujet", title: "Alerte", comment: "commentaire", initiator: "membre", publishedAt: nil,
+            topicTitle: "Sujet", title: "Alerte", comment: "commentaire", initiator: "membre",
+            publishedAt: Date(timeIntervalSince1970: 1_798_000_000),
             link: try #require(URL(string: link))
         )
         return QualityAlertsModel.Row(item: item, isNew: false, target: ReaderTarget(link: link))
     }
 
-    /// The link names the alert in the request; a row whose link opens nothing in the app can be reported too.
+    /// The reference names the alert, not only the forum message; a row whose link opens nothing in the app can be reported too.
     @Test(arguments: [
         "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=13&post=96827&numreponse=59533822#t59533822",
         "https://example.invalid/page"
     ])
-    func confirmingCopiesTheAlertsLinkAndOpensTheSupportPage(link: String) throws {
+    func confirmingCopiesTheAlertsReferenceAndOpensTheSupportPage(link: String) throws {
         var copied: [String] = []
         let support = try #require(URL(string: "https://www.francois-g.com/hfr/assistance/"))
-        let inApp = QualityAlertReport.confirm(try row(link: link), defaultBrowser: false) { copied.append($0.absoluteString) }
+        let inApp = QualityAlertReport.confirm(try row(link: link), defaultBrowser: false) { copied.append($0) }
         #expect(inApp == .inAppBrowser(support))
-        #expect(copied == [link])
-        let outside = QualityAlertReport.confirm(try row(link: link), defaultBrowser: true) { copied.append($0.absoluteString) }
+        #expect(copied == ["Alerte Qualitay « Alerte » du 2026-12-23T04:26:40Z, sur le message \(link)"])
+        #expect(!copied[0].contains("membre"), "the request is public: no pseudo")
+        let outside = QualityAlertReport.confirm(try row(link: link), defaultBrowser: true) { _ in }
         #expect(outside == .defaultBrowser(support))
     }
 
     /// Said before leaving the app: who holds the text, what is copied, and that the request is public.
     @Test func theQuestionSaysWhereTheReportGoes() {
-        for part in ["service communautaire", "page d’assistance", "lien de l’alerte sera copié", "publique", "compte GitHub"] {
+        for part in ["service communautaire", "page d’assistance", "référence de l’alerte (titre, date, lien) sera copiée", "publique", "compte GitHub"] {
             #expect(QualityAlertReport.message.contains(part), "missing: \(part)")
         }
     }
