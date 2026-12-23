@@ -1,0 +1,475 @@
+name: CI
+
+# The ready-PR verification (branch model A, docs/DELIVERY.md; #1010). It runs once per change: on a PR into
+# dev-swift that is ready for review, and on a hotfix/* PR into beta or master (it never went through dev-swift).
+# Nothing is verified on a draft, on a push (a merge into dev-swift re-runs nothing: its PR was verified; CodeQL alone
+# analyzes dev-swift, codeql.yml), on a promotion dev-swift → beta → master (branch-flow.yml guards the pair), or on a
+# feature-branch push. The `CI scope` job decides from the PR's live state (scripts/ci_scope.py); every other job skips
+# when it says no and runs when it fails (fail open). A skipped check counts as passed in a ruleset, so the `CI verdict`
+# job, never skipped and required, says whether the commit was verified (it fails on a draft).
+on:
+  pull_request:
+    branches: [dev-swift, beta, master]
+    # `ready_for_review` starts the run when a draft is marked ready; `converted_to_draft` cancels a running one (same
+    # concurrency group) and the new run skips everything (#477).
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels its running CI; a manual run is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scope:
+    name: CI scope
+    # scripts/ci_scope.py through .github/workflows/ci-scope.yml (shared with codeql.yml).
+    uses: ./.github/workflows/ci-scope.yml
+    permissions: { contents: read, pull-requests: read }
+
+  lint:
+    name: SwiftLint
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: swiftlint lint --strict --reporter github-actions-logging
+
+  docs:
+    name: Docs consistency
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Lot dependencies respect module rules
+        run: python3 scripts/check-lot-deps.py
+      - name: GAP and changelog fragments (format, unique IDs, generated tallies)
+        run: python3 tooling/docs/fold.py --check
+      # Inputs go through env, never inline in the script (the body and the branch name are author-controlled).
+      - name: The ledger paths belong to the steward's docs/ledger-* PR, entries go in the PR body (#620)
+        if: github.event_name == 'pull_request'
+        env: { BASE_REF: "${{ github.base_ref }}", HEAD_REF: "${{ github.head_ref }}" }
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          python3 tooling/docs/ledger.py guard --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
+      - name: A change to the HFRKit core adds a CHANGELOG line; VERSION is X.Y.Z (Packages/HFRKit/ENGINE.md)
+        if: github.event_name == 'pull_request'
+        env: { BASE_REF: "${{ github.base_ref }}", HEAD_REF: "${{ github.head_ref }}" }
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          python3 scripts/hfrkit-drift.py check --base "origin/$BASE_REF" --head-ref "$HEAD_REF"
+      - name: The Ledger section of the PR body, when there is one, parses (the label is not read, #826)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: printf '%s' "$PR_BODY" | python3 tooling/docs/ledger.py check-body --pr "$PR_NUMBER"
+      - name: Legacy pointers of the `// Port of` headers find their symbol in the cited lines (#1252)
+        run: python3 tooling/docs/check_legacy_pointers.py --fetch
+      - name: Markdown tables and links
+        run: npx --yes markdownlint-cli2@0.18.1
+
+  pre-commit:
+    name: Pre-commit
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with: { python-version: "3.13" }
+      # Hooks (YAML/JSON syntax, private keys, ShellCheck) are pinned in .pre-commit-config.yaml.
+      - run: pip install pre-commit==4.7.0
+      - run: pre-commit run --all-files --show-diff-on-failure
+
+  fixture-tooling:
+    name: Fixture tooling tests
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Unit tests (synthetic pages only)
+        run: python3 -m unittest discover tooling/fixtures/tests
+      - name: Unit tests (issue claims and repository scripts)
+        run: python3 -m unittest discover scripts/tests
+      - name: Anonymization check of the committed capture corpus
+        # Config-less: the structural verifier, tokens, cookies, ids and private bodies (from each meta).
+        run: python3 tooling/fixtures/anonymize.py check --quiet --corpus Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures
+
+  engine-linux:
+    name: HFRKit tests (Linux)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: swift --version
+      - run: swift test --package-path Packages/HFRKit --parallel
+
+  mac-ci-flag:
+    name: Mac CI workaround flag
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Least privilege: the checkout only. The runner of the two macOS jobs is chosen before their own checkout, so this
+    # small job reads the flag file of the commit under test (the same checkout the jobs build: the PR's merge ref on a
+    # pull request) and hands `on` or `off` to their `runs-on` and steps (#1637).
+    permissions: { contents: read }
+    outputs:
+      workaround: ${{ steps.flag.outputs.workaround }}
+      # `failure` when the one-file rule below failed: the two macOS jobs then fail too (#1639), so the PR cannot merge.
+      scope: ${{ steps.scope.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      # #1639: a PR that touches the flag touches nothing else. Before the flag step on purpose: when it fails, the flag step
+      # does not run, the output stays empty and reads as off, so a PR carrying the flag and other files never switches itself.
+      - id: scope
+        name: The flag changes alone in a PR
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        # Fail closed: the diff goes to a file first (a failing git diff must not read as an empty list), and the checker is
+        # the base branch's copy, so the PR cannot edit its own check; the PR's copy only while the base has none (the PR
+        # that adds it).
+        run: |
+          set -euo pipefail
+          git diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
+          if git show "origin/$BASE_REF:scripts/mac_ci_flag_scope.py" > "$RUNNER_TEMP/scope.py" 2>/dev/null; then :; else cp scripts/mac_ci_flag_scope.py "$RUNNER_TEMP/scope.py"; fi
+          python3 "$RUNNER_TEMP/scope.py" < "$RUNNER_TEMP/changed.txt"
+      - id: flag
+        name: Read .github/mac-ci-workaround (`on`, trimmed, any case, switches the workaround on; anything else is off)
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        # On a pull request the parser is the base branch's copy (a PR cannot make its own parser print `on`); the flag
+        # file stays the PR's own. A missing base copy fails the step, which reads as off.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_ci_flag.py
+          if [ "$EVENT" = pull_request ]; then
+            git show "origin/$BASE_REF:$script" > "$RUNNER_TEMP/mac_ci_flag.py"
+            script="$RUNNER_TEMP/mac_ci_flag.py"
+          fi
+          python3 "$script" .github/mac-ci-workaround >> "$GITHUB_OUTPUT"
+
+  engine-apple:
+    name: HFRKit tests (macOS) + iOS 27 build
+    needs: [scope, app-changes, mac-ci-flag]
+    # Skipped when the scope says no (a draft, a promotion) or a PR leaves the engine alone (a skipped job satisfies the
+    # required check); runs anyway if change detection failed, so a broken detector never waves a PR through.
+    if: >-
+      ${{ !cancelled() && needs.scope.outputs.run != 'false'
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
+    # A stop, not an estimate: the engine tests and the iOS build take a fraction of it.
+    timeout-minutes: 60
+    steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a manual run uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+      - run: xcodebuild -version && swift --version
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+      - name: Test on macOS
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        run: swift test --package-path Packages/HFRKit --parallel
+      - name: Build for iOS 27 (simulator SDK)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        working-directory: Packages/HFRKit
+        run: >-
+          xcodebuild build -scheme HFRKit-Package
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+
+  app-changes:
+    name: Detect app changes
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+      engine: ${{ steps.diff.outputs.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        name: Does this change touch the app, the engine or this workflow?
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The macOS jobs hold a shared xcode-27 runner (over an hour for the app job, #882); docs-only PRs skip them. A manual run builds all.
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # The rule is scripts/ci_changes.py (tested in scripts/tests): Markdown under Packages/, outside a Resources/ folder, starts no macOS job (#1106).
+          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change".
+          git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
+          python3 scripts/ci_changes.py < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
+
+  app:
+    name: App build + tests (iOS 27 simulator)
+    needs: [scope, app-changes, mac-ci-flag]
+    # A required check since #477. A job skipped by this condition (scope says no, or no app change) reports "skipped",
+    # which satisfies it; it runs anyway if change detection failed.
+    if: >-
+      ${{ !cancelled() && needs.scope.outputs.run != 'false'
+      && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
+    # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
+    # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
+    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
+    permissions: { contents: read, statuses: read }
+    # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
+    # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
+    timeout-minutes: 115
+    steps:
+      - name: The Mac CI flag broke the one-file rule (#1639)
+        if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
+        run: |
+          echo "::error title=Mac CI flag::.github/mac-ci-workaround must be the only file of its PR (job 'Mac CI workaround flag')."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Mac validation (the Mac CI workaround flag is on, #1637)
+        if: ${{ needs.mac-ci-flag.outputs.workaround == 'on' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        shell: bash
+        # On a pull request the gate is the base branch's copy, read through the API (a PR cannot widen its own allowlist,
+        # #1639); a manual run uses its own checkout. A failed read fails the job.
+        run: |
+          set -euo pipefail
+          script=scripts/mac_validation_gate.py
+          if [ "$EVENT" = pull_request ]; then
+            gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/$script?ref=$BASE_REF" > "$RUNNER_TEMP/gate.py"
+            script="$RUNNER_TEMP/gate.py"
+          fi
+          python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
+      - run: xcodebuild -version && xcrun simctl list runtimes
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+      - name: Pick an iPhone simulator on iOS 27.0
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        id: sim
+        shell: bash
+        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          for prefix in ("iOS-27-0", "iOS-27-"):
+              for runtime, devices in sorted(runtimes.items()):
+                  if runtime.rsplit(".", 1)[-1].startswith(prefix):
+                      for device in devices:
+                          if device["name"].startswith("iPhone"):
+                              print(device["udid"], file=sys.stderr, end=" ")
+                              print(runtime, device["name"], file=sys.stderr)
+                              print(device["udid"])
+                              sys.exit(0)
+          sys.exit("no iPhone simulator on an iOS 27 runtime")
+          ')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Build and test on the simulator (unsigned)
+        id: tests
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
+        # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
+        # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
+        # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
+        # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
+        # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
+        timeout-minutes: 85
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
+        # step runs them from the same build products and reports them.
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Build for a generic iOS device (Release, unsigned)
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        run: >-
+          xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
+          -destination 'generic/platform=iOS'
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Quarantined tests (reported, never blocking, #1571)
+        # Only after a green test step: on a red one the PR is red anyway, and 15 more macOS minutes help nobody.
+        if: ${{ steps.tests.outcome == 'success' && needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
+        # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
+        continue-on-error: true
+        timeout-minutes: 15  # counted in the job's 115 minutes above
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -o pipefail
+          list=$(python3 scripts/flaky_tests.py only)
+          only=()
+          while IFS= read -r line; do if [ -n "$line" ]; then only+=("$line"); fi; done <<< "$list"
+          if [ "${#only[@]}" -eq 0 ]; then echo "No quarantined test."; exit 0; fi
+          status=0
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/quarantine.log" || status=$?
+          {
+            echo "### Quarantined app tests (#1571), exit status $status"
+            grep -E "Test case .* (passed|failed)|Test Case .* (passed|failed)|^(✔|✘) Test" "$RUNNER_TEMP/quarantine.log" | head -60 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=Quarantined tests::at least one quarantined test failed or the run did not finish (exit $status); see .github/flaky-tests.txt for each test's issue. Not blocking."
+          fi
+          exit "$status"
+
+  # Secret scan of the PR's commits (moved from secrets.yml, #1010). GitHub secret scanning and push protection guard
+  # every push; this is the one gitleaks pass of the CI (the pre-commit hook guards the commit itself).
+  gitleaks:
+    name: gitleaks
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The action lists the PR's commits through the API.
+    permissions: { contents: read, pull-requests: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+
+  # SCA (moved from dependency-review.yml, #1010): a dependency added or bumped by the PR with a known vulnerability
+  # of moderate severity or more fails it. Pull requests only (it compares the base and the head).
+  dependency-review:
+    name: Dependency review
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # pull-requests: write for the summary comment, posted on a failure only.
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+
+  # The required check that is never skipped (#1010). Every other check of this workflow can report « skipped », which a
+  # ruleset counts as passed: on a draft, a promotion, or a second PR on the same commit. This job alone says whether
+  # the commit was verified: it fails on any job result other than success or skipped (#1072), on a draft, and on a PR into
+  # beta/master that is
+  # neither a promotion nor a hotfix; it passes a run where nothing ran only for a promotion (scripts/ci_scope.py).
+  # Its draft-time failure also stays the newest result until a ready run has finished, so marking a draft ready and
+  # merging at once is refused.
+  verdict:
+    name: CI verdict
+    needs: [scope, lint, docs, pre-commit, fixture-tooling, engine-linux, mac-ci-flag, engine-apple, app-changes, app, gitleaks, dependency-review]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # Status functions such as cancelled() are only valid in `if:`: this step fails the verdict of a cancelled run.
+      - name: The run was cancelled
+        if: ${{ cancelled() }}
+        run: |
+          echo "::error title=CI verdict::the run was cancelled."
+          exit 1
+      - name: Every CI job verified, or a promotion
+        shell: bash
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          KIND: ${{ needs.scope.outputs.kind }}
+          # Jobs with no path condition: on a verified run they must have run and passed, not been skipped (a run
+          # cancelled between the scope and them would otherwise leave them skipped).
+          MUST_FULL: "lint docs pre-commit fixture-tooling engine-linux mac-ci-flag app-changes gitleaks dependency-review"
+          MUST_EVENT: "lint docs pre-commit fixture-tooling engine-linux mac-ci-flag app-changes gitleaks"
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          case "$KIND" in full|"") must="$MUST_FULL" ;; event) must="$MUST_EVENT" ;; *) must="" ;; esac
+          for job in $must; do
+            result=$(jq -r --arg job "$job" '.[$job].result' <<< "$NEEDS")
+            if [ "$result" != success ]; then echo "::error title=CI verdict::$job did not run and pass ($result)."; exit 1; fi
+          done
+          # Fail closed (#1072): a job passes only as `success` or `skipped` (the scope also as `failure`, which runs
+          # everything); any other result fails, `abandoned` (no runner acquired) included, and so would a new one.
+          bad=$(jq -r 'to_entries[] | select(.value.result as $r | if .key == "scope" then ($r != "success" and $r != "failure")
+            else ($r != "success" and $r != "skipped") end) | "\(.key) (\(.value.result))"' <<< "$NEEDS")
+          if [ -n "$bad" ]; then echo "::error title=CI verdict::not passed: $(tr "\n" " " <<< "$bad")"; exit 1; fi
+          case "$KIND" in
+            full|event) echo "Verified (scope: $KIND)." ;;
+            "") echo "The scope failed: every job ran, and passed." ;;
+            promotion) echo "Promotion: verified on dev-swift, nothing re-run; « Allowed source branch » guards the pair." ;;
+            draft) echo "::error title=CI verdict::draft PR: the checks run when it is marked ready for review."; exit 1 ;;
+            *) echo "::error title=CI verdict::not verified ($KIND): a PR into beta or master is a promotion or a hotfix/* branch (docs/DELIVERY.md)."; exit 1 ;;
+          esac
