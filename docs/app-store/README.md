@@ -16,9 +16,9 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
-Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
+Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 and #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+Fixed since build 1.0.0 (1), so a submission needs a newer build: #1120 (privacy policy link in the app, guideline 5.1.1(i)).
 
 ## App Review notes
 
@@ -37,7 +37,7 @@ Topics, messages and private messages belong to the forum, which has its own rul
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
 - Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
-- Contact: the support page linked from the App Store listing.
+- Contact: Plus > "Crédits" > "Assistance" opens our support page, also linked from the App Store listing. The privacy policy is in the same place ("Politique de confidentialité").
 - Account: Plus > "Supprimer mon compte" links to the forum's own procedure and erases the account's data from the device.
 
 EXTERNAL SERVICES
@@ -141,7 +141,7 @@ AMÉLIORÉ
 CORRIGÉ
 • …
 
-Une remarque, un bug ? La page d'assistance est liée depuis la fiche de l'app.
+Une remarque, un bug ? La page d'assistance est dans Plus › Crédits › Assistance.
 ```
 
 ## TestFlight notes
