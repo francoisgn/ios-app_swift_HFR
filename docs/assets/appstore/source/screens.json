@@ -1,12 +1,12 @@
 {
   "comment": "The screens, their order and their French captions (operator decisions of 2026-12-09, #1381). In a caption, *word* takes the accent colour and | breaks the line. `ink` alternates the three backgrounds. A capture is read from captures/<size id>/<id>.png. A screen with `sizes` exists only at those sizes (the two-column screen needs a wide display); the others exist at every size. `layout: hero` sets the first card in type larger than the other captions, each sentence wrapping (see frame.html). `span: left|right` marks two neighbouring cards that show one slab that holds both captures side by side and straddles the seam (left card first); each card keeps its own whole capture.",
-  "specification": "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/ (read 2026-12-09)",
+  "specification": "https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/ (read 2026-12-22)",
   "sizes": [
     { "id": "iphone-large", "width": 1320, "height": 2868, "row": "iPhone with Dynamic Island (large display)", "render": true },
     { "id": "iphone-medium", "width": 1206, "height": 2622, "row": "iPhone with Dynamic Island (medium display): the required iPhone size", "render": true },
     { "id": "ipad-13", "width": 2064, "height": 2752, "row": "iPad 13\" display: required if the app runs on iPad", "render": true },
     { "id": "duo-outer", "width": 1398, "height": 2034, "row": "iPhone Duo, outer display", "render": true },
-    { "id": "duo-inner", "width": 2007, "height": 2853, "row": "iPhone Duo, inner display", "render": true }
+    { "id": "duo-inner", "width": 2007, "height": 2853, "row": "iPhone Duo, inner display: no capture yet (the simulator cannot be unfolded unattended), so not rendered by default", "render": false }
   ],
   "screens": [
     { "id": "01-hero", "kicker": "Forum HFR", "caption": "Le forum de\u00a01997, après\u00a030\u00a0ans…|l'app en *Swift*, en\u00a0*2027.*", "ink": "orange", "layout": "hero" },
