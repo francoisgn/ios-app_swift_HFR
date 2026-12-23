@@ -13,8 +13,9 @@ enum QualityAlertReport {
     static let title = "Signaler cette alerte ?"
     /// What happens next, said before anything is copied or opened: a request there is public and needs a GitHub account.
     static let message = "Le texte des Alertes Qualitay est tenu par un service communautaire, pas par le forum. "
-        + "La page d’assistance de HFR β va s’ouvrir et la référence de l’alerte (titre, date, lien) sera copiée : colle-la dans "
-        + "une demande en disant ce qui pose problème, nous la transmettrons au service. La demande est publique et nécessite un compte GitHub."
+        + "La page d’assistance de HFR β va s’ouvrir et la référence de l’alerte (titre, date, lien) sera copiée : colle-la "
+        + "dans une demande en disant ce qui pose problème, nous la transmettrons au service. La demande est publique et "
+        + "nécessite un compte GitHub."
 
     /// What names the alert in the request: its title and date, since the link is the forum message's, not the alert's own. The
     /// initiator's pseudo is left out: the request is public, and the service finds the alert without it.

@@ -33,7 +33,11 @@ struct QualityAlertReportTests {
 
     /// Said before leaving the app: who holds the text, what is copied, and that the request is public.
     @Test func theQuestionSaysWhereTheReportGoes() {
-        for part in ["service communautaire", "page d’assistance", "référence de l’alerte (titre, date, lien) sera copiée", "publique", "compte GitHub"] {
+        let parts = [
+            "service communautaire", "page d’assistance", "référence de l’alerte (titre, date, lien) sera copiée", "publique",
+            "compte GitHub"
+        ]
+        for part in parts {
             #expect(QualityAlertReport.message.contains(part), "missing: \(part)")
         }
     }
