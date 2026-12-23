@@ -307,11 +307,16 @@ class MacCITests(unittest.TestCase):
         self.assertEqual(len(commands), 2)
         self.run_script(PR, "--ignore-load")
         commands.append(next(l for l in self.stub_log().splitlines() if l.startswith("xcodebuild build test")))
-        found = {flags.search(command).groups() if flags.search(command) else None for command in commands}
+        for command in commands:
+            self.assertRegex(command, flags)
+        found = {flags.search(command).groups() for command in commands}
         self.assertEqual(len(found), 1, found)
         default, maximum = map(int, found.pop())
         self.assertLessEqual(default, maximum)
-        self.assertLess(maximum, 85 * 60 // 2)  # far under the step's own limit
+        steps = [int(minutes) * 60 for minutes in re.findall(r"^        timeout-minutes: (\d+)", ci, re.M)]
+        self.assertEqual(len(steps), 2)  # the test step and the quarantine step
+        self.assertLess(default, min(steps))
+        self.assertLess(maximum, max(steps) // 2)
 
     def created(self):
         return next((l for l in self.stub_log().splitlines() if l.startswith("xcrun simctl create")), "")

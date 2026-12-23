@@ -339,9 +339,9 @@ jobs:
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         # A hung test fails by name after 10 minutes, a blocked main thread included, then xcodebuild restarts the app and runs the
-        # rest (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test that asks for more. The
-        # limit counts per argument of a Swift Testing test. Slowest one in 25 green runs (2026-12-11 to 12-17): 241 s here, 274 s in
-        # the quarantine step, 108 s or less in 20 of the runs; about 290 s on a loaded Mac.
+        # rest if this step's time allows (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test
+        # that asks for more. The limit counts per argument of a Swift Testing test. Slowest one in 25 green runs (2026-12-11 to
+        # 12-17): 241 s here, 108 s or less in 20 of the runs; 274 s in the quarantine step.
         timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
@@ -368,6 +368,8 @@ jobs:
         # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
         # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
         continue-on-error: true
+        # The 10-minute limit of one test (#1111) names a hang here only when it starts in about the first 5 minutes: after that, this
+        # step's own limit comes first.
         timeout-minutes: 15  # counted in the job's 115 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
