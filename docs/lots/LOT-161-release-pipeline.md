@@ -76,6 +76,9 @@ The highest legacy values found are 4.0.3 (36) (above); what App Store Connect a
 > update the legacy app's record; both runs publish the fork's own record « HFR β » (`com.francois-g.hfrbeta`, team `6CG7VUW5Q9`),
 > so there is no legacy floor any more: the script checks numeric values only, and App Store Connect refuses a version or build
 > already used. The table below is kept as the record of the question.
+>
+> **First version (operator, 2026-12-23, [#1116](https://github.com/francoisgn/ios-app_swift_HFR/issues/1116)):** HFR β starts at **1.0.0**, not at
+> the `5.0` of both options below ([ADR 0017](../adr/0017-app-identity-and-direction.md), Amendment 1).
 
 | Option | First upload | Later builds |
 |---|---|---|
