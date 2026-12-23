@@ -1,10 +1,10 @@
 # App Store visuals (#1381)
 
-The art direction and the composition sources of the App Store screenshots. **State: art direction and templates only.** No capture exists yet (they come from the Debug capture mode, #1826), so no screenshot is here; `art-direction.jpg` shows the iPhone large frames with placeholders. The two creative assets (below) need no capture: their final images are in `creative/`.
+The art direction and the composition sources of the App Store screenshots. **State: final screenshots for four sizes** (Mac session, 2026-12-22 and 23; the seasonal card from dev-swift `fd4e08a9`, the others from `cf695a69`: only the version number and docs changed between the two): `iphone-large/`, `iphone-medium/`, `ipad-13/` and `duo-outer/` hold the store cards, rendered from Debug capture-mode captures (#1826); `duo-inner` is not captured (see Captures). `art-direction.jpg` is the iPhone large contact sheet of those cards. The two creative assets (below) need no capture: their final images are in `creative/`.
 
 **Creative assets, option C2 « H + redface » (operator, 2026-12-15).** Of three proposals (classic web theme, redface, app/hero), the operator chose C, « App / hero »: the world of the previous README hero, « The lens » (#1380), and the social preview (since 2026-12-16 the README hero is this header, scaled down), the caption « Un forum de 1997. / Une app prête pour 2027. », and no safe-area frame on the final images. The store icon stays the H (`Icon-GLASS-H`, the App Store build's primary icon, #1663), so the icon next to « HFR β » is the H; the redface, the forum's smiley, is decor outside the safe area, in its classic look: red fill, black line work and a black rim (a tilted disc, never drawn as an icon tile), so it never passes for the app icon. The forum agreed to the redface's use (operator, 2026-12-15). `creative/product-page-header.png` and `creative/search-results.png` are that option. They were rendered with the operator's `appstore-visuals` layout tool (layout as data, exact size, safe-area guard) from `source/option-c2/` (`c2.json`, the `hfr-hero` theme, the H icon rendered flat from `Icon-GLASS-H.icon`, the red fill of `Icon-REDFACE` with its foreground in black). Contrast on the orange: the white H 3.08:1, the gold tile alone under 3:1 (it holds through the H and its shadow); the redface's red is close to the orange (1.15:1), so its black rim (6.81:1) carries the shape. `creative.html`, `creative-direction.jpg` and the `:o` paragraphs below describe the previous creative assets; they still hold for the screenshot cards.
 
-![The phone frames with placeholders](art-direction.jpg)
+![The iPhone large store cards](art-direction.jpg)
 
 ## Art direction (language confirmed by the operator, 2026-12-09)
 
@@ -33,7 +33,8 @@ The list is `source/screens.json` (`*word*` = accent colour, `|` = line break). 
 | 5 | `05-retro-5250` | Thème Rétro 5250 | Rétro / 5250. (the app shown in that theme) |
 | 6 | `06-theme-picker` | Thèmes | Nouveaux / thèmes. (panorama, left) |
 | 7 | `07-icon-picker` | Icônes | Nouvelles / icônes. (panorama, right) |
-| 8 | `08-large-screen` | Grand écran | Grand écran, / deux colonnes. Only at `ipad-13` and `duo-inner`: a phone in portrait shows one column |
+| 8 | `08-seasonal` | Thèmes de saison | Saisons auto, / désactivables. Noël abusé with its snow and the sleigh crossing (operator, 2026-12-23). The caption names what the default build does: « Thèmes de saison automatiques » and « Animations de saison » are on by default (`SettingKey.seasonalThemesAutomatic`, `.seasonalAnimations`) and are two toggles of Réglages › Thème; the automatic theme is Noël soft (`SeasonFamily.defaultTheme`), Noël abusé is chosen by hand, so the caption does not say « Noël abusé, auto » |
+| 9 | `09-large-screen` | Grand écran | Grand écran, / deux colonnes. Only at `ipad-13` and `duo-inner`: a phone in portrait shows one column |
 
 Removed by the operator: the composer card and the offline card (offline reading is not in the app).
 
@@ -88,10 +89,19 @@ A plain `node render.js` renders the screenshot sizes only.
 
 One PNG per screen and per size, at the simulator's native resolution, in `source/captures/<size id>/<capture>.png` (for example `source/captures/iphone-large/03-topic.png`).
 
-- The current `dev-swift` build, default theme except screen 5 (screen 5 is the Rétro 5250 theme, screens 6 and 7 the pickers), a test account only.
+- The current `dev-swift` build, default theme except screens 5 (Rétro 5250) and 8 (Noël abusé); screens 6 and 7 are the pickers; a test account only.
 - Invented or anonymized content: no real member name, avatar, signature or post. A capture is reviewed like a fixture before it is committed ([FIXTURES](../../FIXTURES.md)).
 - Status bar cleaned with `xcrun simctl status_bar <device> override` (9:41, full signal and battery; see `xcrun simctl status_bar --help` for the flags).
 - The capture's pixel size is the one the simulator gives; the frame adapts to its aspect ratio.
+
+How the 2026-12-22 and 23 captures were made (Mac session, Xcode 27.2, iOS 27.2 simulators: iPhone 18 Pro Max for `iphone-large`, iPhone 18 Pro for `iphone-medium`, iPad Pro 13-inch (M5) for `ipad-13`, iPhone Duo screen 1 « LCD » for `duo-outer`):
+
+- `-captureMode` only swaps in the fixture pages and the simulated `user1`; the app has no deep link and the Xcode install has no Simulator.app, so a scratch XCUITest project outside the repository drove the installed Debug app by bundle id (`XCUIApplication(bundleIdentifier: "com.francois-g.hfrbeta")`, launch argument `-captureMode`): it taps the tabs and rows by accessibility label and, at each step to capture, waits while the host runs `xcrun simctl io <device> screenshot`. It needs no change to the app or its project and is not committed (machine-specific paths, a project generated with the `xcodeproj` gem). Any UI-test runner that taps by label does the same.
+- Screen choices: 1 the Hardware topic list (on iPad: sidebar, list and topic), 3 the `[TU]` topic (the fixture serves that topic for every row), 4 the private message list (on iPad with the « Montage de samedi » thread), 5 the Hardware list in Rétro 5250, 8 Catégories in Noël abusé, 9 (iPad) the private messages in two columns, sidebar hidden.
+- Screen 8: Noël abusé sends one crossing 2 s after launch (`CrossingSchedule.noelAbuse`, then every 10–20 min), an item drawn at random among seven (`NoelCrossingItem.crossing`), and there is no launch argument to force it. With « Écran de démarrage » set to Catégories, the app was relaunched and screenshotted in bursts until a frame showed the whole sleigh, with no Dynamic Island cut-out drawn by the simulator (it shows in some simulator screenshots). Theme and start screen were set back to the defaults afterwards.
+- `duo-inner` (2007 × 2853) is not captured: the Duo simulator starts folded, its inner screen stays black, and it cannot be unfolded unattended (the hinge is a GUI control, LOT-147). Powering the outer screen off with `simctl io screenConfig` does not unfold it.
+- The iPad status bar shows the capture day's date and the app name; `simctl status_bar` cannot override them.
+- The raw captures (`source/captures/`) are not committed: rendering again needs them captured again.
 
 ## Render
 
@@ -105,15 +115,15 @@ node render.js --allow-placeholders  # previews while captures are missing, into
 node render.js iphone-large --allow-placeholders --sheet   # also rewrites ../art-direction.jpg
 ```
 
-Node and Playwright with Chromium. If a capture is missing, nothing is written and the run fails with the list. With `--allow-placeholders` the whole run goes to `../preview/<size id>/` with labelled placeholders, so a placeholder never sits where a store image is expected. Images are rendered into a staging folder and replace the previous ones only when the whole run passed, so a failed run changes nothing; each output folder then holds that run only. The run also stops on a caption line too long for a size, on a pair of picker captures too different in aspect ratio for the shared slab to stay inside its card, and on a font that did not load. `frame.html` is the single template (its query parameters are listed at its top). `art-direction.jpg` is the contact sheet of the first size rendered (the first default size when none is named), written by `--sheet`. Today it shows placeholders: when it is rewritten from real captures, update the first paragraph and the image's alt text of this file.
+Node and Playwright with Chromium (the 2026-12-23 render: `playwright@1.63.0` installed outside the repository and found through `NODE_PATH`, Chromium 1243). If a capture is missing, nothing is written and the run fails with the list. With `--allow-placeholders` the whole run goes to `../preview/<size id>/` with labelled placeholders, so a placeholder never sits where a store image is expected. Images are rendered into a staging folder and replace the previous ones only when the whole run passed, so a failed run changes nothing; each output folder then holds that run only. The run also stops on a caption line too long for a size, on a pair of picker captures too different in aspect ratio for the shared slab to stay inside its card, and on a font that did not load. `frame.html` is the single template (its query parameters are listed at its top). `art-direction.jpg` is the contact sheet of the first size rendered (the first default size when none is named), written by `--sheet`. It shows the real iPhone large cards since 2026-12-23.
 
-Not checked yet (Mac session): whether simulator captures carry a Display P3 profile. Chromium would convert them to sRGB, and the output PNG carries no colour chunk.
+Colour: the iOS 27.2 simulator captures carry an sRGB IEC61966-2.1 profile, not Display P3 (checked 2026-12-23), so Chromium converts nothing; the output PNG carries no colour chunk.
 
 Fonts are downloaded, not committed. Everything else in the frames is drawn in `frame.html`, under this repository's licence; no third-party logo or device artwork.
 
 ## Left to do (#1381)
 
 1. The operator approves the captions as fitted (« parité gardée »).
-2. The Mac session captures the screens with the capture mode (#1826) and commits them after review.
-3. Final render of the screenshots at the sizes the listing needs, checked against Apple's page that day (`node render.js`; the creative assets are option C2, already in `creative/`).
+2. Done 2026-12-23: the Mac session captured the screens with the capture mode (#1826) and committed the rendered cards; `duo-inner` is left (needs a Duo unfolded by hand, or a device).
+3. Done 2026-12-23 for `iphone-large`, `iphone-medium`, `ipad-13` and `duo-outer`, checked against Apple's page (read 2026-12-22: sizes and rules unchanged); the creative assets are option C2, already in `creative/`. Uploaded to the « HFR β » 1.0.0 listing (fr-FR) on 2026-12-23, 33 images, all processed; not submitted for review.
 4. Handoff to ezzz, recorded on #1381 (link or channel, and date).
