@@ -307,20 +307,22 @@ jobs:
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-      - name: Pick an iPhone simulator on iOS 27.0
+      - name: Pick an iPhone simulator on iOS 27
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
-        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
+        # 27.2 first (#1147): on runner image 20261216 a booted iOS 27.0 simulator overloads the machine and no run ended;
+        # GitHub's workaround is 27.2 (actions/runner-images#15374, #15553). Then 27.0, then any iOS 27 runtime (AGENTS.md §11:
+        # 27.1 runs the iPhone Duo only). The device is named, as the hosted tests lay out windows of its size.
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           runtimes = json.load(sys.stdin)["devices"]
-          for prefix in ("iOS-27-0", "iOS-27-"):
+          for prefix in ("iOS-27-2", "iOS-27-0", "iOS-27-"):
               for runtime, devices in sorted(runtimes.items()):
                   if runtime.rsplit(".", 1)[-1].startswith(prefix):
-                      for device in devices:
+                      for device in sorted(devices, key=lambda d: d["name"] != "iPhone 18 Pro"):
                           if device["name"].startswith("iPhone"):
                               print(device["udid"], file=sys.stderr, end=" ")
                               print(runtime, device["name"], file=sys.stderr)
