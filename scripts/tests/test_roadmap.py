@@ -232,6 +232,10 @@ class ThisRepository(unittest.TestCase):
                 self.assertIn(f"https://github.com/{self.OLD}/issues/368)", text)
 
 
+def claim(session, verb="claim", association="OWNER"):
+    return {"body": f"/{verb} {session}", "author_association": association, "created_at": "2026-10-31T00:00:00Z"}
+
+
 class Hygiene(unittest.TestCase):
     def setUp(self):
         self.lots = lots_of(md_row("001", 1), md_row("002", 2, deps="001"), md_row("003", 3, deps="001, 002"),
@@ -310,15 +314,27 @@ class Hygiene(unittest.TestCase):
         pulls = [pr(30, body="Closes #20\nClaim: x\n", state="open", draft=True), pr(31, body="Refs #21\nRefs #22", state="open"),
                  pr(32, body="Refs #23\nCloses #25", state="open"), pr(33, body="Refs #24", state="open", base="master"),
                  pr(34, body="Refs #26", state="closed")]  # closed unmerged: not an open PR
-        actions, _ = self.run_sweep(issues, pulls)
+        actions, _ = self.run_sweep(issues, pulls, {21: [claim("cloud/a")], 22: [claim("cloud/a")]})
         self.assertEqual([(a["kind"], a["issue"], a["pr"], a["drop"]) for a in actions if a["kind"] == "claim"],
                          [("claim", 20, 30, ["status: ready"]), ("claim", 21, 31, ["status: blocked", "status: ready"])])
 
     def test_a_blocked_lot_with_an_open_pr_is_claimed_not_unblocked(self):
         issues = [issue(1, "closed"), issue(2, labels=["type: lot", "status: blocked"])]
         pulls = [pr(10, body="Closes #1", merged_at="2026-10-30T00:00:00Z"), pr(11, body="Refs #2", state="open")]
-        actions, _ = self.run_sweep(issues, pulls)
+        actions, _ = self.run_sweep(issues, pulls, {2: [claim("cloud/a")]})
         self.assertEqual([(a["kind"], a["issue"]) for a in actions], [("claim", 2)])
+
+    def test_a_refs_alone_is_not_a_claim(self):
+        # #757: a `Refs #N` names a follow-up as often as work on #N; only `Closes` or an active `/claim` says claimed
+        issues = [issue(n, labels=["type: bug", "status: ready"]) for n in (20, 21, 22, 23, 24, 25)]
+        pulls = [pr(30, body="Refs #20 (the engine-side echo stays open there)", state="open"),
+                 pr(31, body="Refs #21\nRefs #22\nRefs #23\nRefs #25", state="open"),
+                 pr(32, body="Fixes #24\nResolves #25", state="open")]
+        comments = {21: [claim("cloud/a")],
+                    22: [claim("cloud/a"), claim("cloud/a", verb="unclaim")],  # given back
+                    23: [claim("cloud/a", association="NONE")]}  # an outsider's claim does not count
+        actions, _ = self.run_sweep(issues, pulls, comments)
+        self.assertEqual([(a["kind"], a["issue"]) for a in actions], [("claim", 21), ("claim", 24), ("claim", 25)])
 
     def test_refs_of_a_merged_pr_never_close_an_issue(self):
         issues = [issue(1, labels=["type: bug", "status: claimed"]), issue(2, labels=["type: bug", "status: claimed"])]
