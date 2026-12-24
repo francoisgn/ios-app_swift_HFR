@@ -31,7 +31,8 @@ def marked(job, step):
     return {**job, "steps": job["steps"] + [{"name": step, "status": "completed", "conclusion": "success"}]}
 
 
-RED, UNNAMED = marked(FAILED, nightly.RED_STEP), marked(FAILED, nightly.UNNAMED_STEP)
+RED = marked(FAILED, nightly.RED_STEP)
+UNFINISHED = {**GREEN, "status": "in_progress", "conclusion": None}
 SKIPPED = {"status": "completed", "conclusion": "skipped", "runner_id": 0, "steps": []}
 
 
@@ -103,7 +104,8 @@ class JudgeTests(unittest.TestCase):
                 (SILENT, "lost", "stopped in « Build and test on the simulator (unsigned) »"),
                 (CANCELLED, "lost", "stopped in « Build and test on the simulator (unsigned) »"),
                 (RED, "red", "failed"),
-                (UNNAMED, "unknown", "names no failed test")):
+                (marked(REAL[155811542080], nightly.RED_STEP), "red", "failed"),
+                (UNFINISHED, "unknown", "still in_progress")):
             with self.subTest(job["what"], state=state):
                 got = nightly.judge_job(job)
                 self.assertEqual(got[0], state)
@@ -113,9 +115,9 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual(nightly.judge(run_jobs())[0], "green")
         self.assertEqual(nightly.judge([])[0], "unknown")
         self.assertEqual(nightly.judge(run_jobs()[:2])[0], "unknown")
-        self.assertEqual(nightly.judge(run_jobs(app={**GREEN, "status": "in_progress", "conclusion": None}))[0], "unknown")
+        self.assertEqual(nightly.judge(run_jobs(app=UNFINISHED))[0], "unknown")
         self.assertEqual(nightly.judge(run_jobs(app={**GREEN, "conclusion": "something_new", "runner_id": 1}))[0], "lost")
-        for jobs in (NIGHT_LOST, run_jobs(app=UNNAMED), run_jobs(engine=SKIPPED)):
+        for jobs in (NIGHT_LOST, run_jobs(app=UNFINISHED), run_jobs(engine=SKIPPED)):
             self.assertNotEqual(nightly.judge(jobs)[0], "green")
 
     def test_a_red_job_counts_whatever_happened_to_the_other(self):
@@ -141,7 +143,7 @@ class PlanTests(unittest.TestCase):
     def test_everything_else_runs(self):
         self.assertEqual(self.plan(), "run=true\n")
         self.assertEqual(self.plan((NIGHT_LOST, {})), "run=true\n")                     # a lost night is tried again
-        self.assertEqual(self.plan((run_jobs(app=UNNAMED), {})), "run=true\n")
+        self.assertEqual(self.plan((run_jobs(app=UNFINISHED), {})), "run=true\n")
         self.assertEqual(self.plan((run_jobs(app=RED, reported=False), {})), "run=true\n")  # red, but nobody was told
         self.assertEqual(self.plan((run_jobs(), {"head_sha": "b" * 40})), "run=true\n")
         self.assertEqual(self.plan((run_jobs(), {}), GITHUB_EVENT_NAME="workflow_dispatch"), "run=true\n")
@@ -165,6 +167,35 @@ class ReportTests(unittest.TestCase):
         self.assertEqual({label.split(":")[0] for label in issue["labels"]}, {"type", "priority", "difficulty", "area", "origin", "status"})
         self.assertEqual(len(github.written()), 1)
         self.assertIn("anotherTest()", github.written()[0])
+
+    def test_a_failure_without_a_name_is_told_the_same_night(self):
+        github = GitHub(NIGHT_RED)
+        github.report(APP_RED="true", APP_FAILURES="[]")
+        self.assertIn("its log names no test and no build error", github.issues[0]["body"])
+        self.assertNotIn("not a red test", github.issues[0]["body"])
+
+    def test_a_red_the_job_list_does_not_show_yet_is_told(self):
+        for jobs in (run_jobs(app=FAILED), run_jobs()[:1], []):
+            github = GitHub(jobs)
+            github.report(APP_RED="true", APP_FAILURES='["aTest()"]')
+            self.assertEqual(nightly.MARKER.findall(github.issues[0]["body"]), ["red"])
+        github = GitHub([])
+        github.report()  # an empty list is waited for, then judged unknown
+        self.assertEqual(github.issues, [])
+
+    def test_an_incomplete_job_list_is_read_again(self):
+        for early in ([], NIGHT_RED[:1]):
+            github = GitHub(NIGHT_RED)
+            answers, real = [{"jobs": early}], github.api
+            github.api = lambda path, *rest: answers.pop() if answers and path.startswith("actions/runs/") else real(path, *rest)
+            github.report()
+            self.assertEqual(len(github.issues), 1)
+
+    def test_failures_named_before_a_stop_are_shown(self):
+        github = GitHub(NIGHT_LOST, NIGHT_LOST, run_jobs(app=STALLED))
+        github.report(APP_FAILURES='["aTest()"]', QUARANTINED_FAILURES='["aFlakyTest()"]')
+        for expected in ("had named these failures before that\n\n```text\naTest()", "Quarantined tests, not counted:\n\n```text\naFlakyTest()"):
+            self.assertIn(expected, github.issues[0]["body"])
 
     def test_green_comments_once_on_the_open_issue_and_opens_none(self):
         github = GitHub(run_jobs())
@@ -197,14 +228,14 @@ class ReportTests(unittest.TestCase):
         def nights(*runs):
             github = GitHub(*runs)
             log = github.report()
-            self.assertIn("not a red test", log)
+            self.assertIn("::warning title=Nightly iOS 27::no result", log)
             return len(github.issues)
         lost = NIGHT_LOST
         by_hand = {"event": "workflow_dispatch"}
         self.assertEqual(nights(lost), 0)
         self.assertEqual(nights(lost, lost), 0)
         self.assertEqual(nights(lost, lost, lost), 1)
-        self.assertEqual(nights(lost, run_jobs(app=STALLED), run_jobs(app=UNNAMED)), 1)  # no result, whatever the reason
+        self.assertEqual(nights(lost, run_jobs(app=STALLED), run_jobs(app=UNFINISHED)), 1)  # no result, whatever the reason
         self.assertEqual(nights(lost, lost, lost, lost), 0)
         self.assertEqual(nights(*[lost] * 6), 1)
         for result in (run_jobs(), NIGHT_RED, NIGHT_DONE, (run_jobs(), by_hand)):
@@ -213,11 +244,15 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(nights(lost, lost, (lost, by_hand), lost), 1)  # a run by hand is no night
         self.assertEqual(nights(lost, lost, (lost, by_hand)), 0)
 
-    def test_lost_coverage_is_not_told_as_a_red_test(self):
-        github = GitHub(NIGHT_LOST, NIGHT_LOST, NIGHT_LOST)
-        github.report()
-        self.assertIn("No iOS 27 result for 3 nights in a row", github.issues[0]["body"])
-        self.assertEqual(nightly.MARKER.findall(github.issues[0]["body"]), ["lost"])
+    def test_lost_coverage_has_its_own_words(self):
+        for third in (NIGHT_LOST, run_jobs(app=UNFINISHED)):
+            github = GitHub(NIGHT_LOST, NIGHT_LOST, third)
+            github.report()
+            body = github.issues[0]["body"]
+            self.assertIn("No iOS 27 result for 3 nights in a row", body)
+            self.assertNotIn("**Red**", body)
+            self.assertNotIn("not a red test", body)
+            self.assertEqual(nightly.MARKER.findall(body), ["lost"])
 
     def test_a_done_night_writes_nothing(self):
         github = GitHub(NIGHT_RED, NIGHT_DONE)
@@ -248,22 +283,22 @@ class RunTests(unittest.TestCase):
             log = process.communicate(timeout=30)[0].decode()
             return process.returncode, output.read_text() if output.exists() else "", log
 
-    def test_a_named_failure_is_red_an_unnamed_one_is_not(self):
+    def test_a_command_that_fails_by_itself_is_red_named_or_not(self):
         status, output, _ = self.run_script("print('✘ Test aTest() recorded an issue at A.swift:1:1: x'); exit(65)")
         self.assertEqual((status, output), (65, 'red=true\nfailures=["aTest()"]\n'))
-        self.assertEqual(self.run_script("print('?'); exit(70)")[:2], (70, "red=false\nfailures=[]\n"))
+        self.assertEqual(self.run_script("print('?'); exit(70)")[:2], (70, "red=true\nfailures=[]\n"))
         self.assertEqual(self.run_script("print('✘ Test aTest() recorded an issue')")[:2], (0, ""))
 
     def test_a_stopped_command_gives_no_result(self):
         failing = "import time; print('✘ Test aTest() recorded an issue', flush=True); time.sleep(30)"
         for number in (signal.SIGINT, signal.SIGTERM):
             status, output, log = self.run_script(failing, stop=number)
-            self.assertEqual((status, output), (1, ""))
+            self.assertEqual((status, output), (1, 'failures=["aTest()"]\n'))  # named, but not red
             self.assertIn("stopped before its end", log)
         # A command that catches the stop and exits with a status of its own, as xcodebuild may.
         catching = "import signal; signal.signal(15, lambda *_: exit(65)); " + failing
-        self.assertEqual(self.run_script(catching, stop=signal.SIGTERM)[:2], (1, ""))
-        self.assertEqual(self.run_script("import os; os.kill(os.getpid(), 9)")[:2], (1, ""))
+        self.assertEqual(self.run_script(catching, stop=signal.SIGTERM)[:2], (1, 'failures=["aTest()"]\n'))
+        self.assertEqual(self.run_script("import os; os.kill(os.getpid(), 9)")[:2], (1, "failures=[]\n"))
 
     def test_what_names_a_failure(self):
         for line, name in (
@@ -271,17 +306,23 @@ class RunTests(unittest.TestCase):
                 ('✘ Test "Deep nesting does not overflow the stack" failed after 49.914 seconds with 1 issue.', '"Deep nesting does not overflow the stack"'),
                 ("2026-12-14 16:26:43.475666+0000 Swi✘ Test aTest(change:layout:) recorded an issue with 2 arguments", "aTest(change:layout:)"),
                 ("✘ Test aTest(portrait:tab:) with 6 test cases failed after 9.1 seconds with 1 issue.", "aTest(portrait:tab:)"),
+                # Job 155811542080: the test runner died at launch. Then `swift test` on a test that traps (Swift 6.4.4, path shortened).
+                ("\tafterALiveChangeAScreenIsPixelIdenticalToOneShownOnTheNewTheme(kind:start:) encountered an error (The test runner hung before establishing connection.)",
+                 "afterALiveChangeAScreenIsPixelIdenticalToOneShownOnTheNewTheme(kind:start:) encountered an error (The test runner hung before establishing connection.)"),
+                ("error: Process '/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path /x --parallel' exited with unexpected signal code 5",
+                 "exited with unexpected signal code 5"),
+                ("Swift/ContiguousArrayBuffer.swift:695: Fatal error: Index out of range", "ContiguousArrayBuffer.swift:695: Fatal error: Index out of range"),
                 ("  an out-of-date resolved file was detected at /Users/x, which", "an out-of-date resolved file was detected"),
                 ("\x1b[31m/Users/r/App/A.swift:3:9: error: cannot find 'x' in scope\x1b[0m", "A.swift:3:9: error: cannot find 'x' in scope"),
                 ("Test Case '-[T aTest]' failed (0.1 seconds).", "-[T aTest]"),
                 ("Restarting after unexpected exit, crash, or test timeout in T.aTest(); summary will",
                  "Restarting after unexpected exit, crash, or test timeout in T.aTest()"),
                 ("** TEST BUILD FAILED **", "TEST BUILD FAILED")):
-            self.assertEqual(nightly.failures_in([line, line]), [name.strip()])
+            self.assertEqual(nightly.failure_in(line), name)
         for line in ("✘ Test run with 11 tests in 9 suites failed after 471.630 seconds with 1 issue.", "✔ Test aTest() passed after 1 seconds.",
                      "✘ Suite T failed after 3.521 seconds with 1 issue.", "** TEST FAILED **", "◇ Test aFailedSave() started.",
                      "2026-12-15 19:04:34 SwiftHFR[1:2] [error] building pipeline took 0.5 seconds", "Test aTest() recorded a known issue at A.swift"):
-            self.assertEqual(nightly.failures_in([line]), [], line)
+            self.assertIsNone(nightly.failure_in(line), line)
 
 
 class SimulatorTests(unittest.TestCase):
@@ -302,8 +343,42 @@ class WorkflowTests(unittest.TestCase):
         for name in (*nightly.TEST_JOBS, nightly.PLAN_JOB, nightly.REPORT_JOB):
             self.assertEqual(WORKFLOW.count(f'\n    name: "{name}"\n'), 1, name)
         self.assertEqual(WORKFLOW.count(f"- name: {nightly.DONE_STEP}\n"), 1)
-        for name in (nightly.RED_STEP, nightly.UNNAMED_STEP):
-            self.assertEqual(WORKFLOW.count(f'- name: "{name}"\n'), 2, name)
+        self.assertEqual(WORKFLOW.count(f'- name: "{nightly.RED_STEP}"\n'), 2)
+
+    def test_the_conditions_and_outputs_the_outcome_rests_on(self):
+        blocks = dict(re.findall(r"\n  (plan|engine|app|report):\n(.*?)(?=\n  \w+:\n|\Z)", WORKFLOW, re.S))
+        own = "github.repository == 'francoisgn/ios-app_swift_HFR'"
+        env = "".join(f"          {key}: ${{{{ needs.{job}.outputs.{output} }}}}\n" for key, job, output in (
+            ("ENGINE_RED", "engine", "red"), ("ENGINE_FAILURES", "engine", "failures"), ("APP_RED", "app", "red"),
+            ("APP_FAILURES", "app", "failures"), ("QUARANTINED_FAILURES", "app", "quarantined")))
+        expected = {
+            "plan": ["      run: ${{ steps.plan.outputs.run }}\n", "      - id: plan\n",
+                     f"      - name: {nightly.DONE_STEP}\n        if: ${{{{ steps.plan.outputs.run == 'false' }}}}\n"],
+            "report": ["    needs: [plan, engine, app]\n", f"    if: ${{{{ always() && {own} }}}}\n", env],
+        }
+        for job, second in (("engine", "build"), ("app", "release")):
+            expected[job] = [
+                "    needs: plan\n", f"    if: ${{{{ !cancelled() && {own} && needs.plan.outputs.run != 'false' }}}}\n",
+                *(f"      {out}: ${{{{ steps.tests.outputs.{out} || steps.{second}.outputs.{out} }}}}\n" for out in ("red", "failures")),
+                "      - id: tests\n", f"      - id: {second}\n",
+                f'      - name: "{nightly.RED_STEP}"\n        if: ${{{{ always() && (steps.tests.outputs.red == \'true\' '
+                f"|| steps.{second}.outputs.red == 'true') }}}}\n"]
+        expected["app"] += ["      quarantined: ${{ steps.quarantine.outputs.failures }}\n",
+                            "      - id: quarantine\n        name: Quarantined tests (reported, never blocking, #1571)\n        continue-on-error: true\n"]
+        for job, texts in expected.items():
+            for text in texts:
+                self.assertEqual(blocks[job].count(text), 1, f"{job}: {text}")
+
+    def test_the_commands_are_those_of_ci(self):
+        def commands(name):
+            text = re.sub(r"\s*#.*", "", (ROOT / ".github/workflows" / name).read_text()).replace("\\\n", " ")
+            # The per-test limit of #1113 is left out on purpose until it is decided for the night (#1149).
+            text = re.sub(r"-test-timeouts-enabled YES|-(?:default|maximum)-test-execution-time-allowance \d+", "", text)
+            found = re.findall(r"(?:xcodebuild (?:build|test)|swift test)\b.*?(?=2>&1|\n      +- |\n\n|\Z)", text, re.S)
+            return {" ".join(command.split()) for command in found}  # the Linux job repeats `swift test`
+        self.assertEqual(len(commands("ci.yml")), 5)
+        self.assertEqual(commands("nightly-ios27.yml"), commands("ci.yml"))
+        self.assertEqual(len(re.findall(r"nightly_ios27\.py run\s", WORKFLOW)), 5)  # each through the wrapper
 
     def test_no_job_is_named_like_a_required_check(self):
         rules = (ROOT / ".github/rulesets/dev-swift.json").read_text()

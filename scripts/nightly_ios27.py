@@ -3,17 +3,17 @@
 
   nightly_ios27.py plan             -> `run=true|false` for $GITHUB_OUTPUT: false when a scheduled night finds its commit already judged
   nightly_ios27.py simulator        -> the simulator the App job of ci.yml picks (`simctl list devices --json` on stdin)
-  nightly_ios27.py run <command...> -> runs a build or test command; when it fails by itself, writes `failures=[...]` and `red=true` to
-                                       $GITHUB_OUTPUT, or `red=false` when its output names no failed test and no build error
+  nightly_ios27.py run <command...> -> runs a build or test command; writes `red=true` to $GITHUB_OUTPUT when it fails by itself, and
+                                       `failures=[...]`, what its output names, also when it is stopped before its end
   nightly_ios27.py report           -> judges the finished run, writes the job summary and, when it is due, the one issue
 
 A run is judged from the jobs GitHub lists for it (the same reading for tonight and for the nights before), never from a
 job's conclusion alone: a step stopped at its time limit reads `failure`, exactly like a failed test.
   green    both test jobs succeeded
-  red      a test job ran its RED_STEP, a step that only runs on the `red=true` above
+  red      a test job ran its RED_STEP, a step that only runs on the `red=true` above, whether the log names a failure or not
   done     the plan found this commit already judged: nothing ran
   lost     no red, and a test job got no machine, or stopped before a result (stall, time limit, cancel): infrastructure
-  unknown  anything else, such as a command that failed without naming a failure (UNNAMED_STEP); never read as green
+  unknown  anything else, such as jobs that cannot be read; never read as green
 """
 import json
 import os
@@ -35,7 +35,7 @@ BRANCH = "dev-swift"
 TEST_JOBS = ("Nightly: HFRKit tests (macOS) + iOS 27 build", "Nightly: app build + tests (iOS 27 simulator)")
 PLAN_JOB, REPORT_JOB = "Nightly: plan", "Nightly: report"
 DONE_STEP = "This commit is already judged"
-RED_STEP, UNNAMED_STEP = "Red: the log names the failures", "Unknown: failed without a named failure"
+RED_STEP = "Red: the command failed by itself"
 NIGHTS = 3  # nights in a row without a result before the issue says so, then again every NIGHTS nights
 BOT = "github-actions[bot]"
 MARKER = re.compile(r"^<!-- nightly-ios27: (red|green|lost) -->$", re.M)
@@ -49,6 +49,9 @@ FAILURES = (
     re.compile(r"Test [Cc]ase '(.+?)' failed\b"),                                               # XCTest
     re.compile(r"(Restarting after unexpected exit, crash, or test timeout in .+?)(?:;|$)"),   # xcodebuild
     re.compile(r"^\S*?([^/\s]+:\d+:\d+: (?:fatal )?error: .+)"),                                # compiler
+    re.compile(r"^\s+(\S.* encountered an error \(.+\))"),                                      # xcodebuild: died or hung at launch
+    re.compile(r"([^/\s]+:\d+: Fatal error: .+)"),                                             # a trap
+    re.compile(r"^error: Process '.*' (exited with unexpected signal code \d+)"),              # swift test: the test process died
     re.compile(r"^(error: link command failed.*|.*an out-of-date resolved file was detected)"),  # linker, package pins
     re.compile(r"^\*\* ((?:TEST )?BUILD FAILED) \*\*"),
 )
@@ -56,16 +59,11 @@ FAILURES = (
 
 # ---- the macOS jobs
 
-def failures_in(lines):
-    """The failed tests and build errors an xcodebuild or swift log names, each once, in order."""
-    found = {}
-    for line in lines:
-        line = ANSI.sub("", line).rstrip()
-        for pattern in FAILURES:
-            if match := pattern.search(line):
-                found[match.group(1).strip()[:MAX_NAME]] = True
-                break
-    return list(found)
+def failure_in(line):
+    """The failed test or build error a line of an xcodebuild or swift log names, or None."""
+    line = ANSI.sub("", line).rstrip()
+    match = next((match for pattern in FAILURES if (match := pattern.search(line))), None)
+    return match and match.group(1).strip()[:MAX_NAME]
 
 
 def write_output(**values):
@@ -75,28 +73,34 @@ def write_output(**values):
 
 def run(command):
     """Runs `command`, its output shown as it comes. Its exit status is kept; a stop asked by the runner (the step's time limit, a
-    cancelled run) or a command killed by a signal is no result, so it writes no output."""
+    cancelled run) or a command killed by a signal is no result: it writes what was named until then, never `red`."""
     child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    stopped = []
+    stopped, found = [], {}
+
+    def write(**values):
+        write_output(**values, failures=json.dumps(list(found)[:MAX_FAILURES]))
 
     def stop(number, _frame):
+        if not stopped:  # at once: the runner kills a step a few seconds after it asks it to stop
+            write()
         stopped.append(number)
         child.terminate()
 
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, stop)
-    lines = []
     for raw in child.stdout:
         sys.stdout.buffer.write(raw)
         sys.stdout.buffer.flush()
-        lines.append(raw.decode(errors="replace"))
+        if name := failure_in(raw.decode(errors="replace")):
+            found[name] = True
     status = child.wait()
-    failures = failures_in(lines) if status or stopped else []
     if stopped or status < 0:
-        print(f"::warning title=Nightly iOS 27::stopped before its end; {len(failures)} failure(s) named until then.")
+        if not stopped:
+            write()
+        print(f"::warning title=Nightly iOS 27::stopped before its end; {len(found)} failure(s) named until then.")
         return 1
     if status:
-        write_output(red="true" if failures else "false", failures=json.dumps(failures[:MAX_FAILURES]))
+        write(red="true")
     return status
 
 
@@ -125,8 +129,6 @@ def judge_job(job):
     steps = {step["name"]: step.get("conclusion") for step in job.get("steps") or []}
     if steps.get(RED_STEP) == "success":
         return "red", "failed"
-    if steps.get(UNNAMED_STEP) == "success":
-        return "unknown", "the command failed, but its log names no failed test and no build error"
     if not job.get("runner_id"):
         return "lost", "no machine"
     # A stopped step reads `failure` (time limit), `cancelled`, or nothing at all (the machine went silent).
@@ -240,17 +242,30 @@ def report():
     env = os.environ
     for _ in range(6):  # the last job may still be closing on GitHub's side
         jobs = jobs_of(env["GITHUB_RUN_ID"])
-        if all(j.get("status") == "completed" for j in jobs if j["name"] in TEST_JOBS):
+        if {j["name"] for j in jobs if j.get("status") == "completed"} >= set(TEST_JOBS):
             break
         time.sleep(10)
     state, tests = judge(jobs)
+    # The jobs' own word wins over a list that does not show their red step yet: the next night would read it, and skip a red nobody was told.
+    for name, variable in zip(TEST_JOBS, ("ENGINE_RED", "APP_RED")):
+        if env.get(variable) == "true":
+            state, tests[name] = "red", ("red", "failed")
     ref = re.sub(r"[^\w./-]", "_", env["GITHUB_REF_NAME"])
     where = f"`{ref}` at {env['GITHUB_SHA']}, [run]({env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']})"
     lines = [f"**{state.capitalize()}**: {where}", ""]
-    for (name, (_, why)), variable in zip(tests.items(), ("ENGINE_FAILURES", "APP_FAILURES")):
-        lines.append(f"- {name}: {why}")
-        if names := named(variable):
-            lines += ["", "```text", *names, "```", ""]
+
+    def show(line, names):
+        lines.extend([line, "", "```text", *names, "```", ""] if names else [line])
+
+    for (name, (result, why)), variable in zip(tests.items(), ("ENGINE_FAILURES", "APP_FAILURES")):
+        names = named(variable)
+        if result == "red" and not names:
+            why += " by itself, and its log names no test and no build error: read the end of the log"
+        elif result == "lost" and names:
+            why += "; it had named these failures before that"
+        show(f"- {name}: {why}", names)
+    if names := named("QUARANTINED_FAILURES"):
+        show("- Quarantined tests, not counted:", names)
     text = "\n".join(lines).rstrip()
     with open(env.get("GITHUB_STEP_SUMMARY") or os.devnull, "a", encoding="utf-8") as handle:
         handle.write(text + "\n")
@@ -258,9 +273,10 @@ def report():
     if state == "red" or (state == "green" and ref == BRANCH):
         tell(state, text)
     elif state in ("lost", "unknown"):
-        print(f"::warning title=Nightly iOS 27::no result ({state}): not a red test.")
+        print(f"::warning title=Nightly iOS 27::no result: {'lost to the infrastructure' if state == 'lost' else 'the run cannot be judged'}.")
         if env["GITHUB_EVENT_NAME"] == "schedule" and (nights := lost_nights()) % NIGHTS == 0:
-            tell("lost", f"**No iOS 27 result for {nights} nights in a row.** This is lost coverage, not a red test.\n\n{text}")
+            tell("lost", f"**No iOS 27 result for {nights} nights in a row**: iOS 27 is not covered. Tonight's run is below. A test that hangs every "
+                         f"night looks the same as a stalled machine: compare the last test started in the logs.\n\n{text}")
     return 0
 
 

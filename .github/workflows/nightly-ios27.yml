@@ -46,6 +46,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     outputs:
+      red: ${{ steps.tests.outputs.red || steps.build.outputs.red }}
       failures: ${{ steps.tests.outputs.failures || steps.build.outputs.failures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,13 +63,10 @@ jobs:
           xcodebuild build -scheme HFRKit-Package
           -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
-      # The two steps below are how the report tells a red run from a stalled one: a step cut at its time limit also reads
-      # « failure », but it leaves no output, so neither of them runs.
-      - name: "Red: the log names the failures"
+      # How the report tells a red run from a stalled one: a step cut at its time limit also reads « failure », but it does not
+      # write `red`, so this step does not run.
+      - name: "Red: the command failed by itself"
         if: ${{ always() && (steps.tests.outputs.red == 'true' || steps.build.outputs.red == 'true') }}
-        run: echo "See the failed step."
-      - name: "Unknown: failed without a named failure"
-        if: ${{ always() && (steps.tests.outputs.red == 'false' || steps.build.outputs.red == 'false') }}
         run: echo "See the failed step."
 
   app:
@@ -79,7 +77,9 @@ jobs:
     # Limits, flags and quarantine as in the App job of ci.yml, which says why.
     timeout-minutes: 115
     outputs:
+      red: ${{ steps.tests.outputs.red || steps.release.outputs.red }}
       failures: ${{ steps.tests.outputs.failures || steps.release.outputs.failures }}
+      quarantined: ${{ steps.quarantine.outputs.failures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -113,7 +113,8 @@ jobs:
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
           -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
-      - name: Quarantined tests (reported, never blocking, #1571)
+      - id: quarantine
+        name: Quarantined tests (reported, never blocking, #1571)
         continue-on-error: true
         timeout-minutes: 15
         env:
@@ -125,14 +126,12 @@ jobs:
           only=()
           while IFS= read -r line; do if [ -n "$line" ]; then only+=("$line"); fi; done <<< "$list"
           if [ "${#only[@]}" -eq 0 ]; then echo "No quarantined test."; exit 0; fi
-          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+          exec python3 scripts/nightly_ios27.py run \
+            xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
-      - name: "Red: the log names the failures"
+      - name: "Red: the command failed by itself"
         if: ${{ always() && (steps.tests.outputs.red == 'true' || steps.release.outputs.red == 'true') }}
-        run: echo "See the failed step."
-      - name: "Unknown: failed without a named failure"
-        if: ${{ always() && (steps.tests.outputs.red == 'false' || steps.release.outputs.red == 'false') }}
         run: echo "See the failed step."
 
   report:
@@ -155,6 +154,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # Test names and compiler lines: untrusted text, read from the environment only.
+          ENGINE_RED: ${{ needs.engine.outputs.red }}
           ENGINE_FAILURES: ${{ needs.engine.outputs.failures }}
+          APP_RED: ${{ needs.app.outputs.red }}
           APP_FAILURES: ${{ needs.app.outputs.failures }}
+          QUARANTINED_FAILURES: ${{ needs.app.outputs.quarantined }}
         run: python3 scripts/nightly_ios27.py report

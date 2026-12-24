@@ -55,15 +55,16 @@ Push refused → another session pushed meanwhile: fetch, merge or rebase on top
 
 | Night | Meaning | What is written |
 |---|---|---|
-| red | the log names a failed test or a build error | the issue is opened, or gets a comment: failures, commit, run |
-| lost | no machine, a stall, a time limit, a cancel, a setup step that failed | the run's summary only: infrastructure, not a red test |
-| unknown | a command failed and its log names no failure, or the jobs cannot be read | the run's summary only; never read as green |
+| red | a test or build command failed by itself, whether its log names a failure or not | the issue is opened, or gets a comment the same night: failures (or that none is named), commit, run |
+| lost | no machine, a stall, a time limit, a cancel, a setup step that failed | the run's summary only, with the failures named before the stop, if any |
+| unknown | the jobs cannot be read, or are not those expected | the run's summary only; never read as green |
 | green | both jobs passed | one comment on the issue when it is open |
 
-The third night in a row that is lost or unknown is told on the issue too (then the sixth, and so on): iOS 27 is no longer covered.
+The third night in a row that is lost or unknown is told on the issue too (then the sixth, and so on): iOS 27 is no longer covered. A night GitHub did not start leaves no run, so it is not counted.
+- **On a promotion** (`dev-swift` → `beta`, whose head is the `dev-swift` tip), `merge-gate.py` says `not ready` after a red or lost night, or while the run is not finished; GitHub itself blocks nothing, and PRs into `dev-swift` have another head. A red night stays visible there on purpose. A lost one is cleared by re-running the scheduled run (`gh run rerun <run id> --failed`), not by a manual run: the gate counts the two events apart.
 - **Who and when:** the core orchestrator looks for the issue at the start of its first session of the day, and within 24 h of the night either claims it or names the PR that broke it and its owner. With no orchestrator session that day, the maintainer, whom GitHub notifies.
 - **A red night** is a bug on `dev-swift`: fix it or revert the PR; never quarantine a test for it alone (REVIEW-ROUNDS « Quarantine »). Close the issue when the cause is fixed; the next red night opens a new one.
-- **By hand:** `gh workflow run nightly-ios27.yml --ref dev-swift` (always runs, even on a judged commit). It counts in the macOS tempo above.
+- **By hand:** `gh workflow run nightly-ios27.yml --ref dev-swift` (always runs, even on a judged commit). It counts in the macOS tempo above. A red run by hand writes on the same issue whatever its branch, which the text names; a green one only from `dev-swift`.
 - A test that hangs reads as a stall, not as red: the last test started, in the log, tells which.
 
 ## Local App run on the Mac (temporary workaround, #1623, #1632): Mac validation in place of the hosted macOS runner
