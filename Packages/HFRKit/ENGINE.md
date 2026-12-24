@@ -9,6 +9,7 @@ versioned, how a version is cut, how the downstream takes it (a **backport**) an
 HFR β is the more advanced version (operator, 2026-12-21,
 [francoisgn/ios-app_swift_HFR#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-7914207219)):
 a **backport** goes from HFR β to Super HFR+, a **forward-port** from Super HFR+ to HFR β.
+Licence rule for both: [ADR 0019](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/adr/0019-engine-exchange-with-super-hfr.md), §Licence.
 
 ## Scope
 
