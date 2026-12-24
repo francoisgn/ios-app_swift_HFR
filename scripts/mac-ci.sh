@@ -23,7 +23,7 @@
 # setting into its log, so a copied keys file would end up in the logs kept on the Mac. Runs with the macOS bash 3.2.
 set -euo pipefail
 
-REPO="${MAC_CI_REPO:-ezzz/HFRnow}"
+REPO="${MAC_CI_REPO:-francoisgn/ios-app_swift_HFR}"
 BASE_BRANCH="dev-swift"
 SCHEME="SwiftHFR"
 PROJECT="App/SwiftHFR.xcodeproj"
