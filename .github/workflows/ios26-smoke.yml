@@ -121,3 +121,4 @@ jobs:
           -only-testing:SwiftHFRTests/TabReselectHostedTests
           -only-testing:SwiftHFRTests/AppThemeTests
           -only-testing:SwiftHFRTests/ThemeEngineWindowTests
+          -only-testing:SwiftHFRTests/ComposerPlacementTests

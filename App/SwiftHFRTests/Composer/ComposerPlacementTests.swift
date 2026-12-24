@@ -138,6 +138,11 @@ struct ComposerPlacementTests: ReaderWebTesting {
         let barTop = Self.barTop(in: window, above: textView)
         #expect(barTop < card.minY - 20, "the bar's header and its background take the touches: \(barTop) vs \(card.minY)")
         #expect(barTop > window.bounds.midY, "the bar sits at the bottom: \(barTop)")
+        // Beside the card too, where the bar has its fill and no control (#954).
+        let beside = Self.touched(in: window, at: CGPoint(x: 4, y: card.midY))
+        #expect(beside != nil && !Self.isInScrollView(beside), "beside the card: \(String(describing: beside))")
+        // And the page takes the touches right above the bar.
+        #expect(Self.isInScrollView(Self.touched(in: window, at: CGPoint(x: window.bounds.midX, y: barTop - 40))), "the page is live")
         let inset = try #require(seen.bottom)
         #expect(abs(window.bounds.maxY - inset - barTop) <= 1, "the page's bottom inset reaches the bar's top: \(inset), \(barTop)")
         // The keyboard goes (a pull-down or "return"): the composer stays open with its text. The editor has the keyboard first
