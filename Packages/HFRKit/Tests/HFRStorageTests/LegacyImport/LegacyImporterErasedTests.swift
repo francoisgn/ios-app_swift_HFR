@@ -171,9 +171,11 @@ struct LegacyImporterErasedTests {
             _ = try? await pending.addSuperFavorites([1], account: "fakeuser9", at: now)
         }
         await gate.waitUntilEntered()
+        try Task.checkCancellation()
         #expect(gate.waitedOnItsThread, "the gate held a thread of the shared pool")
         let run = Task { await importer.run(now: now) }
         await reads.waitForTheFirstRead()
+        try Task.checkCancellation()
         let forget = Task { try await importer.forget(account: "fakeuser1") }
         try await Task.sleep(for: .milliseconds(200))
         #expect(try erased.keys().isEmpty)
@@ -192,16 +194,54 @@ struct LegacyImporterErasedTests {
     }
 }
 
-/// Holds the first save of a persistence until `open()`, so a test can act while the store is busy. The save blocks its
-/// thread: make it from a task on a `DedicatedThreadExecutor`, never on the shared pool (#1140).
-final class SaveGate: Sendable {
+/// A one-shot signal a test awaits without polling a clock. The wait also ends when the waiting task is cancelled (the time
+/// limit cancels it), so a signal that never comes fails the test by name instead of holding the run.
+final class TestSignal: Sendable {
     private struct State {
-        var entered = false
-        var onItsThread = false
+        var fired = false
+        var cancelled = false
         var waiter: CheckedContinuation<Void, Never>?
     }
 
     private let state = Mutex(State())
+
+    var isFired: Bool { state.withLock { $0.fired } }
+
+    func fire() {
+        resume { $0.fired = true }
+    }
+
+    /// Returns once `fire()` was called, or once the waiting task is cancelled.
+    func wait() async {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+                let now = state.withLock { state in
+                    if !state.fired, !state.cancelled { state.waiter = waiter }
+                    return state.fired || state.cancelled
+                }
+                if now { waiter.resume() }
+            }
+        } onCancel: {
+            resume { $0.cancelled = true }
+        }
+    }
+
+    private func resume(_ change: (inout State) -> Void) {
+        let waiter = state.withLock { state in
+            change(&state)
+            defer { state.waiter = nil }
+            return state.waiter
+        }
+        waiter?.resume()
+    }
+}
+
+/// Holds the first save of a persistence until `open()`, so a test can act while the store is busy. The save blocks its
+/// thread: make it from a task on a `DedicatedThreadExecutor`, never on the shared pool (#1140).
+final class SaveGate: Sendable {
+    private let reached = TestSignal()
+    private let first = Mutex(true)
+    private let onItsThreadResult = Mutex(false)
     private let semaphore = DispatchSemaphore(value: 0)
     private let onItsThread: @Sendable () -> Bool
 
@@ -211,61 +251,44 @@ final class SaveGate: Sendable {
     }
 
     /// Whether the first save, once reached, waited on the thread meant to block.
-    var waitedOnItsThread: Bool { state.withLock { $0.onItsThread } }
+    var waitedOnItsThread: Bool { onItsThreadResult.withLock { $0 } }
 
-    /// Called by the persistence: marks the save as reached, wakes `waitUntilEntered()`, then waits for `open()`.
+    /// Called by the persistence: marks the save as reached, wakes `waitUntilEntered()`, then waits for `open()`, at most a
+    /// minute (the test's limit), so a gate a failed test never opened still lets its thread go.
     func pass() {
-        let onItsThread = onItsThread()
-        let first: (CheckedContinuation<Void, Never>?)? = state.withLock { state in
-            guard !state.entered else { return nil }
-            state.entered = true
-            state.onItsThread = onItsThread
-            defer { state.waiter = nil }
-            return .some(state.waiter)
+        let isFirst = first.withLock { first in
+            defer { first = false }
+            return first
         }
-        guard let waiter = first else { return }
-        waiter?.resume()
-        semaphore.wait()
+        guard isFirst else { return }
+        let onItsThread = onItsThread()
+        onItsThreadResult.withLock { $0 = onItsThread }
+        reached.fire()
+        _ = semaphore.wait(timeout: .now() + 60)
     }
 
-    /// Lets the first save go on; call it on every path out of the test (a `defer`), or that save never ends.
+    /// Lets the first save go on; call it on every path out of the test (a `defer`).
     func open() {
         semaphore.signal()
     }
 
-    /// Returns once the first save is reached, without polling a clock.
+    /// Returns once the first save is reached, or once the test is cancelled (its time limit).
     func waitUntilEntered() async {
-        await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
-            let reached = state.withLock { state in
-                if !state.entered { state.waiter = waiter }
-                return state.entered
-            }
-            if reached { waiter.resume() }
-        }
+        await reached.wait()
     }
 }
 
 /// The erased-accounts list, which wakes `waitForTheFirstRead()` once it was first read (a run reads it before its first step).
 final class ReadSignallingErasedStore: ErasedAccountStore {
-    private struct State {
-        var read = false
-        var waiter: CheckedContinuation<Void, Never>?
-    }
-
     private let inner: any ErasedAccountStore
-    private let state = Mutex(State())
+    private let read = TestSignal()
 
     init(_ inner: any ErasedAccountStore) {
         self.inner = inner
     }
 
     func keys() throws -> Set<String> {
-        let waiter = state.withLock { state in
-            state.read = true
-            defer { state.waiter = nil }
-            return state.waiter
-        }
-        waiter?.resume()
+        read.fire()
         return try inner.keys()
     }
 
@@ -273,15 +296,9 @@ final class ReadSignallingErasedStore: ErasedAccountStore {
         try inner.insert(pseudo)
     }
 
-    /// Returns once `keys()` was called, without polling a clock.
+    /// Returns once `keys()` was called, or once the test is cancelled (its time limit).
     func waitForTheFirstRead() async {
-        await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
-            let read = state.withLock { state in
-                if !state.read { state.waiter = waiter }
-                return state.read
-            }
-            if read { waiter.resume() }
-        }
+        await read.wait()
     }
 }
 
