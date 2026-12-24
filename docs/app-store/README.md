@@ -40,7 +40,7 @@ Topics, messages and private messages belong to the forum, which has its own rul
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
 - Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
-- Contact: the support page linked from the App Store listing.
+- Contact: Plus > "Crédits" > "Assistance" opens our support page, also linked from the App Store listing. The privacy policy is in the same place ("Politique de confidentialité").
 - Account: Plus > "Supprimer mon compte" links to the forum's own procedure and erases the account's data from the device.
 
 EXTERNAL SERVICES
@@ -145,7 +145,7 @@ AMÉLIORÉ
 CORRIGÉ
 • …
 
-Une remarque, un bug ? La page d'assistance est liée depuis la fiche de l'app.
+Une remarque, un bug ? La page d'assistance est dans Plus › Crédits › Assistance.
 ```
 
 ## TestFlight notes

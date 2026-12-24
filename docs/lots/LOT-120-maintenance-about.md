@@ -40,6 +40,9 @@ Same UX as legacy for the system-settings shortcut, the version row and the char
   - `À propos`: row "Version" (`AppVersion.display`, `1.0 (42)`), as legacy. The link to About is the Plus entry "Crédits" only: `SettingsView` has no topic page source to open a reader with.
 - **Plus > Crédits** opens `AboutView` (`AboutModel`):
   - "Version": `AppVersion` from the main bundle's `CFBundleShortVersionString` and `CFBundleVersion`; a missing key shows `?` (legacy).
+  - "Aide et confidentialité" (#1120, App Review guideline 5.1.1(i)): two rows, **Politique de confidentialité** and **Assistance**
+    (`AppWebPage`), opening `https://www.francois-g.com/hfr/confidentialite/` and `https://www.francois-g.com/hfr/assistance/`, the
+    addresses of the App Store listing, through `WebLinkAction` (Safari's view in the app, or the default browser), signed in or out.
   - "Sujets HFR+": two rows, **[TU] Super HFR+** and **Beta**, whose URLs are exactly the operator's id-form links (issue #211, comment of 2026-10-28):
     - `https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=1711&page=1`
     - `https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&subcat=528&post=8811&page=1`
