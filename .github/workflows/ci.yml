@@ -313,23 +313,29 @@ jobs:
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-      - name: Pick an iPhone simulator on iOS 27.0
+      - name: Pick an iPhone simulator on iOS 27
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
-        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
+        # Plain 27.2 first (#1147): on runner image 20261216 a booted iOS 27.0 simulator overloads the machine and no run ended
+        # (actions/runner-images#15553); GitHub advises 27.2 for that image's iPad hangs (#15374 there). Then 27.0, another plain
+        # iOS 27 runtime, and a device-specific one (iOS-27-2-iPhone19-4) last, as scripts/mac-ci.sh never takes it. The device
+        # is named, as the hosted tests lay out windows of its size. Any other pick is a warning on the run.
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
+          import json, re, sys
           runtimes = json.load(sys.stdin)["devices"]
-          for prefix in ("iOS-27-0", "iOS-27-"):
+          for plain in ("iOS-27-2", "iOS-27-0", "iOS-27-[0-9]+", "iOS-27-.+"):
               for runtime, devices in sorted(runtimes.items()):
-                  if runtime.rsplit(".", 1)[-1].startswith(prefix):
-                      for device in devices:
+                  if re.fullmatch(plain, runtime.rsplit(".", 1)[-1]):
+                      for device in sorted(devices, key=lambda d: d["name"] != "iPhone 18 Pro"):
                           if device["name"].startswith("iPhone"):
                               print(device["udid"], file=sys.stderr, end=" ")
                               print(runtime, device["name"], file=sys.stderr)
+                              if (plain, device["name"]) != ("iOS-27-2", "iPhone 18 Pro"):
+                                  print("::warning title=Simulator::no iPhone 18 Pro on iOS 27.2: the tests run on",
+                                        device["name"], runtime.rsplit(".", 1)[-1], "(#1147)", file=sys.stderr)
                               print(device["udid"])
                               sys.exit(0)
           sys.exit("no iPhone simulator on an iOS 27 runtime")
