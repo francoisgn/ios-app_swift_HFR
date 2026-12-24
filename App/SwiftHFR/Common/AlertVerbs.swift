@@ -7,6 +7,8 @@ enum AlertVerbs {
     static let deleteMessage = "Supprimer"
     /// « Alerter les modérateurs par email ? ».
     static let prepareModeratorMail = "Préparer l’email"
+    /// « Signaler cette alerte ? » (#1123): opens the app's support page.
+    static let openSupport = "Ouvrir l’assistance"
     /// « Revenir à l’icône précédente ? ».
     static let revertSeasonalIcon = "Revenir"
     /// The other answer to that question (cancel).

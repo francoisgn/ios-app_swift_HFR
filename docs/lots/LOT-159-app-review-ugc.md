@@ -77,6 +77,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
 | R14 | Contact: « Nous contacter » in Crédits: legacy's "not developed by the hardware.fr team" sentence above legacy's forum contact, which opens the app's topic | `credits.html:7-12` | `AboutContact`, `AboutModel.openForumContact` | `AboutModelTests.theForumContactOpensTheAppsTopicInTheReader` (LOT-159); D1. Since #1120, Crédits also opens the app's support page and privacy policy (`AppWebPage`, `AppWebPageTests`), which need no forum account |
 | R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount` | `AccountDeletionTests` (LOT-157) |
+| R16 | "Signaler" (report) on the text of an Alerte Qualitay, signed in or out: Plus › Alertes Qualitay, long press on a row | guideline 1.2 (report); D6 | `QualityAlertReport`, `QualityAlertsView.rowMenu` | `QualityAlertReportTests` (#1123) |
 
 **Not in the app, on HFR's side:** "filtering objectionable material from being posted" is HFR's moderation (the charter, the
 moderators the alerts reach); the app posts through HFR's own forms and adds no channel of its own.
@@ -185,6 +186,15 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
   message's text still opens that sheet signed out, and its error: it names no author to block. Tests:
   `SignInToBlockTests.aSignedOutTapOnAnAuthorOffersToSignInToBlock`, `aSignedInTapOnAnAuthorStillOpensTheProfile`.
 - **D2 — terms (operator, 2026-11-24).** No terms agreement: parity with legacy (the charter is a page, R13).
+- **D6 — reporting an Alerte Qualitay (operator, 2026-12-23, #1123).** The title and comments of an alert are held on `aq.super-h.fr`, a
+  community service HFR's moderators do not run, so « Alerter » reaches the message behind an alert, not the alert's own text. Decision:
+  a « Signaler » entry for that text; the operator did not name the channel. **Channel (the implementation's choice, open to the
+  operator):** the app's support page (option B of #1123), the one that needs no address to publish, no agreement of a third party and
+  no server. The row's menu asks first, says that the request is public and needs a GitHub account, then copies the alert's title,
+  date and message link (no pseudo) and opens the page; the maintainer passes the request on to the service's operator. A direct
+  address or page of the service (option A) can replace it in `QualityAlertReport` once its operator gives one. The row is not hidden
+  after a report. The reader's « Plussoyer » question, signed in, also quotes an alert's title; that alert is reported from the list, while
+  the feed still holds it (its last 25).
 - **D5 — the review account (operator, 2026-11-24).** The `applereview` filter stays as legacy (Q-7), and the App Review notes
   do not mention it. The risk stated before the decision: guideline 2.3.1 asks for features to be described in the review notes
   and states "if you're dishonest, we don't want to do business with you"; a filter keyed on the reviewer's account and not
