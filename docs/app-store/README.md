@@ -3,7 +3,7 @@
 What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
 [assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
 of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
-`fd4e08a9` (2026-12-23); read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
 | Part | Where in App Store Connect | State on 2026-12-23 |
@@ -16,9 +16,12 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1119 (privacy manifest), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
-Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
+
+- #1119: the privacy manifest declares Search History, as App Privacy does.
+- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
+- #1121: signed out, a tap on an author offers to sign in to block.
+- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
 
 ## App Review notes
 
@@ -73,8 +76,8 @@ Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
 Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
 an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
-user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md), whose « Data Not Collected » is replaced
-by this decision (#1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
+user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md). The privacy manifest declares the same data
+type (`PrivacyInfo.xcprivacy`, #1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
 project cannot read; the app uses no other iCloud storage.
 
 ## Age rating

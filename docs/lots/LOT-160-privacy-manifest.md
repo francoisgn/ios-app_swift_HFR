@@ -25,31 +25,43 @@ Read-only, `origin/master`: `HFRswift/Info.plist` (usage strings, lines 198-203:
 | Category | Reason | Evidence |
 |---|---|---|
 | UserDefaults | `CA92.1` (app's own data) | `HFRStorage/Settings/UserDefaultsSettingsStore.swift` (`UserDefaults.standard`, legacy keys) |
-| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
-| System boot time | not declared | no `systemUptime`, `mach_absolute_time`, `ProcessInfo.systemUptime`; SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
+| File timestamp | `C617.1` (files inside the app container) | `HFRStorage/Caches/CacheEvictor.swift:77` and `AvatarCache.swift:36` (`.contentModificationDateKey` on cache files), `HFRStorage/Offline/OfflineTopicStore.swift:166` (the same on saved topics); `FileCredentialStore.swift:103` (`attributesOfItem`, reads `.type` only) |
+| System boot time | not declared | no `systemUptime`, no `mach_absolute_time`: elapsed time is measured with `ContinuousClock`, not on Apple's list. `AQWriteLimit` read `systemUptime` undeclared from #1068 to #1119 (reason `35F9.1` would have fitted); SwiftSoup uses `ProcessInfo.environment` only (`DebugTrace.swift`) |
 | Disk space | not declared | no `volumeAvailableCapacity*`, `systemFreeSize`, `attributesOfFileSystem` (`fileSizeKey` in `CacheEvictor` is a file size, not a volume) |
 | Active keyboard | not declared | no `activeInputModes` |
 
 SwiftUI/SwiftSoup ship no manifest of their own to merge: SwiftSoup is a pure-Swift package without required-reason calls and is not on
-Apple's list of SDKs that must carry a manifest. A new dependency or API use updates this table in its own PR.
+Apple's list of SDKs that must carry a manifest. A new dependency or API use updates this table in its own PR;
+`undeclaredRequiredReasonAPIsStayOutOfTheSources` fails when the app or HFRKit uses an API of the three undeclared categories.
 
-### Collected data: "Data Not Collected" (operator decision 2026-10-28)
-`NSPrivacyCollectedDataTypes` is empty and the App Privacy answer in App Store Connect is "Data Not Collected".
+### Collected data: Search History (operator decision 2026-12-22, #1119)
+One data type, declared the same way in `NSPrivacyCollectedDataTypes` and in App Store Connect › App Privacy
+([docs/app-store](../app-store/README.md#app-privacy)):
 
-Reasoning: the app is a client. The project runs no server and embeds no third-party SDK (LOT-071 R5: no analytics, crash reporting or
-advertising; no Giphy SDK, the GIF picker is a REST client, LOT-098/155). What the user types goes to the services of LOT-071 (HFR, AQ,
-the Chevereto rehost, Giphy), which are the user's chosen destinations, not the developer or an SDK acting for the developer.
-A first draft declared User ID, Other user content, Photos or videos and Search history; the Opus review asked whether EXIF/GPS in
-uploaded images and the AQ per-topic check changed that, and the operator chose the minimal label instead.
+| Data type | Linked to the user | Used for tracking | Purpose |
+|---|---|---|---|
+| Search History (`NSPrivacyCollectedDataTypeSearchHistory`) | no | no | App Functionality (`NSPrivacyCollectedDataTypePurposeAppFunctionality`) |
+
+It covers the words typed in the GIF search, sent to Giphy (`GiphyClient.search`, a REST client, no Giphy SDK, LOT-098/155) with paging, a
+rating ceiling and the app's API key: no cookie, pseudo or device identifier, and nothing before the first-use notice is accepted
+(`GifPickerModel`).
+
+Nothing else is declared: the project runs no server and embeds no third-party SDK (LOT-071 R5: no analytics, crash reporting or
+advertising). What the user types elsewhere goes to the other services of LOT-071 (HFR, AQ, the Chevereto rehost), which are the user's
+chosen destinations, not the developer or an SDK acting for the developer.
+
+This replaces the "Data Not Collected" decision of 2026-10-28, which counted Giphy among those chosen destinations and left the list empty.
 
 Re-check trigger: reassess the label (and this section) when any of these lands: an embedded SDK (for example a Giphy SDK in LOT-155 or
 LOT-098), analytics or crash reporting, or a server run by the project. A PR that adds one updates the manifest in the same change.
 
-Password: sent only to `forum.hardware.fr` over HTTPS to log in, kept in the Keychain, never sent elsewhere (R1).
+Password: sent only to `forum.hardware.fr` over HTTPS to log in, never stored and never sent elsewhere (R1). The Keychain holds the
+session it opens (the forum's cookies, `CredentialStore.swift`).
 
 ## Edge cases
-- Images from third-party hosts in messages (T6) are requested by the reader on tap (D-071-1): they reveal the reader's IP to the host, which
-  the manifest does not model (same position as a browser).
+- Images from third-party hosts in messages (T6) load with the page by default, or on Wi-Fi only or on tap when Réglages › Expérimental ›
+  « Chargement des images » says so (D-071-1, #902): they reveal the reader's IP to the host, which the manifest does not model (same
+  position as a browser).
 - See the re-check trigger above.
 
 ## Out of scope / not carried over
@@ -66,8 +78,8 @@ None.
 
 ## Tests
 `App/SwiftHFRTests/PrivacyManifestTests.swift` (app-hosted, reads `Bundle.main`): manifest present with tracking false; required-reason
-categories and reasons equal the table above; no collected data types declared; usage strings non-empty and
-`ITSAppUsesNonExemptEncryption` false. Each fails without the change (no manifest, no keys).
+categories and reasons equal the table above; no source uses an API of an undeclared category (#1119); the one collected data type, its linkage, tracking and purpose equal the table above; usage
+strings non-empty and `ITSAppUsesNonExemptEncryption` false. Each fails without the change (no manifest, no keys).
 
 ## Intentional differences from legacy
 - `ITSAppUsesNonExemptEncryption` added (legacy answered the export question in App Store Connect each upload).
