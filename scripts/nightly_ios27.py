@@ -233,7 +233,10 @@ def tell(state, text):
     elif state != "green":
         summary = ("### Summary\n\nThe nightly iOS 27 run needs someone to look at it: no required PR check replaces it once the PR checks "
                    "leave Xcode 27 (#954). Who reads this issue, and by when: docs/agents/ORCHESTRATION.md, « Nightly iOS 27 run ». Later "
-                   "nights comment here; close it when the cause is fixed.\n\n")
+                   "nights comment here; close it when the cause is fixed.\n\n"
+                   "A red night can also come from the machine (a lost network, a simulator or test runner that hangs at launch): the "
+                   "names and the end of the log tell. Such a night is not tried again by itself: re-run the scheduled run, which "
+                   "clears it and comments green here when it passes.\n\n")
         issue = api("issues", "POST", {"title": TITLE, "body": summary + text, "labels": LABELS})
         print(f"opened #{issue['number']}")
 

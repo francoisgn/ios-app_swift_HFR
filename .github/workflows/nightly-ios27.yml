@@ -54,12 +54,13 @@ jobs:
       - run: xcodebuild -version && swift --version
       - id: tests
         name: Test on macOS
-        run: python3 scripts/nightly_ios27.py run swift test --package-path Packages/HFRKit --parallel
+        # `exec`, here and below: the wrapper itself gets the runner's stop signal, not a shell in front of it.
+        run: exec python3 scripts/nightly_ios27.py run swift test --package-path Packages/HFRKit --parallel
       - id: build
         name: Build for iOS 27 (simulator SDK)
         working-directory: Packages/HFRKit
         run: >-
-          python3 ../../scripts/nightly_ios27.py run
+          exec python3 ../../scripts/nightly_ios27.py run
           xcodebuild build -scheme HFRKit-Package
           -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
@@ -109,7 +110,7 @@ jobs:
       - id: release
         name: Build for a generic iOS device (Release, unsigned)
         run: >-
-          python3 scripts/nightly_ios27.py run
+          exec python3 scripts/nightly_ios27.py run
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
           -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES

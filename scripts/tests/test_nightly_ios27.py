@@ -164,6 +164,10 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(issue["body"].startswith("### Summary\n"))
         for expected in ("aTest()", github.runs[0]["head_sha"], "https://github.com/o/r/actions/runs/1", "<!-- nightly-ios27: red -->"):
             self.assertIn(expected, issue["body"])
+        for sentence in ("A red night can also come from the machine (a lost network, a simulator or test runner that hangs at launch): the "
+                         "names and the end of the log tell.", "Such a night is not tried again by itself: re-run the scheduled run, which "
+                         "clears it and comments green here when it passes."):
+            self.assertIn(sentence, issue["body"])
         self.assertEqual({label.split(":")[0] for label in issue["labels"]}, {"type", "priority", "difficulty", "area", "origin", "status"})
         self.assertEqual(len(github.written()), 1)
         self.assertIn("anotherTest()", github.written()[0])
@@ -363,7 +367,10 @@ class WorkflowTests(unittest.TestCase):
                 "      - id: tests\n", f"      - id: {second}\n",
                 f'      - name: "{nightly.RED_STEP}"\n        if: ${{{{ always() && (steps.tests.outputs.red == \'true\' '
                 f"|| steps.{second}.outputs.red == 'true') }}}}\n"]
-        expected["app"] += ["      quarantined: ${{ steps.quarantine.outputs.failures }}\n",
+        expected["app"] += ["        name: Build and test on the simulator (unsigned)\n        timeout-minutes: 85\n",
+                            "          list=$(python3 scripts/flaky_tests.py skip)\n          skips=()\n          while IFS= read -r line; do "
+                            "if [ -n \"$line\" ]; then skips+=(\"$line\"); fi; done <<< \"$list\"\n",
+                            "      quarantined: ${{ steps.quarantine.outputs.failures }}\n",
                             "      - id: quarantine\n        name: Quarantined tests (reported, never blocking, #1571)\n        continue-on-error: true\n"]
         for job, texts in expected.items():
             for text in texts:
@@ -378,7 +385,8 @@ class WorkflowTests(unittest.TestCase):
             return {" ".join(command.split()) for command in found}  # the Linux job repeats `swift test`
         self.assertEqual(len(commands("ci.yml")), 5)
         self.assertEqual(commands("nightly-ios27.yml"), commands("ci.yml"))
-        self.assertEqual(len(re.findall(r"nightly_ios27\.py run\s", WORKFLOW)), 5)  # each through the wrapper
+        self.assertEqual(len(re.findall(r"nightly_ios27\.py run\s", WORKFLOW)), 5)  # each through the wrapper, with no shell between it and the runner
+        self.assertEqual(len(re.findall(r"\bexec python3 \S*nightly_ios27\.py run\s", WORKFLOW)), 5)
 
     def test_no_job_is_named_like_a_required_check(self):
         rules = (ROOT / ".github/rulesets/dev-swift.json").read_text()
