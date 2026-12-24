@@ -184,6 +184,8 @@ struct ListDensityMarginsTests {
             return box.minXs.count == 2
         }
         try #require(host.view.convert(host.view.bounds, to: nil) == CGRect(origin: .zero, size: size))
+        let insets = host.view.safeAreaInsets
+        try #require(insets.left == safeArea.left && insets.right == safeArea.right, "\(insets), window \(window.bounds.size)")
         // In window coordinates, as the reported x: the list may not start at the window's edge.
         let card = Self.collectionView(in: window)?.visibleCells.map { $0.convert($0.bounds, to: nil).minX }.min() ?? 0
         var found = box.minXs.mapValues { $0 - card }
