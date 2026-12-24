@@ -9,8 +9,10 @@ Does (routine, ORCHESTRATION.md "unblock procedure" and AGENTS.md §8 closure):
            not M5 while M5_OPEN is False -> `status: ready` (drops `status: blocked`), comment `Unblocked by #PR`
            (#835: a free-text blocker line is never "closed"; `status: on-hold` and `status: needs-decision` never move)
   close    merged dev-swift PR with `Closes #N` whose issue is still open -> `Done in #PR (merged as <sha>)`, close
-  claim    open issue cited by `Closes`/`Refs #N` on an open dev-swift PR (draft or not), not a `type: roadmap` tracker, an M5 lot held by M5_OPEN, nor a `status: on-hold`/`needs-decision` issue -> `status: claimed`,
-           and drops its other `status:` labels, so it ends with exactly one (#826). Only a merged `Closes` closes; `Refs` is never touched
+  claim    open issue an open dev-swift PR (draft or not) says it closes (`Closes #N`), or names with `Refs #N` while the issue holds an
+           active `/claim` comment (#757: a `Refs` alone is often a follow-up), not a `type: roadmap` tracker, an M5 lot held by M5_OPEN,
+           nor a `status: on-hold`/`needs-decision` issue -> `status: claimed`, and drops its other `status:` labels, so it ends with
+           exactly one (#826). Only a merged `Closes` closes; `Refs` never does
   unlabel  closed issue still carrying a `status:*` label -> remove it (rule of 2026-11-06 on #368: whoever closes an issue
            drops its status labels; closing here drops them too), count reported
   fold     GAP and changelog fragments pending in docs/migration/gap.d and docs/changelog-legacy.d (#612) -> `--apply` runs
@@ -39,6 +41,8 @@ from sync_state import REPO, build, gh_pages, labels
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'docs'))
 sys.path.insert(0, str(HERE.parent / 'common'))
+sys.path.insert(0, str(HERE.parents[1] / 'scripts'))
+import issue_claims  # noqa: E402  (scripts/issue_claims.py: who holds an issue's `/claim`)
 import pr_refs  # noqa: E402  (tooling/common/pr_refs.py: the claim check and the ledger read the same lines)
 import fold as docs_fold  # noqa: E402  (tooling/docs/fold.py)
 import ledger as docs_ledger  # noqa: E402  (tooling/docs/ledger.py)
@@ -130,11 +134,13 @@ def analyze(issues, pulls, lots, comments, now):
             if stale:
                 actions.append({'kind': 'unlabel', 'issue': i['number'], 'labels': stale})
     pending_close = {a['issue'] for a in actions if a['kind'] == 'close'}
-    cited = {}  # open issue -> (first open PR citing it): such an issue is being worked, so it is `status: claimed` (#826)
+    cited = {}  # open issue -> (first open PR citing it)
+    closing = set()  # issues an open PR says it closes: being worked, unlike a bare `Refs` (#757)
     for p in sorted(pulls, key=lambda p: p['number']):
         if p.get('state') == 'open' and not p.get('merged_at') and (p.get('base') or {}).get('ref') == 'dev-swift':
             for m in pr_refs.cited_issues(p.get('body')):
                 cited.setdefault(m, p['number'])
+            closing.update(pr_refs.closing_issues(p.get('body')))
     for n, pn in sorted(cited.items()):
         i = by_n.get(n)
         if not i or i['state'].lower() != 'open' or n in pending_close:
@@ -151,6 +157,8 @@ def analyze(issues, pulls, lots, comments, now):
             reports.append(f'#{n}: M5 lot held by the M5_OPEN decision but PR #{pn} cites it, left as is (orchestrator decides)')
             continue
         drop = sorted(x for x in lb if x.startswith('status: ') and x != 'status: claimed')
+        if n not in closing and not issue_claims.replay((comments(n) if callable(comments) else comments.get(n)) or []).holder:
+            continue  # `Refs` only and nobody holds it (#757)
         if 'status: claimed' not in lb or drop:
             actions.append({'kind': 'claim', 'issue': n, 'pr': pn, 'drop': drop})
     claimed_now = {a['issue'] for a in actions if a['kind'] == 'claim'}

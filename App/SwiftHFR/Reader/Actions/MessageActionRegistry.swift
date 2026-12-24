@@ -38,6 +38,9 @@ struct MessageActionRegistry {
         handlers.keys.contains { Self.authorKinds.contains($0) == (source == .avatar) }
     }
 
+    /// Whether a tap on an author can open the profile (« Profil » is implemented); the author menu opens otherwise.
+    var opensProfiles: Bool { handlers[.profile] != nil }
+
     /// The entries the menu shows for `context`: the policy's, minus those without a handler or that the handler declines.
     func entries(for context: MessageMenuContext, source: MessageMenuSource) -> [MessageMenuAction] {
         var context = context

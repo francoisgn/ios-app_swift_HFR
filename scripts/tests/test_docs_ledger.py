@@ -41,6 +41,11 @@ def issue_obj(pr, labels=("ledger",), merged=True):
             "pull_request": {"merged_at": "2026-11-07T00:00:00Z" if merged else None}}
 
 
+class ThisRepositoryTest(unittest.TestCase):
+    def test_the_steward_reads_this_repository(self):
+        self.assertEqual(ledger.REPO, "francoisgn/ios-app_swift_HFR")
+
+
 class ParseTest(unittest.TestCase):
     def test_each_kind_parses(self):
         for pr in BODIES:

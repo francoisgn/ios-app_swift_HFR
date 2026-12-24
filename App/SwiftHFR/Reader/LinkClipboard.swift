@@ -12,4 +12,8 @@ enum LinkClipboard {
         pasteboard.string = url.absoluteString
         return confirmation
     }
+
+    /// Puts a text that carries a link on `pasteboard` (« Signaler » of an Alerte Qualitay, #1123).
+    @MainActor
+    static func copy(text: String, to pasteboard: UIPasteboard = .general) { pasteboard.string = text }
 }

@@ -22,7 +22,7 @@ Read-only reference on ezzz/HFRnow `master`:
 
 ## Edge cases
 - Device signing needs the operator's Apple account: the local signed build fails with "No profiles for 'com.francois-g.hfrbeta'" (measured in 2026-10 with the id of the time, `hfrplus.red.super`) until a development profile exists for the team (Xcode → Settings → Accounts, or `-allowProvisioningUpdates` run by the operator). CI never signs.
-- `MARKETING_VERSION = 5.0` is a placeholder above the legacy 4.0.3: the release version is set by the release lot.
+- `MARKETING_VERSION = 5.0` was this lot's placeholder above the legacy 4.0.3. Superseded: HFR β starts at 1.0.0 (operator, 2026-12-23, [ADR 0017](../adr/0017-app-identity-and-direction.md), Amendment 1), set in the project by [#1093](https://github.com/francoisgn/ios-app_swift_HFR/pull/1093).
 
 ## Fixtures
 None: no HFR page is read.
