@@ -107,11 +107,12 @@ struct GifPanelImagesTests {
             #expect(await until { await media.requested.count == count + 1 })
         }
         await first.open()
-        // Lets the first, cancelled load end before the last one answers.
+        // Lets the first, cancelled load end before the last one answers. Nothing signals that end, so this is a delay: on a loaded
+        // machine the order may not hold, and the test then passes without checking anything; it cannot fail wrongly.
         for _ in 0..<50 { await Task.yield() }
         try await Task.sleep(for: .milliseconds(100))
         await last.open()
-        #expect(await until(timeout: .seconds(5)) { view.image != nil }, "the tile stayed blank")
+        #expect(await until { view.image != nil }, "the tile stayed blank")
     }
 
     /// A view whose load was cancelled when it left, then used again for the same GIF.
@@ -125,14 +126,36 @@ struct GifPanelImagesTests {
         #expect(await until { await media.requested.count == 1 })
         cell.cancel()
         cell.update(view, url: url, hasImage: .constant(false))
-        #expect(await until(timeout: .seconds(5)) { view.image != nil }, "the tile stayed blank")
+        #expect(await until { view.image != nil }, "the tile stayed blank")
         await gate.open()
+    }
+
+    /// Taking the image back says so to the owner, and giving it back too: a spinner under it follows.
+    @Test func aReleasedViewNoLongerSaysItHasAnImage() async throws {
+        let media = Media(body: Self.png)
+        let cell = SmileyThumbnailView.Coordinator(loader: .gif(fetcher: ReaderImageFetcher(transport: media)))
+        let view = UIImageView()
+        cell.view = view
+        var hasImage = false
+        cell.update(view, url: try Self.address(Self.giphy), hasImage: Binding { hasImage } set: { hasImage = $0 })
+        #expect(await until { hasImage })
+        cell.release()
+        #expect(view.image == nil)
+        #expect(await until { !hasImage }, "still said to be loaded")
+        cell.restore()
+        #expect(await until { hasImage && view.image != nil })
     }
 
     // MARK: The panel
 
+    private struct Panel {
+        let window: UIWindow
+        let grid: UIScrollView
+        let model: GifPickerModel
+    }
+
     /// The real panel on 50 GIFs with an address each, in a window of a phone's size whatever the simulator.
-    private func panel(_ media: Media) async throws -> (window: UIWindow, scroll: UIScrollView, model: GifPickerModel) {
+    private func panel(_ media: Media) async throws -> Panel {
         let (_, client) = try GifTestSupport.giphy(.init(edit: { json in
             GifTestSupport.fill(&json, count: GifPickerModel.pageSize)
             GifTestSupport.distinctPreviews(&json)
@@ -145,12 +168,14 @@ struct GifPanelImagesTests {
         window.rootViewController = UIHostingController(rootView: GifPickerView(model: model, loaders: loaders) { _ in })
         window.isHidden = false
         var found: UIScrollView?
-        #expect(await until(timeout: .seconds(20)) {
+        #expect(await until {
             window.layoutIfNeeded()
             found = Self.views(UIScrollView.self, in: window).first { $0.contentSize.height > window.bounds.height * 1.5 }
             return found != nil
         })
-        return (window, try #require(found, "no scrolling grid"), model)
+        // The caller hides the window it gets; without a grid it gets none.
+        if found == nil { window.isHidden = true }
+        return Panel(window: window, grid: try #require(found, "no scrolling grid"), model: model)
     }
 
     private static func views<Kind: UIView>(_ kind: Kind.Type, in view: UIView) -> [Kind] {
@@ -196,10 +221,11 @@ struct GifPanelImagesTests {
     /// Down and back up three times: each time the tiles on screen are filled again, and the images of the tiles that left are gone.
     @Test func scrollingBackReloadsTheTilesAndKeepsNoImage() async throws {
         let media = Media(body: Self.png)
-        let (window, grid, model) = try await panel(media)
+        let panel = try await panel(media)
+        let (window, grid, model) = (panel.window, panel.grid, panel.model)
         defer { window.isHidden = true }
         let first = try #require(model.items.first.flatMap(model.previewURL))
-        func filled() async -> Bool { await until(timeout: .seconds(20)) { Self.isFilled(grid, in: window) } }
+        func filled() async -> Bool { await until { Self.isFilled(grid, in: window) } }
         #expect(await filled(), "a blank tile at the start")
 
         for pass in 1...3 {
@@ -208,7 +234,7 @@ struct GifPanelImagesTests {
                 try await scroll(grid, toEnd: toEnd)
                 #expect(await filled(), "a blank tile, pass \(pass), \(toEnd ? "bottom" : "top")")
                 #expect(
-                    await until(timeout: .seconds(5)) { left.allSatisfy { $0.image == nil } },
+                    await until { left.allSatisfy { $0.image == nil } },
                     "pass \(pass): \(left.count { $0.image != nil }) images of tiles that left are still in memory"
                 )
             }
@@ -219,14 +245,16 @@ struct GifPanelImagesTests {
     /// The confirmation covers the grid: going back shows the same tiles at once, none downloaded a second time.
     @Test func goingBackFromTheConfirmationFindsTheGridFilled() async throws {
         let media = Media(body: Self.png)
-        let (window, grid, model) = try await panel(media)
+        let panel = try await panel(media)
+        let (window, grid, model) = (panel.window, panel.grid, panel.model)
         defer { window.isHidden = true }
         let first = try #require(model.items.first.flatMap(model.previewURL))
-        #expect(await until(timeout: .seconds(20)) { Self.isFilled(grid, in: window) })
+        #expect(await until { Self.isFilled(grid, in: window) })
         model.selected = model.items.last
-        #expect(await until(timeout: .seconds(20)) { grid.window == nil }, "the confirmation did not cover the grid")
+        // On a simulator just erased, on a loaded Mac, the first push took 23 to 49 s with a bare text and over 60 s with this screen.
+        #expect(await until(timeout: .seconds(240)) { grid.window == nil }, "the confirmation did not cover the grid")
         model.selected = nil
-        #expect(await until(timeout: .seconds(20)) { grid.window != nil })
+        #expect(await until { grid.window != nil })
         #expect(Self.isFilled(grid, in: window), "a blank tile on the way back")
         #expect(await media.requested.count { $0 == first } == 1)
     }
@@ -234,15 +262,16 @@ struct GifPanelImagesTests {
     /// A tile that leaves before its image came stops its download, and loads when it comes back.
     @Test func aTileThatLeavesStopsItsDownloadAndLoadsWhenItComesBack() async throws {
         let media = Media(hold: true, body: Self.png)
-        let (window, grid, model) = try await panel(media)
+        let panel = try await panel(media)
+        let (window, grid, model) = (panel.window, panel.grid, panel.model)
         defer { window.isHidden = true }
         let first = try #require(model.items.first.flatMap(model.previewURL))
-        #expect(await until(timeout: .seconds(20)) { await media.requested.contains(first) })
+        #expect(await until { await media.requested.contains(first) })
 
         try await scroll(grid, toEnd: true)
-        #expect(await until(timeout: .seconds(20)) { await media.cancelled.contains(first) }, "the download went on")
+        #expect(await until { await media.cancelled.contains(first) }, "the download went on")
         await media.answerFromNowOn()
         try await scroll(grid, toEnd: false)
-        #expect(await until(timeout: .seconds(20)) { Self.isFilled(grid, in: window) }, "a blank tile after a cancelled load")
+        #expect(await until { Self.isFilled(grid, in: window) }, "a blank tile after a cancelled load")
     }
 }

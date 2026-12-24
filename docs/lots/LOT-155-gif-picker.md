@@ -50,7 +50,8 @@ Lines of <https://github.com/ezzz/HFRnow> @ `2440d79`.
 - **No copy of Giphy's images** (#1132; same page: « Do not cache API responses or media URLs or cache or store copies of GIPHY's media assets »): `SmileyImageLoader.gif()` neither reads nor writes the
   in-memory cache the smileys and rehost thumbnails share (`keepsImages`), and the cookie-less client has no URL cache. An image lives as long as it is on screen: SwiftUI's lazy grid keeps the views of
   the tiles that scrolled away (measured on iOS 27.3), so a tile that leaves gives its image back and stops its download (`ThumbnailSlot`), and downloads again when it returns. The confirmation screen downloads
-  its GIF too; the grid under it keeps its tiles, so going back shows them at once.
+  its GIF too; the grid under it keeps its tiles, so going back shows them at once
+  (**known limit**: a tile that a rotation or a resize under the confirmation put off screen keeps its image until it shows and leaves again, or the panel closes; at most a screen of tiles).
 - **« Powered By GIPHY »** (`PoweredByGiphyMark`, #1129): Giphy's mark, unmodified (source in [CREDITS.md](../../CREDITS.md)), in the bottom bar above the search field, whatever the list shows.
   One image for light, dark and every theme: it has its own black ground, while Giphy's transparent marks (grey or white letters) do not read on OG gris' mid-grey page. VoiceOver says « Powered By GIPHY ».
   Its size does not follow Dynamic Type. **Known limit**: on an iPhone on its side, at the largest text size, with the keyboard up, the field takes all the room left and neither the mark nor the GIFs show; they

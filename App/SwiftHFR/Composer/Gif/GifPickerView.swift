@@ -148,7 +148,8 @@ struct GifPickerView: View {
 private struct GifTile: View {
     let url: URL?
     let loaders: SmileyThumbnailLoaders
-    /// The confirmation covers the grid: its tiles keep their images, so going back finds them filled.
+    /// The confirmation covers the grid: its tiles keep their images, so going back finds them filled. One that a rotation meanwhile put
+    /// off screen keeps its image until it shows and leaves again, or the panel closes: at most a screen of tiles.
     let isCovered: () -> Bool
     @State private var slot = ThumbnailSlot()
 

@@ -109,6 +109,8 @@ struct SmileyThumbnailView: UIViewRepresentable {
             isReleased = true
             cancel()
             view?.image = nil
+            // Not during a view update, as in `update`.
+            if let hasImage = wanted?.hasImage { Task { hasImage.wrappedValue = false } }
         }
 
         /// Loads again what `release` took; nothing to do otherwise.
