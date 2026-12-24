@@ -123,19 +123,48 @@ The boards are kanbans: each lot is one issue with its own definition of done, s
 
 ## How it works
 
+### From the forum to the reader, and back
+
 <p align="center">
-  <img src="docs/architecture/architecture.svg" alt="HFR β architecture: SwiftUI app on top of the HFRKit engine (HFRClient, HFRStorage, HFRParsing, HFRNetwork, HFRModels), talking to forum.hardware.fr, community services and the device" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/functional-dark.svg">
+    <img src="docs/diagrams/functional.svg" alt="How the forum reaches a member's iPhone: sign in, browse, a check against the member's lists, then the reader, whose images load without the forum cookies; a reply is written in the composer, checked and sent once to forum.hardware.fr, and ends confirmed, or refused or not confirmed with the text kept; a background check notifies of new private messages" width="100%">
+  </picture>
 </p>
 
-<sub>Editable source: <a href="docs/architecture/architecture.excalidraw">architecture.excalidraw</a> (open it on excalidraw.com).</sub>
+1. **Sign in**, or read without an account. A login is tried in a separate session and kept only once the forum has accepted it; the password is never stored.
+2. **Browse** the categories, favourites and private messages: the engine reads the forum's HTML pages and turns them into native lists.
+3. **Open a topic**: the member's lists are applied first, so the posts of blocked members are folded.
+4. **Read** in the reader, where no script of the page runs. Its images are loaded apart, without the account's forum cookies.
+5. **Reply** in the composer, which keeps the text as a draft. The app checks that the same account is still signed in, then sends once and never sends again by itself.
+6. **The forum's answer decides**: confirmed, the draft is removed; refused or not confirmed, the app says so and keeps the text.
+
+In the background, the app also reads the unread count and notifies of new private messages, if notifications are allowed.
+
+### What it is made of
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+    <img src="docs/diagrams/architecture.svg" alt="What HFR β is made of: the SwiftUI app in App/ on top of the HFRKit engine (HFRClient over HFRParsing and HFRNetwork, HFRStorage beside them, all on HFRModels), checked by tests and tooling that the GitHub workflows run; outside the repository, forum.hardware.fr, community and media services, Xcode Cloud and the legacy app Super HFR+" width="100%">
+  </picture>
+</p>
+
+<sub>Sources of both diagrams: <a href="docs/diagrams/README.md">docs/diagrams</a>.</sub>
+
+- **`App/`**, the SwiftUI app (screens, reader, composer, themes), uses **`Packages/HFRKit`**, the engine, which holds no interface code. Its modules:
 
 | Module | Role | Depends on |
 |---|---|---|
 | `HFRModels` | Value types shared by every module | — |
 | `HFRParsing` | HFR HTML → models, pure functions (SwiftSoup) | Models |
 | `HFRNetwork` | URLSession transport, endpoints, per-account sessions and cookies | Models |
-| `HFRStorage` | Settings, drafts, lists, offline reading, Keychain | Models |
+| `HFRStorage` | Settings, drafts, lists, reading positions, Keychain | Models |
 | `HFRClient` | Multi-step flows: login, posting, search, MPStorage, alerts | Models, Parsing, Network |
+
+- **Tests, `tooling/` and `scripts/`** check the engine: the parsers run on real, anonymized forum pages and are compared with the reference results of the legacy app, Super HFR+, which lives in another repository.
+- **`.github/workflows/`** runs lint, tests and security scans once a pull request is ready.
+- **Outside the repository**: `HFRNetwork` talks over HTTPS to forum.hardware.fr and to community and media services (quality alerts, image hosting, GIF search); Xcode Cloud is the documented path from the `beta` branch to TestFlight ([DELIVERY](docs/DELIVERY.md)).
 
 Boundaries are enforced by `Package.swift` and checked in CI. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [decision records](docs/adr/).
 
