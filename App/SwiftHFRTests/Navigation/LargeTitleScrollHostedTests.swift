@@ -56,7 +56,8 @@ struct LargeTitleScrollHostedTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = UIHostingController(rootView: Screen(spacing: Self.spacing(spacing), visibility: visibility).dynamicTypeSize(size))
+        let screen = Screen(spacing: Self.spacing(spacing), visibility: visibility).dynamicTypeSize(size)
+        window.rootViewController = UIHostingController(rootView: screen)
         window.isHidden = false
         var list: UICollectionView?
         var title = CGRect.zero
