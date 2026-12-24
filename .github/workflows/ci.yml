@@ -125,8 +125,8 @@ jobs:
       # At most 8 tests at once, about twice the runner's 4 cores (#1140): Swift Testing otherwise starts every test together
       # and their time limits run while they wait for a thread. Read by swift-testing 6.3 and later
       # (Sources/Testing/Support/Serializer.swift, `defaultParallelizationWidth`); the swift:6.2 image above ignores it.
-      - run: swift test --package-path Packages/HFRKit --parallel
-        env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
+      - env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
+        run: swift test --package-path Packages/HFRKit --parallel
 
   mac-ci-flag:
     name: Mac CI workaround flag
