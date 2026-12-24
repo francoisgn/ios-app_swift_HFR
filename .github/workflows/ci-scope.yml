@@ -1,0 +1,69 @@
+name: CI scope
+
+# Reusable: does this event get the full verification? Called as the `scope` job of ci.yml and codeql.yml (#1010),
+# so the rule lives in one place (scripts/ci_scope.py, tested in scripts/tests/test_ci_scope.py). Callers gate their
+# jobs with `!cancelled() && needs.scope.outputs.run != 'false'` (a failed scope leaves `run` empty: everything runs),
+# and end with a verdict job, the required check that is never skipped: it passes a run where nothing ran only when
+# `kind` is `promotion`.
+on:
+  workflow_call:
+    outputs:
+      run:
+        description: "`true` or `false`; empty when the scope job failed (callers then run everything)"
+        value: ${{ jobs.scope.outputs.run }}
+      kind:
+        description: "event, full, promotion, draft or other (scripts/ci_scope.py); empty when the scope job failed"
+        value: ${{ jobs.scope.outputs.kind }}
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No checkout: the PR's current state and the scope script are read through the API.
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      kind: ${{ steps.scope.outputs.kind }}
+    steps:
+      - id: scope
+        name: Full verification for this event? (scripts/ci_scope.py)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        # The PR's draft state, base and head are its current ones (not the event payload's), so a re-run after the PR
+        # was marked ready or retargeted decides on what the PR is now; an unreadable PR runs everything. The script is
+        # the base branch's copy (a PR cannot make its own scope say no); the PR's copy only when the base has none
+        # (HTTP 404: the PR that adds it). Any other failed read fails this job, and the caller then runs everything.
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != pull_request ]; then
+            printf 'run=true\nkind=event\n' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          draft=unknown
+          if pr=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '[.draft, .base.ref, .head.ref, (.head.repo.full_name // "")] | @tsv'); then
+            IFS=$'\t' read -r draft BASE_REF HEAD_REF HEAD_REPO <<< "$pr"
+          fi
+          raw="Accept: application/vnd.github.raw"
+          script="$RUNNER_TEMP/ci_scope.py"
+          if ! gh api -H "$raw" "repos/$REPO/contents/scripts/ci_scope.py?ref=$BASE_REF" > "$script" 2> "$RUNNER_TEMP/err"; then
+            if grep -q "HTTP 404" "$RUNNER_TEMP/err"; then
+              gh api -H "$raw" "repos/$REPO/contents/scripts/ci_scope.py?ref=$HEAD_SHA" > "$script"
+            else
+              cat "$RUNNER_TEMP/err" >&2; exit 1
+            fi
+          fi
+          python3 "$script" --event "$EVENT" --base "$BASE_REF" --head "$HEAD_REF" --draft "$draft" \
+            --head-repo "$HEAD_REPO" --repo "$REPO" > "$RUNNER_TEMP/scope.txt"
+          cat "$RUNNER_TEMP/scope.txt"
+          cat "$RUNNER_TEMP/scope.txt" >> "$GITHUB_OUTPUT"
