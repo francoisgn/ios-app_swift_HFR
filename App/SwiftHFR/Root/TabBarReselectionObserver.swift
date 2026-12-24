@@ -118,6 +118,8 @@ struct TabBarReselectionObserver: UIViewControllerRepresentable {
     /// (#1142). Legacy has both paths too (`shouldSelect` and `didSelect`, `MainWindow.swift:2705-2747` @ 87fe0d1c). A type of its own,
     /// so an iOS 27 delegate answers exactly the calls it did.
     ///
+    /// A controller that does have `tabs` is left to `Coordinator`: UIKit may ask about both, and one tap would count twice.
+    ///
     /// The selectors are written out: a subclass's method does not take its Objective-C name from the superclass's protocol.
     nonisolated final class ViewControllerCoordinator: Coordinator {
         @MainActor @objc(tabBarController:shouldSelectViewController:)
@@ -135,8 +137,10 @@ struct TabBarReselectionObserver: UIViewControllerRepresentable {
             if let index = Self.index(of: viewController, in: tabBarController) { onSelect(index) }
         }
 
+        /// The place of `viewController` in the bar; nil where the controller has `tabs`, whose own calls tell.
         @MainActor private static func index(of viewController: UIViewController, in tabBarController: UITabBarController) -> Int? {
-            tabBarController.viewControllers?.firstIndex { $0 === viewController }
+            guard tabBarController.tabs.isEmpty else { return nil }
+            return tabBarController.viewControllers?.firstIndex { $0 === viewController }
         }
     }
 }

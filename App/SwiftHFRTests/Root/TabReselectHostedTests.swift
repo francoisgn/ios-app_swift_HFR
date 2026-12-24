@@ -166,6 +166,26 @@ struct TabReselectHostedTests {
         #expect(selected == [2])
     }
 
+    /// A controller built with `tabs` may be asked about the tab and about its view controller for one tap: it counts once (#1142).
+    @Test func aReselectionCountsOnceWhereTheControllerHasTabs() throws {
+        let original = OriginalDelegate()
+        let bar = plainTabBar(delegate: original)
+        var reselected: [Int] = []
+        var selected: [Int] = []
+        let coordinator = TabBarReselectionObserver.ViewControllerCoordinator(
+            onReselect: { reselected.append($0) }, onSelect: { selected.append($0) }
+        )
+        coordinator.attach(from: bar.host)
+        let delegate = bar.controller.delegate
+        let first = try #require(bar.tabs[0].viewController)
+        #expect(delegate?.tabBarController?(bar.controller, shouldSelectTab: bar.tabs[0]) == true)
+        #expect(delegate?.tabBarController?(bar.controller, shouldSelect: first) == true)
+        #expect(reselected == [0])
+        delegate?.tabBarController?(bar.controller, didSelectTab: bar.tabs[0], previousTab: nil)
+        delegate?.tabBarController?(bar.controller, didSelect: first)
+        #expect(selected == [0])
+    }
+
     /// Asks the delegate, as UIKit does on this system, whether the tab at `index` may be selected: iOS 27 asks about the tab, iOS 26
     /// about its view controller (SwiftUI gives the controller no `tabs` there, #1142). False when the delegate has no such method.
     private func asksToSelect(_ index: Int, of tabCount: Int = 4, in controller: UITabBarController) throws -> Bool {
