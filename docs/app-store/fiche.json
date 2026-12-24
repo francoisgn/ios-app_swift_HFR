@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "locale": "fr-FR",
+  "appInfoLocalization": {
+    "name": "HFR β",
+    "subtitle": "Le forum HardWare.fr sur iOS",
+    "privacyPolicyUrl": "https://www.francois-g.com/hfr/confidentialite/"
+  },
+  "appStoreVersionLocalization": {
+    "description": "Un forum de 1997. Une app prête pour 2027.\n\nHFR β est une app iOS pour lire et participer au forum HardWare.fr (HFR), réécrite de zéro en Swift et SwiftUI.\n\nLIRE\n• Catégories, sous-forums, sujets, favoris et drapeaux, avec une pagination fiable.\n• Lecteur de sujet rapide, qui reprend où vous en étiez et ouvre un lien vers un message directement à la bonne page.\n• Vidéos chargées seulement à la demande ; en option, images chargées seulement en Wi-Fi ou seulement au toucher.\n• Mode compact pour les listes et taille du texte réglable de 70 % à 130 %.\n\nPERSONNALISER\n• Plusieurs thèmes — clair, sombre ou automatique.\n• Icônes d'app au choix, dont une collection Liquid Glass.\n• Super-favoris et smileys favoris par compte HFR.\n\nSÉCURITÉ ET VIE PRIVÉE\n• Le lecteur n'exécute aucun script du contenu des messages.\n• Pas de publicité, pas de traceur, pas d'analyse d'usage.\n• Mot de passe jamais enregistré : seule la session reste dans le trousseau de l'appareil.\n\nPARTICIPER\n• Réponses avec brouillon enregistré pendant la frappe : un message n'est jamais perdu, même si l'app est fermée.\n• Un envoi n'est annoncé comme réussi que si le forum le confirme.\n• Messages privés : liste complète, nouveau MP, brouillon par destinataire.\n• Smileys favoris, recherche de smileys, envoi d'images.\n\nHFR β évolue encore : vos retours sont les bienvenus depuis la page d'assistance.\n\nHFR β est une app indépendante, développée par un membre du forum. Elle n'est pas éditée par HardWare.fr.",
+    "keywords": "hfr,hardware.fr,informatique,pc,overclocking,mp,communauté,discussion,tech,sujets,meme,redface",
+    "promotionalText": "Une app pour forum.hardware.fr, réécrite en Swift : UI moderne et fonctions iOS 26/27. Nouveaux thèmes et icônes. Vos retours comptent.",
+    "whatsNew": "",
+    "supportUrl": "https://www.francois-g.com/hfr/assistance/",
+    "marketingUrl": "https://www.francois-g.com/hfr/"
+  }
+}

@@ -1,0 +1,33 @@
+// Build settings shared by every configuration of the app target (ADR 0007, ADR 0012).
+// Empty defaults: a build without Secrets.xcconfig still builds and the features that need a key stay off.
+REHOST_BASE_URL =
+REHOST_API_KEY =
+GIPHY_BASE_URL = https:/$()/api.giphy.com
+GIPHY_API_KEY =
+// The moderators' address of the alert mail fallback (LOT-135, Q-10): public HFR contact address, not a key (ADR 0007);
+// legacy hard-codes it at HFRswift/Swift/MessagesView.swift:4580 @ 87fe0d1c. Left empty, the fallback is off.
+MODERATOR_ALERT_MAIL_ADDRESS = marc@hardware.fr
+// The Alertes Qualitay service (LOT-133, LOT-055, D-071-3): a public community host, not a key (ADR 0007); legacy hard-codes it at
+// HFRswift/Swift/AQPlusView.swift:39 @ 87fe0d1c. Committed so a build without Secrets.xcconfig shows the badge as legacy does;
+// left empty, the AQ list and badge are off.
+AQ_BASE_URL = https:/$()/aq.super-h.fr
+
+// The channel the app names in its User-Agent (`ForumUserAgent`, Info.plist key AppChannel): `dev` for a local or CI Debug build,
+// `appstore` for Release, `beta` in Beta.xcconfig. TestFlight and the App Store ship one bundle id (ADR 0018), so it cannot tell them apart.
+APP_CHANNEL = dev
+APP_CHANNEL[config=Release] = appstore
+
+// A compile-time guard for what only the iOS 27 SDK declares (#1740): `#if IOS27_SDK` is true when the build uses an iOS 27 (or
+// later) SDK, whatever the deployment target (26.0, #1688). `#available(iOS 27, *)` alone is not enough: it is a run-time check,
+// and an iOS 26 SDK (Xcode 26, the `ios26` smoke job) does not know the symbol, so the file would not compile. Conditional build settings
+// (`[sdk=...]`, with `*` matching the SDK version) are documented in Xcode's build settings reference; `$(inherited)` keeps the
+// project's own value (`DEBUG`). No Swift or compiler version is assumed.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos27*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator27*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos28*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator28*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos29*] = $(inherited) IOS27_SDK
+SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator29*] = $(inherited) IOS27_SDK
+
+// Untracked file with the real values (copy Secrets.xcconfig.example); `#include?` skips it when absent.
+#include? "Secrets.xcconfig"

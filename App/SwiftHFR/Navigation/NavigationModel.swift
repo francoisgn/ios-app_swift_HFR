@@ -1,0 +1,188 @@
+import HFRModels
+import Observation
+
+/// Selection and per-screen models of the three-column navigation: forums, topics, messages.
+@MainActor
+@Observable
+final class NavigationModel {
+    let forums: ForumListModel
+    /// Forum, flags or favourites chosen in the sidebar.
+    var selectedSource: TopicSource? {
+        didSet {
+            guard selectedSource != oldValue else { return }
+            // Another source starts from a fresh reader: a cached one could still hold a followed link's reader (CodeRabbit, #389).
+            selectedTopic = nil
+            readerSlot.reset()
+            // Picking the flags or the favourites is the favourites mode (`vos_sujets`), so it is what the tab opens on next time.
+            if let mode = selectedSource?.favoritesMode { favorites?.mode = mode }
+        }
+    }
+    /// Options of the favourites lists (LOT-124); nil on the Catégories tab.
+    let favorites: FavoritesOptionsModel?
+    /// The account's super-favourites for every list's menu and VoiceOver actions (#869, #1691), the Catégories tab included;
+    /// `favorites` when nil.
+    let superFavorites: FavoritesOptionsModel?
+    /// The Tous / Favoris / Suivis / Lus choice of the category lists; nil where the tab has none (Favoris).
+    let topicFilter: TopicFilterModel?
+    /// Favoris: the category a section title pushed on the favourites list (legacy pushed `ForumTopicsListView` in the Favoris
+    /// stack); the selection stays on the favourites.
+    var openedCategory: TopicSource?
+    /// Topic chosen in the middle column, shown by the reader in the detail column. Another topic, or none, drops the reader:
+    /// the topic reopens fresh, not under a page its links had pushed (#512, #1089).
+    var selectedTopic: TopicSummary? {
+        didSet {
+            selectionCount += 1
+            readerSlot.selectionChanged(to: selectedTopic?.id)
+        }
+    }
+    /// How many times a topic was chosen, the one already open included: `didSet` runs on a write of an equal value, which
+    /// `selectedTopic` itself cannot tell. The Duo's portrait split closes its list column on each (legacy `selectTopic`,
+    /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
+    private(set) var selectionCount = 0
+    /// The post filter (LOT-114), started from a favourite or the reader menu; one per navigation, so a run survives a
+    /// change of column.
+    let filtering: FilteredPostsModel
+
+    private let dataSource: any ForumDataSource
+    /// The flag writes the lists offer (LOT-125); nil when logged out.
+    let flagActions: TopicFlagActions?
+    /// The reader of the selected topic (#1537), shared with the other lists that open their rows in a reader.
+    let readerSlot: ReaderSlot<String>
+    private let sessionIsLoggedIn: @Sendable () async -> Bool
+    /// A cache, not display state: `topicList(for:)` is called from a view body and must not invalidate it.
+    @ObservationIgnored private var topicLists: [TopicSource: TopicListModel] = [:]
+
+    /// Creates the navigation over `dataSource`.
+    init(
+        dataSource: any ForumDataSource,
+        forums: ForumListModel? = nil,
+        sessionIsLoggedIn: @escaping @Sendable () async -> Bool = { false },
+        topicPages: any TopicPageSource = UnavailableTopicPages(),
+        renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() },
+        filteredPosts: FilteredPostsServices = .unavailable,
+        startupSource: TopicSource? = nil,
+        favorites: FavoritesOptionsModel? = nil,
+        superFavorites: FavoritesOptionsModel? = nil,
+        flagActions: TopicFlagActions? = nil,
+        topicFilter: TopicFilterModel? = nil
+    ) {
+        self.favorites = favorites
+        self.superFavorites = superFavorites ?? favorites
+        self.topicFilter = topicFilter
+        self.flagActions = flagActions
+        filtering = FilteredPostsModel(services: filteredPosts)
+        self.dataSource = dataSource
+        readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
+        self.sessionIsLoggedIn = sessionIsLoggedIn
+        self.forums = forums ?? ForumListModel(dataSource: dataSource)
+        // `didSet` does not run in `init`; no topic is chosen yet anyway.
+        selectedSource = startupSource
+    }
+
+    /// Whether the account is signed in: what the last forum list says, else what the session says (a list opened before the
+    /// home page loaded must not call a plain HFR notice a login wall; a home page read before a re-login in place no longer
+    /// answers, #1195).
+    func isLoggedIn() async -> Bool {
+        if let known = forums.loginStatePage?.isLoggedIn { return known }
+        return await sessionIsLoggedIn()
+    }
+
+    /// The session changed in place (#1195): every topic list loaded so far depends on whether the account was signed in
+    /// (its filter, its notices). The lists this navigation shows (the selection, a category pushed from Favoris) reload now;
+    /// the others when they are shown again.
+    func sessionDidChange() async {
+        let shown = Set([selectedSource, openedCategory].compactMap { $0 })
+        for list in topicLists.values { list.sessionDidChange() }
+        for source in shown {
+            await topicLists[source]?.reloadAfterSessionChange()
+        }
+    }
+
+    /// The session expired under a home page that already says logged out (a launch with an expired session, #1235): a list
+    /// whose load started before that page landed took the session's own cookie-based answer and says signed in, with the
+    /// filter offered and a login wall shown as a plain notice. Those lists reload (the ones on screen now, the others when shown
+    /// again); a list that already says logged out sends nothing.
+    func sessionDidExpireUnderLoggedOutHome() async {
+        // A list still loading has no page yet but took the session's answer: it lands signed in, so it counts too.
+        let signedIn = topicLists.filter { $0.value.isSignedIn || $0.value.isLoadingPage }
+        for list in signedIn.values { list.sessionDidChange() }
+        for source in Set([selectedSource, openedCategory].compactMap { $0 }) {
+            await signedIn[source]?.reloadAfterSessionChange()
+        }
+    }
+
+    /// Reloads the list the selection shows, as a re-selection of its tab does (#426); true when the list took a new page (#1790).
+    @discardableResult
+    func reloadSelectedTopicList() async -> Bool {
+        guard let source = selectedSource else { return false }
+        let list = topicList(for: source)
+        return await list.loader.didUpdate { await list.refresh() }
+    }
+
+    /// The model of `source`, created once so going back keeps rows, page and scroll position.
+    func topicList(for source: TopicSource) -> TopicListModel {
+        if let existing = topicLists[source] { return existing }
+        let model = TopicListModel(
+            source: source, dataSource: dataSource, isLoggedIn: { [weak self] in await self?.isLoggedIn() ?? false },
+            favorites: favorites, superFavorites: superFavorites, flagActions: flagActions, topicFilter: topicFilter
+        )
+        topicLists[source] = model
+        return model
+    }
+
+    /// Opens `category` from a Favoris heading on the Favoris filter, whatever the favourites mode (legacy `initialFlagOverride:
+    /// .favorites`, `Favorites.swift:357` @ 87fe0d1c, which also wrote the global choice: so does this). Pushed on the Favoris
+    /// stack; regular-width iPad switches to Catégories instead (`RootModel.showCategoryFromFavorites`).
+    func openCategory(_ category: TopicSource) {
+        topicFilter?.flag = .favorites
+        openedCategory = category
+    }
+
+    /// The sub-forum menu and filter of the forum list `source`; nil for flags and favourites, or where the tab has no filter.
+    func scope(for source: TopicSource) -> ForumScope? {
+        guard let topicFilter, source.isForumList else { return nil }
+        return ForumScope(
+            section: { [forums] in forums.loader.value?.section(containing: source) }, filter: topicFilter,
+            select: { [weak self] in
+                // In Favoris the category was pushed, so a sub-forum replaces it there; in Catégories it is the selection.
+                if self?.favorites != nil { self?.openedCategory = $0 } else { self?.selectedSource = $0 }
+            }
+        )
+    }
+
+    /// The reader of `topic`: the same model while the topic stays selected, a new one (a new load) for another topic.
+    /// Nil when the row names no topic page. The default opening is the row's own link (a flag or a resume link).
+    func reader(for topic: TopicSummary) -> TopicReaderModel? {
+        readerSlot.reader(id: topic.id, title: topic.title, default: { Self.defaultOpening(of: topic) })
+    }
+
+    private static func defaultOpening(of topic: TopicSummary) -> TopicOpening? {
+        ReaderTarget(opening: topic).map { TopicOpening(target: $0) }
+    }
+
+    /// Whether the detail column shows a reader for the selected topic: one is chosen and its row names a topic page.
+    /// `selectedTopic` alone is not that, as `reader(for:)` is nil for a row with no usable link, where the column shows
+    /// `MessagePlaceholderView` (#1872).
+    var selectedHasReader: Bool {
+        guard let selectedTopic else { return false }
+        return readerSlot.hasReader(id: selectedTopic.id, default: { Self.defaultOpening(of: selectedTopic) })
+    }
+
+    /// Closes the readers the selected topic's links opened, keeping that topic's reader and its page: a fold or an unfold of the
+    /// iPhone Duo carries the root reader only (`RootModel.rootSwapped`).
+    func closeLinkedReaders() {
+        readerSlot.closeLinkedReaders()
+    }
+
+    /// Opens `topic` at `opening` (a row menu's "Première page", "Dernière page"…, LOT-125): a new reader, even for the topic
+    /// on screen.
+    func open(_ topic: TopicSummary, at opening: TopicOpening) {
+        readerSlot.open(id: topic.id, at: opening)
+        selectedTopic = topic
+    }
+}
+
+/// A topic page source that has no forum behind it (previews and tests that never open a topic).
+struct UnavailableTopicPages: TopicPageSource {
+    func page(for target: ReaderTarget) async throws(ListLoadError) -> ReaderPage { throw .other }
+}

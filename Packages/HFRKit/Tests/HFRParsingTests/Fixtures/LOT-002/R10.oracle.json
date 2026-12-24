@@ -1,0 +1,127 @@
+{
+  "case" : "R10",
+  "exception" : null,
+  "input" : {
+    "bytes" : 35701,
+    "currentURL" : null,
+    "file" : "../captures/R10-favourites-owntopic1.html",
+    "now" : "2026-10-26T03:14:39Z",
+    "sha256" : "d0e23a206c70e96a0f127ae842298a110051f6417da2c05ffbf2006f24b27c5c"
+  },
+  "kind" : "favorites",
+  "legacyCommit" : "2440d79",
+  "result" : {
+    "favorites" : [
+      {
+        "forum" : {
+          "aID" : "101",
+          "aTitle" : "Category 1",
+          "aURL" : "/forum1.php?config=hfr.inc&cat=101&page=1&subcat=&sondage=0&owntopic=1&trash=0&trash_post=0&moderation=0&new=0&nojs=0&subcatgroup=0",
+          "subCats" : [
+
+          ]
+        },
+        "order" : 0,
+        "topics" : [
+          {
+            "aAuthorOfLastPost" : "user4​",
+            "aAuthorOrInter" : "",
+            "aDateOfLastPost" : "02/01/00",
+            "aDateOfLastPostKind" : "absolute",
+            "aRepCount" : 5001,
+            "aTitle" : "Followed topic 1",
+            "aTypeOfFlag" : "",
+            "aURL" : "/forum2.php?config=hfr.inc&cat=101&subcat=960001&post=9800001&page=101&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0#t9810000001",
+            "aURLOfFirstPage" : "/forum2.php?config=hfr.inc&cat=101&subcat=960001&post=9800001&page=1&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0",
+            "aURLOfFlag" : "",
+            "aURLOfLastPage" : "/forum2.php?config=hfr.inc&cat=101&subcat=960001&post=9800001&page=201&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0",
+            "aURLOfLastPost" : "/forum2.php?config=hfr.inc&cat=101&subcat=960001&post=9800001&page=201&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0#bas",
+            "catID" : 101,
+            "curTopicPage" : 101,
+            "dDateOfLastPost" : "2000-01-01T23:01:00Z",
+            "isClosed" : false,
+            "isLocallyViewedInApp" : false,
+            "isPoll" : false,
+            "isSticky" : false,
+            "isSuperFavorite" : false,
+            "isViewed" : false,
+            "isViewedFromForumAtLoad" : false,
+            "maxTopicPage" : 201,
+            "postID" : 9800001,
+            "sLastSearchPostContent" : null,
+            "sLastSearchPostURL" : null
+          },
+          {
+            "aAuthorOfLastPost" : "user6",
+            "aAuthorOrInter" : "",
+            "aDateOfLastPost" : "03/01/00",
+            "aDateOfLastPostKind" : "absolute",
+            "aRepCount" : 5002,
+            "aTitle" : "Followed topic 2",
+            "aTypeOfFlag" : "",
+            "aURL" : "/forum2.php?config=hfr.inc&cat=101&subcat=960002&post=9800002&page=102&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0#t9810000002",
+            "aURLOfFirstPage" : "/forum2.php?config=hfr.inc&cat=101&subcat=960002&post=9800002&page=1&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0",
+            "aURLOfFlag" : "",
+            "aURLOfLastPage" : "/forum2.php?config=hfr.inc&cat=101&subcat=960002&post=9800002&page=202&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0",
+            "aURLOfLastPost" : "/forum2.php?config=hfr.inc&cat=101&subcat=960002&post=9800002&page=202&p=1&sondage=0&owntopic=1&trash=0&trash_post=0&print=0&numreponse=0&quote_only=0&new=0&nojs=0#bas",
+            "catID" : 101,
+            "curTopicPage" : 102,
+            "dDateOfLastPost" : "2000-01-02T23:02:00Z",
+            "isClosed" : true,
+            "isLocallyViewedInApp" : false,
+            "isPoll" : true,
+            "isSticky" : false,
+            "isSuperFavorite" : false,
+            "isViewed" : false,
+            "isViewedFromForumAtLoad" : false,
+            "maxTopicPage" : 202,
+            "postID" : 9800002,
+            "sLastSearchPostContent" : null,
+            "sLastSearchPostURL" : null
+          }
+        ]
+      },
+      {
+        "forum" : {
+          "aID" : "102",
+          "aTitle" : "Category 2",
+          "aURL" : "/forum1.php?config=hfr.inc&cat=102&page=1&subcat=&sondage=0&owntopic=1&trash=0&trash_post=0&moderation=0&new=0&nojs=0&subcatgroup=0",
+          "subCats" : [
+
+          ]
+        },
+        "order" : 1,
+        "topics" : [
+
+        ]
+      }
+    ],
+    "topicsSortedByLastPostDesc" : [
+      {
+        "aTitle" : "Followed topic 2",
+        "catID" : 101,
+        "postID" : 9800002
+      },
+      {
+        "aTitle" : "Followed topic 1",
+        "catID" : 101,
+        "postID" : 9800001
+      }
+    ]
+  },
+  "schema" : 1,
+  "sideEffects" : {
+    "arrayCategoriesHiddenOrder" : [
+
+    ],
+    "arrayCategoriesVisibleOrder" : [
+      "101",
+      "102"
+    ],
+    "hashCheck" : "REDACTED",
+    "nbMP" : 0,
+    "statusNotifications" : [
+
+    ]
+  }
+}

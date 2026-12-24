@@ -1,0 +1,49 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+Package.resolved.orig
+# HFRKit pins exactly; the app's Package.resolved is the committed resolution (ADR 0012)
+Packages/HFRKit/Package.resolved
+*.ipa
+*.dSYM.zip
+*.mobileprovision
+*.p12
+*.cer
+.env
+.env.*
+CLAUDE.local.md
+docs/assets/source/inter.woff2
+docs/assets/source/inter-greek.woff2
+docs/assets/source/jetbrains-mono.woff2
+docs/assets/appstore/source/*.woff2
+docs/assets/appstore/preview/
+docs/assets/appstore/.staging/
+
+# Fixture tooling: operator config (real pseudos) and raw captures never enter the repo
+tooling/fixtures/local.json
+tooling/fixtures/captures/
+__pycache__/
+docs/assets/source/roadmap/package/
+docs/assets/source/roadmap/*.tgz
+docs/assets/source/roadmap/excalidraw-utils.min.js
+docs/assets/source/roadmap/Virgil-Regular.woff2
+docs/assets/source/roadmap/preview.png
+docs/assets/source/roadmap/roadmap-milestones.*
+docs/assets/source/build-loop/package/
+docs/assets/source/build-loop/*.tgz
+docs/assets/source/build-loop/excalidraw-utils.min.js
+docs/assets/source/build-loop/Virgil-Regular.woff2
+docs/assets/source/build-loop/preview.png
+docs/assets/source/build-loop/build-loop.*
+tooling/roadmap/out/
+
+# Release pipeline output (scripts/release-testflight.sh, LOT-161): archives, IPAs, logs
+/build/
+
+# Third-party API keys (ADR 0007): the real values never enter the repository
+App/Config/Secrets.xcconfig
+**/.claude/settings.local.json
