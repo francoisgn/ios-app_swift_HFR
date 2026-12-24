@@ -50,6 +50,22 @@ Push refused → another session pushed meanwhile: fetch, merge or rebase on top
 - **macOS tempo** (children keep working as drafts: a draft push starts no macOS job and is not gated, #477, unless the draft carries `compile-check`): push or mark ready a change that starts macOS jobs only while the repository has **fewer than 2** active macOS jobs by day (07:00-23:00 Paris) and **fewer than 5** by night. A macOS job **cancelled without ever getting a runner** (GitHub capacity, not the code) is re-run, up to **3 times**; this is an infrastructure re-run, not REVIEW-ROUNDS' one re-run of a flaky test.
 - **Compile check** (#956): a Linux-only child labels its draft `compile-check` only when the work is finished (every push while labelled costs a macOS run) (macOS `build-for-testing`, drafts only, not required) and waits for it green before asking for adversarial review; it counts as a macOS job in the tempo above.
 
+## Nightly iOS 27 run
+`nightly-ios27.yml` (#1149) runs the App and HFRKit jobs of `ci.yml` on Xcode 27 every night at 03:17 UTC, on the `dev-swift` tip, unless a run already gave that commit a result. It is no required check. `scripts/nightly_ios27.py` judges the run and keeps **one** issue, « The nightly iOS 27 run needs attention », written by `github-actions[bot]`.
+
+| Night | Meaning | What is written |
+|---|---|---|
+| red | the log names a failed test or a build error | the issue is opened, or gets a comment: failures, commit, run |
+| lost | no machine, a stall, a time limit, a cancel, a setup step that failed | the run's summary only: infrastructure, not a red test |
+| unknown | a command failed and its log names no failure, or the jobs cannot be read | the run's summary only; never read as green |
+| green | both jobs passed | one comment on the issue when it is open |
+
+The third night in a row that is lost or unknown is told on the issue too (then the sixth, and so on): iOS 27 is no longer covered.
+- **Who and when:** the core orchestrator looks for the issue at the start of its first session of the day, and within 24 h of the night either claims it or names the PR that broke it and its owner. With no orchestrator session that day, the maintainer, whom GitHub notifies.
+- **A red night** is a bug on `dev-swift`: fix it or revert the PR; never quarantine a test for it alone (REVIEW-ROUNDS « Quarantine »). Close the issue when the cause is fixed; the next red night opens a new one.
+- **By hand:** `gh workflow run nightly-ios27.yml --ref dev-swift` (always runs, even on a judged commit). It counts in the macOS tempo above.
+- A test that hangs reads as a stall, not as red: the last test started, in the log, tells which.
+
 ## Local App run on the Mac (temporary workaround, #1623, #1632): Mac validation in place of the hosted macOS runner
 **A temporary workaround, operator-switched, not the norm** (operator, 2026-12-02). It exists only for the macOS runner shortage: switched on by a one-line flag PR on the operator's go, and off as soon as hosted runners serve again. No merge ever skips a required check and the ruleset does not change: « App build + tests (iOS 27 simulator) » and « HFRKit tests (macOS) + iOS 27 build » keep their names and stay required. Only what satisfies them changes while the switch is on. This section replaces the manual procedure of #893 (2026-11-30 16:50 UTC) and the « bypass merge » wording of #1623.
 - **When:** only while GitHub's hosted macOS runners are starved or hang (#1629: « not acquired », lost or stalled runners, hung tests), after the infrastructure re-runs of the macOS tempo above. Never for a test or build failure, never to skip the queue. Run `mac-ci.sh` only on a PR whose head has an adversarial APPROVED: each run takes about an hour of the shared Mac, and a fix round after it makes it worthless.

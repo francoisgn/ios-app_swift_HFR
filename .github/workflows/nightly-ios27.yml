@@ -1,0 +1,160 @@
+name: Nightly iOS 27
+
+# The App and HFRKit jobs of ci.yml on Xcode 27, every night on dev-swift (#1149): the coverage of iOS 27 once the PR checks
+# move to Intel runners, which stop at Xcode 26 (#954). Not a required check, and its job names differ from the required ones on
+# purpose. scripts/nightly_ios27.py judges the run (green, red, lost to the infrastructure, unknown) and keeps one issue; who reads
+# it: docs/agents/ORCHESTRATION.md, « Nightly iOS 27 run ». It ignores the Mac CI workaround flag: it holds no PR back.
+on:
+  schedule:
+    # Fires from the default branch (dev-swift) only. 03:17 UTC: from 2026-12-11 to 12-24 the macOS jobs were fewest from 03:00
+    # to 05:00 UTC, and the result is there in the morning in Paris.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-ios27-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: "Nightly: plan"
+    if: github.repository == 'francoisgn/ios-app_swift_HFR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: plan
+        name: Does this commit need a run?
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: python3 scripts/nightly_ios27.py plan
+      # Read back by nightly_ios27.py: a run whose tests were skipped by this answer, not by a cancel.
+      - name: This commit is already judged
+        if: ${{ steps.plan.outputs.run == 'false' }}
+        run: echo "Nothing to run."
+
+  engine:
+    name: "Nightly: HFRKit tests (macOS) + iOS 27 build"
+    needs: plan
+    # Runs when the plan failed: only a clear « no » skips.
+    if: ${{ !cancelled() && github.repository == 'francoisgn/ios-app_swift_HFR' && needs.plan.outputs.run != 'false' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    outputs:
+      failures: ${{ steps.tests.outputs.failures || steps.build.outputs.failures }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && swift --version
+      - id: tests
+        name: Test on macOS
+        run: python3 scripts/nightly_ios27.py run swift test --package-path Packages/HFRKit --parallel
+      - id: build
+        name: Build for iOS 27 (simulator SDK)
+        working-directory: Packages/HFRKit
+        run: >-
+          python3 ../../scripts/nightly_ios27.py run
+          xcodebuild build -scheme HFRKit-Package
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+      # The two steps below are how the report tells a red run from a stalled one: a step cut at its time limit also reads
+      # « failure », but it leaves no output, so neither of them runs.
+      - name: "Red: the log names the failures"
+        if: ${{ always() && (steps.tests.outputs.red == 'true' || steps.build.outputs.red == 'true') }}
+        run: echo "See the failed step."
+      - name: "Unknown: failed without a named failure"
+        if: ${{ always() && (steps.tests.outputs.red == 'false' || steps.build.outputs.red == 'false') }}
+        run: echo "See the failed step."
+
+  app:
+    name: "Nightly: app build + tests (iOS 27 simulator)"
+    needs: plan
+    if: ${{ !cancelled() && github.repository == 'francoisgn/ios-app_swift_HFR' && needs.plan.outputs.run != 'false' }}
+    runs-on: xcode-27
+    # Limits, flags and quarantine as in the App job of ci.yml, which says why.
+    timeout-minutes: 115
+    outputs:
+      failures: ${{ steps.tests.outputs.failures || steps.release.outputs.failures }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - id: sim
+        name: Pick the simulator of the App job of ci.yml
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(xcrun simctl list devices available --json | python3 scripts/nightly_ios27.py simulator)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - id: tests
+        name: Build and test on the simulator (unsigned)
+        timeout-minutes: 85
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          exec python3 scripts/nightly_ios27.py run \
+            xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - id: release
+        name: Build for a generic iOS device (Release, unsigned)
+        run: >-
+          python3 scripts/nightly_ios27.py run
+          xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
+          -destination 'generic/platform=iOS'
+          -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - name: Quarantined tests (reported, never blocking, #1571)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py only)
+          only=()
+          while IFS= read -r line; do if [ -n "$line" ]; then only+=("$line"); fi; done <<< "$list"
+          if [ "${#only[@]}" -eq 0 ]; then echo "No quarantined test."; exit 0; fi
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+      - name: "Red: the log names the failures"
+        if: ${{ always() && (steps.tests.outputs.red == 'true' || steps.release.outputs.red == 'true') }}
+        run: echo "See the failed step."
+      - name: "Unknown: failed without a named failure"
+        if: ${{ always() && (steps.tests.outputs.red == 'false' || steps.release.outputs.red == 'false') }}
+        run: echo "See the failed step."
+
+  report:
+    name: "Nightly: report"
+    needs: [plan, engine, app]
+    if: ${{ always() && github.repository == 'francoisgn/ios-app_swift_HFR' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that writes. It reads the runs and jobs of this public repository, which needs no `actions` permission.
+    permissions: { contents: read, issues: write }
+    # One report at a time, whatever the branch, so two runs never open two issues.
+    concurrency:
+      group: nightly-ios27-report
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Judge the run, tell the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Test names and compiler lines: untrusted text, read from the environment only.
+          ENGINE_FAILURES: ${{ needs.engine.outputs.failures }}
+          APP_FAILURES: ${{ needs.app.outputs.failures }}
+        run: python3 scripts/nightly_ios27.py report
