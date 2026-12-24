@@ -10,7 +10,7 @@ import UIKit
 struct LargeTitleScrollHostedTests {
     /// A main screen as the app builds one: the large title, then rows, under a navigation bar.
     private struct Screen: View {
-        let look: ListLook
+        let spacing: ListSectionSpacing
         let visibility: TitleVisibility
 
         var body: some View {
@@ -20,11 +20,21 @@ struct LargeTitleScrollHostedTests {
                     Section { ForEach(0..<60, id: \.self) { Text(verbatim: "Ligne \($0)").frame(height: 44) } }
                 }
                 .listStyle(.insetGrouped)
-                .environment(\.listLook, look)
+                .listSectionSpacing(spacing)
                 .screenTitle("Titre", style: .largeThenInline, visibility: visibility)
             }
         }
     }
+
+    /// iOS 27 has the row's own report (`LargeTitleReport`): these tests are skipped there, not passed.
+    nonisolated private static var isIOS26: Bool {
+        if #available(iOS 27, *) { false } else { true }
+    }
+
+    /// The section spacing the main screens set (`ListDensity`, Réglages): the system's and the tightest compact one.
+    nonisolated private static let spacings = ["system", "compact"]
+
+    private static func spacing(_ name: String) -> ListSectionSpacing { name == "compact" ? .custom(6) : .default }
 
     private struct Hosted {
         let window: UIWindow
@@ -42,11 +52,11 @@ struct LargeTitleScrollHostedTests {
     }
 
     /// The screen in a shown window (hide it when done), once its title is laid out.
-    private func host(_ look: ListLook, size: DynamicTypeSize, visibility: TitleVisibility) async throws -> Hosted {
+    private func host(_ spacing: String, size: DynamicTypeSize, visibility: TitleVisibility) async throws -> Hosted {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
-        window.rootViewController = UIHostingController(rootView: Screen(look: look, visibility: visibility).dynamicTypeSize(size))
+        window.rootViewController = UIHostingController(rootView: Screen(spacing: Self.spacing(spacing), visibility: visibility).dynamicTypeSize(size))
         window.isHidden = false
         var list: UICollectionView?
         var title = CGRect.zero
@@ -76,15 +86,14 @@ struct LargeTitleScrollHostedTests {
         hosted.window.layoutIfNeeded()
     }
 
-    /// On iOS 26 the bar takes the title over when half of the large one is under it, in both looks and at the largest text size:
+    /// On iOS 26 the bar takes the title over when half of the large one is under it, at both section spacings and text sizes:
     /// 6 pt before, the large title still counts as shown; 6 pt after, it does not. Fails if `titleTop` is wrong by 6 pt or more.
-    @Test(arguments: [ListLook.classic, .dense], [DynamicTypeSize.large, .accessibility5])
-    func theBarTakesOverWhenHalfOfTheLargeTitleIsGone(look: ListLook, size: DynamicTypeSize) async throws {
-        if #available(iOS 27, *) { return } // The row reports by itself there: its rule is the system's.
+    @Test(.enabled(if: isIOS26), arguments: spacings, [DynamicTypeSize.large, .accessibility5])
+    func theBarTakesOverWhenHalfOfTheLargeTitleIsGone(spacing: String, size: DynamicTypeSize) async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let visibility = TitleVisibility()
-        let hosted = try await host(look, size: size, visibility: visibility)
+        let hosted = try await host(spacing, size: size, visibility: visibility)
         defer { hosted.window.isHidden = true }
         let half = hosted.title.midY - hosted.barBottom
         #expect(half > 0, "the title starts under the bar: \(hosted.title), bar \(hosted.barBottom)")
@@ -97,13 +106,12 @@ struct LargeTitleScrollHostedTests {
 
     /// A jump far down and back in one step, as a restored position or a tap on the status bar does: the row may leave without a
     /// single frame on its way out. iOS 26 only: on 27.3 the row's own report misses that jump (measured, left as it was by #1142).
-    @Test(arguments: [ListLook.classic, .dense])
-    func aJumpPastTheLargeTitleAndBackIsSeen(look: ListLook) async throws {
-        if #available(iOS 27, *) { return }
+    @Test(.enabled(if: isIOS26))
+    func aJumpPastTheLargeTitleAndBackIsSeen() async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let visibility = TitleVisibility()
-        let hosted = try await host(look, size: .large, visibility: visibility)
+        let hosted = try await host("system", size: .large, visibility: visibility)
         defer { hosted.window.isHidden = true }
         #expect(visibility.isHeaderVisible)
         scroll(hosted, by: 1_500)

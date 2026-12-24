@@ -70,7 +70,7 @@ private struct ScreenTitleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .modifier(LargeTitleScrollTracking(visibility: visibility))
+            .modifier(LargeTitleScrollTracking(visibility: style == .largeThenInline ? visibility : nil))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -110,6 +110,7 @@ final class TitleVisibility {
 /// by a programmatic scroll): the bar kept no title on a scrolled screen. iOS 27 keeps the row's own report (`LargeTitleReport`).
 /// Only this modifier reads `titleHeight`, so its measure does not rebuild the list.
 struct LargeTitleScrollTracking: ViewModifier {
+    /// Nil on an `.inline` screen: it has no large title to follow.
     let visibility: TitleVisibility?
     /// From the top of the content to the top of the title in an inset-grouped list: the section's margin and the row's own
     /// (measured on 26.5: 35 + 15).

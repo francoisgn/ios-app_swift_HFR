@@ -44,6 +44,15 @@ struct TabReselectHostedTests {
         }
     }
 
+    /// A controller that answers both ways, `tabs` and view controllers: a plain one built with `tabs` has no `viewControllers`.
+    @MainActor
+    private final class BothWaysTabBarController: UITabBarController {
+        override var viewControllers: [UIViewController]? {
+            get { tabs.compactMap(\.viewController) }
+            set { super.viewControllers = newValue }
+        }
+    }
+
     private let duo = DuoLayoutHostedTests()
 
     private func tabBarController(in window: UIWindow) -> UITabBarController? {
@@ -59,7 +68,7 @@ struct TabReselectHostedTests {
     }
 
     /// A plain tab bar controller with a delegate of its own, as SwiftUI's is, and the observer's host inside its first tab.
-    private func plainTabBar(delegate: OriginalDelegate) -> PlainTabBar {
+    private func plainTabBar(delegate: OriginalDelegate, of type: UITabBarController.Type = UITabBarController.self) -> PlainTabBar {
         let host = TabBarReselectionObserver.HostController()
         let tabs = (0..<3).map { index in
             UITab(title: "T\(index)", image: nil, identifier: "t\(index)") { _ in
@@ -68,7 +77,8 @@ struct TabReselectHostedTests {
                 return controller
             }
         }
-        let controller = UITabBarController(tabs: tabs)
+        let controller = type.init()
+        controller.tabs = tabs
         controller.delegate = delegate
         _ = controller.view
         _ = tabs[0].viewController
@@ -166,10 +176,10 @@ struct TabReselectHostedTests {
         #expect(selected == [2])
     }
 
-    /// A controller built with `tabs` may be asked about the tab and about its view controller for one tap: it counts once (#1142).
+    /// A controller that has `tabs` may be asked about the tab and about its view controller for one tap: it counts once (#1142).
     @Test func aReselectionCountsOnceWhereTheControllerHasTabs() throws {
         let original = OriginalDelegate()
-        let bar = plainTabBar(delegate: original)
+        let bar = plainTabBar(delegate: original, of: BothWaysTabBarController.self)
         var reselected: [Int] = []
         var selected: [Int] = []
         let coordinator = TabBarReselectionObserver.ViewControllerCoordinator(
@@ -178,6 +188,7 @@ struct TabReselectHostedTests {
         coordinator.attach(from: bar.host)
         let delegate = bar.controller.delegate
         let first = try #require(bar.tabs[0].viewController)
+        try #require(bar.controller.viewControllers?.first === first, "the controller answers one way only")
         #expect(delegate?.tabBarController?(bar.controller, shouldSelectTab: bar.tabs[0]) == true)
         #expect(delegate?.tabBarController?(bar.controller, shouldSelect: first) == true)
         #expect(reselected == [0])
