@@ -9,6 +9,8 @@ import SwiftUI
 /// `[img]<url>[/img]`. Thin: every rule is in `GifPickerModel`.
 struct GifPickerView: View {
     @Bindable var model: GifPickerModel
+    /// Loads the tiles and the confirmation's GIF; the app's unless a test injects its own.
+    var loaders = SmileyThumbnailLoaders.live
     /// Called with the snippet to insert, right before the panel closes.
     let onInsert: (String) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -43,7 +45,7 @@ struct GifPickerView: View {
                 // the grid.
                 .navigationDestination(isPresented: isConfirming) {
                     if let gif = model.selected ?? confirmed {
-                        GifConfirmationView(model: model, gif: gif) { snippet in
+                        GifConfirmationView(model: model, gif: gif, loaders: loaders) { snippet in
                             onInsert(snippet)
                             model.selected = nil
                             dismiss()
@@ -85,26 +87,17 @@ struct GifPickerView: View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(model.items) { gif in
-                    Button { searchFocused = false; model.selected = gif } label: { cell(gif) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(gif.title.isEmpty ? "GIF" : gif.title)
-                        .onAppear { Task { await model.loadMoreIfNeeded(after: gif) } }
+                    Button { searchFocused = false; model.selected = gif } label: {
+                        GifTile(url: model.previewURL(of: gif), loaders: loaders, isCovered: { model.selected != nil })
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(gif.title.isEmpty ? "GIF" : gif.title)
+                    .onAppear { Task { await model.loadMoreIfNeeded(after: gif) } }
                 }
             }
             .padding(8)
             footer
         }
-    }
-
-    private func cell(_ gif: GiphyGIF) -> some View {
-        Color.secondary.opacity(0.15)
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                if let url = model.previewURL(of: gif) {
-                    SmileyThumbnailView(url: url, contentMode: .scaleAspectFill, source: .gif)
-                }
-            }
-            .clipShape(.rect(cornerRadius: 8))
     }
 
     @ViewBuilder
@@ -147,10 +140,36 @@ struct GifPickerView: View {
     }
 }
 
-/// Giphy's « Powered By GIPHY » mark, which its API rules ask to show « conspicuously » where the API is used (#1129): in the bottom
-/// bar, so it stays over any list, and above the keyboard while there is room (LOT-155 names the one case without). Giphy's file
-/// unmodified (CREDITS.md). One image for every theme: it carries its own black ground, where Giphy's transparent marks fade on a
-/// mid-grey page such as OG gris.
+/// A tile of the grid: a grey square, and the GIF's small rendition over it while the tile is on screen.
+///
+/// The lazy grid keeps the views of the tiles that scrolled away (measured on iOS 27.3): left alone, every GIF seen would stay decoded
+/// until the panel closes, and a tile that left would go on downloading. The panel keeps no copy (#1132), so a tile that comes back
+/// loads again.
+private struct GifTile: View {
+    let url: URL?
+    let loaders: SmileyThumbnailLoaders
+    /// The confirmation covers the grid: its tiles keep their images, so going back finds them filled.
+    let isCovered: () -> Bool
+    @State private var slot = ThumbnailSlot()
+
+    var body: some View {
+        Color.secondary.opacity(0.15)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let url {
+                    SmileyThumbnailView(url: url, contentMode: .scaleAspectFill, source: .gif, loaders: loaders, slot: slot)
+                }
+            }
+            .clipShape(.rect(cornerRadius: 8))
+            .onAppear { slot.restore() }
+            .onDisappear { if !isCovered() { slot.release() } }
+    }
+}
+
+/// Giphy's « Powered By GIPHY » mark, which its API rules ask to show « conspicuously » where the API is used: in the bottom bar of the
+/// lists (#1129), so it stays over any of them, and above the keyboard while there is room (LOT-155 names the one case without);
+/// under the GIF of the confirmation screen (#1132). Giphy's file unmodified (CREDITS.md). One image for every theme: it carries its
+/// own black ground, where Giphy's transparent marks fade on a mid-grey page such as OG gris.
 struct PoweredByGiphyMark: View {
     static let label = "Powered By GIPHY"
     /// In points, at every text size: a logo does not follow Dynamic Type, and the bar keeps its height for the list. Our choice, wide
@@ -171,17 +190,21 @@ struct PoweredByGiphyMark: View {
 private struct GifConfirmationView: View {
     let model: GifPickerModel
     let gif: GiphyGIF
+    let loaders: SmileyThumbnailLoaders
     let onInsert: (String) -> Void
     /// The full GIF is shown (it can take a moment, and a very large one stays a still frame: `SmileyImageLoader.maximumAnimationPixels`).
     @State private var hasOriginal = false
 
-    /// The small rendition at once, the original over it as soon as it is decoded, a spinner meanwhile.
+    /// The small rendition, the original over it as soon as it is decoded, a spinner meanwhile. Both are downloaded again: the grid
+    /// kept no copy (#1132).
     private var preview: some View {
         ZStack {
             if let small = model.previewURL(of: gif) {
-                SmileyThumbnailView(url: small, contentMode: .scaleAspectFit, source: .gif)
+                SmileyThumbnailView(url: small, contentMode: .scaleAspectFit, source: .gif, loaders: loaders)
             }
-            SmileyThumbnailView(url: gif.originalURL, contentMode: .scaleAspectFit, hasImage: $hasOriginal, source: .gif)
+            SmileyThumbnailView(
+                url: gif.originalURL, contentMode: .scaleAspectFit, hasImage: $hasOriginal, source: .gif, loaders: loaders
+            )
             if !hasOriginal { ProgressView() }
         }
     }
@@ -193,6 +216,7 @@ private struct GifConfirmationView: View {
                 .aspectRatio(aspect, contentMode: .fit)
                 .clipShape(.rect(cornerRadius: 10))
                 .accessibilityLabel(gif.title.isEmpty ? "Aperçu du GIF" : gif.title)
+            PoweredByGiphyMark()
             Button("Insérer") { if let snippet = model.snippet(for: gif) { onInsert(snippet) } }
                 .appProminentButtonStyle()
                 .disabled(model.snippet(for: gif) == nil)
