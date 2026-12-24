@@ -144,23 +144,42 @@ struct LegacyImporterErasedTests {
         #expect(harness.statePersistence.document?.done.contains(.pseudoLists) == false)
     }
 
-    @Test("forget waits for the run in progress: that run keeps the list it read, the next one skips the account")
+    /// The run is held without holding a thread (#1140, #1004): a save on a thread of its own keeps the pending store busy, so
+    /// the run waits for that store's turn, suspended, and the test, the run and `forget` never wait for a thread of the shared
+    /// pool; no deadline that a slow runner could pass.
+    @Test(
+        "forget waits for the run in progress: that run keeps the list it read, the next one skips the account",
+        .timeLimit(.minutes(1))
+    )
     func forgetIsSerializedWithARun() async throws {
         let harness = try Harness.full()
         defer { harness.remove() }
-        let gate = SaveGate()
+        let holding = DedicatedThreadExecutor(name: "legacy-import-test.hold")
+        let gate = SaveGate(onItsThread: { holding.isCurrent })
+        defer {
+            gate.open()
+            holding.stop()
+        }
         let pending = LegacyPendingStore(persistence: GatedPersistence<LegacyPendingDocument>(gate: gate))
         let erased = InMemoryErasedAccountStore()
-        let importer = harness.importer(erased: erased, pending: pending)
+        let reads = ReadSignallingErasedStore(erased)
+        let importer = harness.importer(erased: reads, pending: pending)
 
-        // The run stops inside the super-favourites step, after the accounts step read the (empty) list.
+        // The pending store is busy until `open()`: the run, which reads the (empty) list first, stops at the
+        // super-favourites step, the first that needs that store.
+        let hold = Task(executorPreference: holding) {
+            _ = try? await pending.addSuperFavorites([1], account: "fakeuser9", at: now)
+        }
+        await gate.waitUntilEntered()
+        #expect(gate.waitedOnItsThread, "the gate held a thread of the shared pool")
         let run = Task { await importer.run(now: now) }
-        try await gate.waitUntilEntered()
+        await reads.waitForTheFirstRead()
         let forget = Task { try await importer.forget(account: "fakeuser1") }
         try await Task.sleep(for: .milliseconds(200))
         #expect(try erased.keys().isEmpty)
 
         gate.open()
+        await hold.value
         #expect(await run.value.outcomes[.accounts] == .imported(2))
         try await forget.value
         #expect(try erased.keys() == ["fakeuser1"])
@@ -173,29 +192,96 @@ struct LegacyImporterErasedTests {
     }
 }
 
-/// Holds the first save of a persistence until `open()`, so a test can act while an import run is suspended in it.
+/// Holds the first save of a persistence until `open()`, so a test can act while the store is busy. The save blocks its
+/// thread: make it from a task on a `DedicatedThreadExecutor`, never on the shared pool (#1140).
 final class SaveGate: Sendable {
-    private let entered = Mutex(false)
-    private let semaphore = DispatchSemaphore(value: 0)
-
-    /// Called by the persistence: marks the save as reached, then waits (at most 5 s, so a test never hangs).
-    func pass() {
-        let first = entered.withLock { reached in
-            defer { reached = true }
-            return !reached
-        }
-        if first { _ = semaphore.wait(timeout: .now() + 5) }
+    private struct State {
+        var entered = false
+        var onItsThread = false
+        var waiter: CheckedContinuation<Void, Never>?
     }
 
+    private let state = Mutex(State())
+    private let semaphore = DispatchSemaphore(value: 0)
+    private let onItsThread: @Sendable () -> Bool
+
+    /// `onItsThread` says whether the caller runs on the thread meant to block (`DedicatedThreadExecutor.isCurrent`).
+    init(onItsThread: @escaping @Sendable () -> Bool) {
+        self.onItsThread = onItsThread
+    }
+
+    /// Whether the first save, once reached, waited on the thread meant to block.
+    var waitedOnItsThread: Bool { state.withLock { $0.onItsThread } }
+
+    /// Called by the persistence: marks the save as reached, wakes `waitUntilEntered()`, then waits for `open()`.
+    func pass() {
+        let onItsThread = onItsThread()
+        let first: (CheckedContinuation<Void, Never>?)? = state.withLock { state in
+            guard !state.entered else { return nil }
+            state.entered = true
+            state.onItsThread = onItsThread
+            defer { state.waiter = nil }
+            return .some(state.waiter)
+        }
+        guard let waiter = first else { return }
+        waiter?.resume()
+        semaphore.wait()
+    }
+
+    /// Lets the first save go on; call it on every path out of the test (a `defer`), or that save never ends.
     func open() {
         semaphore.signal()
     }
 
-    func waitUntilEntered() async throws {
-        for _ in 0..<500 where !entered.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(10))
+    /// Returns once the first save is reached, without polling a clock.
+    func waitUntilEntered() async {
+        await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+            let reached = state.withLock { state in
+                if !state.entered { state.waiter = waiter }
+                return state.entered
+            }
+            if reached { waiter.resume() }
         }
-        #expect(entered.withLock { $0 })
+    }
+}
+
+/// The erased-accounts list, which wakes `waitForTheFirstRead()` once it was first read (a run reads it before its first step).
+final class ReadSignallingErasedStore: ErasedAccountStore {
+    private struct State {
+        var read = false
+        var waiter: CheckedContinuation<Void, Never>?
+    }
+
+    private let inner: any ErasedAccountStore
+    private let state = Mutex(State())
+
+    init(_ inner: any ErasedAccountStore) {
+        self.inner = inner
+    }
+
+    func keys() throws -> Set<String> {
+        let waiter = state.withLock { state in
+            state.read = true
+            defer { state.waiter = nil }
+            return state.waiter
+        }
+        waiter?.resume()
+        return try inner.keys()
+    }
+
+    func insert(_ pseudo: String) throws {
+        try inner.insert(pseudo)
+    }
+
+    /// Returns once `keys()` was called, without polling a clock.
+    func waitForTheFirstRead() async {
+        await withCheckedContinuation { (waiter: CheckedContinuation<Void, Never>) in
+            let read = state.withLock { state in
+                if !state.read { state.waiter = waiter }
+                return state.read
+            }
+            if read { waiter.resume() }
+        }
     }
 }
 
