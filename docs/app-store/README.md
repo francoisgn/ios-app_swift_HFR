@@ -16,11 +16,12 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1120 (privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte Qualitay cannot be reported, guideline 1.2).
-
 The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
 
 - #1119: the privacy manifest declares Search History, as App Privacy does.
+- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
+- #1121: signed out, a tap on an author offers to sign in to block.
+- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
 
 ## App Review notes
 
