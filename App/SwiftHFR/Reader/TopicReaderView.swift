@@ -364,12 +364,8 @@ extension TopicReaderView {
         handlers += model.quoteHandlers(confirm: confirm)
         // Capture the source, not the view: the view holds the model, which stores this registry (a cycle).
         let services = self.services
-        handlers += authorMenu.handlers(
-            reader: model, composer: composer, makeProfile: { services.profileModel(memberID: $0, listsChanged: rebuild) },
-            confirm: confirm
-        )
+        handlers += model.authorHandlers(flow: authorMenu, services: services, composer: composer, confirm: confirm, rebuild: rebuild)
         if let flagActions = services.flagActions { handlers.append(FavoriteActionHandler(actions: flagActions, confirm: confirm)) }
-        handlers += model.pseudoListHandlers(lists: services.pseudoLists, confirm: confirm, rebuild: rebuild)
         let openURL = self.openURL
         // Each appearance installs again: a fresh model with the current services, unless an alert is in progress.
         let alerts = self.alerts.flatMap { $0.isIdle ? nil : $0 } ?? ModeratorAlertModel(

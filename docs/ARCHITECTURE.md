@@ -1,8 +1,11 @@
 # Architecture
 
-![SwiftHFR target architecture](architecture/architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/architecture-dark.svg">
+  <img src="diagrams/architecture.svg" alt="What HFR β is made of: the SwiftUI app in App/ on top of the HFRKit engine (HFRClient over HFRParsing and HFRNetwork, HFRStorage beside them, all on HFRModels), checked by tests and tooling that the GitHub workflows run; outside the repository, forum.hardware.fr, community and media services, Xcode Cloud and the legacy app Super HFR+" width="100%">
+</picture>
 
-Editable source: [architecture.excalidraw](architecture/architecture.excalidraw).
+Source: [`docs/diagrams/`](diagrams/README.md) (edit `gen.py`, not the exports).
 
 ## Layers
 
