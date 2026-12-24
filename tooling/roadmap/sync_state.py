@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = 'ezzz/HFRnow'
+REPO = 'francoisgn/ios-app_swift_HFR'
 LOT_RE = re.compile(r'\bLOT-(\d{3})\b')
 
 

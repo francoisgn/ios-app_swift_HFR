@@ -2,6 +2,9 @@
 (scripts/configure-repo.sh --repo-wide sets `sha_pinning_required`), so an unpinned `uses:` would fail at startup."""
 import json
 import re
+import subprocess
+import sys
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -73,6 +76,36 @@ class WorkflowTests(unittest.TestCase):
             if re.search(r"^  pull_request_target:", wf.read_text(), re.M):
                 self.assertIn(f".github/workflows/{wf.name}", allowed, wf.name)
         self.assertEqual(allowed, {".github/workflows/pr-issue.yml", ".github/workflows/coderabbit-trigger.yml"})
+
+    def picked_simulator(self, runtimes):
+        """What the App job's simulator step prints for `runtimes` (runtime id -> device names), as `<runtime> <device>`, and
+        whether it warns."""
+        script = re.search(r"simctl list devices available --json \| python3 -c '\n(.*?)\n\s*'\)", self.jobs("ci.yml")["app"], re.S)
+        devices = {f"com.apple.CoreSimulator.SimRuntime.{runtime}": [{"name": n, "udid": f"{runtime} {n}"} for n in names]
+                   for runtime, names in runtimes.items()}
+        result = subprocess.run([sys.executable, "-c", textwrap.dedent(script.group(1))], capture_output=True, text=True,
+                                input=json.dumps({"devices": devices}))
+        return result.stdout.strip() or f"exit {result.returncode}", "\n::warning " in result.stderr
+
+    def test_the_app_job_runs_on_the_ios_27_2_simulator(self):
+        # #1147: a booted iOS 27.0 simulator overloads the runner of image 20261216 (actions/runner-images#15553).
+        phones = ["iPad mini", "iPhone 17", "iPhone 18 Pro"]
+        image = {"iOS-27-0": phones, "iOS-27-1": ["iPhone Duo"], "iOS-27-2-iPhone19-4": ["iPhone Duo"], "iOS-27-2": phones}
+        duo = {"iOS-27-2-iPhone19-4": ["iPhone Duo"]}
+        for runtimes, pick, warns in (
+            (image, "iOS-27-2 iPhone 18 Pro", False),
+            # Never the device-specific runtime while a plain one has an iPhone, as in scripts/mac-ci.sh.
+            ({"iOS-27-0": phones} | duo, "iOS-27-0 iPhone 18 Pro", True),
+            ({"iOS-27-0": phones, "iOS-27-2": ["iPad mini"]} | duo, "iOS-27-0 iPhone 18 Pro", True),
+            ({"iOS-27-3": phones} | duo, "iOS-27-3 iPhone 18 Pro", True),
+            (duo, "iOS-27-2-iPhone19-4 iPhone Duo", True),
+            # Every other fallback is named on the run.
+            ({"iOS-27-0": phones, "iOS-27-2": ["iPhone 17e"]}, "iOS-27-2 iPhone 17e", True),
+            ({"iOS-27-0": phones, "iOS-27-3": phones}, "iOS-27-0 iPhone 18 Pro", True),
+            ({"iOS-26-5": phones, "iOS-27-3": ["iPad mini"]}, "exit 1", False),
+        ):
+            with self.subTest(runtimes=runtimes):
+                self.assertEqual(self.picked_simulator(runtimes), (pick, warns))
 
 
 if __name__ == "__main__":
