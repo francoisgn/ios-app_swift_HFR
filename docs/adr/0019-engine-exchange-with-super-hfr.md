@@ -1,6 +1,6 @@
 # 0019 — Engine exchange with Super HFR+: backports and forward-ports, no automatic sync
 
-**Status:** Accepted — 2026-12-23 (operator's decisions of 2026-12-19 and 2026-12-21, [#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097) and [its decision table](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-7914207219)); the licence check is still open (below). Supersedes [ADR 0016](0016-independent-repository-branch-model-a.md) only on « Nothing is synced from or to ezzz/HFRnow », and [ADR 0017](0017-app-identity-and-direction.md) §Fork base only on « Nothing is synced from ezzz/HFRnow after that point », which repeats it, and « so a change can be carried either way with `git cherry-pick` ». The rest of both stays as it was, the fork commit and its tag included.
+**Status:** Accepted — 2026-12-23 (operator's decisions of 2026-12-19 and 2026-12-21, [#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097) and [its decision table](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-7914207219)); licence rule added on 2026-12-24 ([operator's decision](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097#issuecomment-8030449402), §Licence below). Supersedes [ADR 0016](0016-independent-repository-branch-model-a.md) only on « Nothing is synced from or to ezzz/HFRnow », and [ADR 0017](0017-app-identity-and-direction.md) §Fork base only on « Nothing is synced from ezzz/HFRnow after that point », which repeats it, and « so a change can be carried either way with `git cherry-pick` ». The rest of both stays as it was, the fork commit and its tag included.
 
 ## Context
 
@@ -20,9 +20,11 @@ The operator kept « no automatic sync » (2026-12-19) and decided what may cros
 
 [ENGINE.md](../../Packages/HFRKit/ENGINE.md) is the operational reference: exact scope (with [`engine.json`](../../Packages/HFRKit/engine.json)), version rules, flows, tracking and routine. Changing one of the five points above takes a new ADR.
 
-### Open: the licence check
+### Licence (operator, 2026-12-24)
 
-Not decided here; it stays with the operator on [#1097](https://github.com/francoisgn/ios-app_swift_HFR/issues/1097). The question is whether anything other than the licence texts blocks a transfer in either direction. Checked on 2026-12-23: `LICENSE` (PolyForm Noncommercial 1.0.0, [ADR 0003](0003-polyform-noncommercial-license.md)) and `LICENSE-docs.md` (CC BY 4.0, which covers the test fixtures, [ADR 0009](0009-open-protocol-docs-license.md)) are identical on the `dev-swift` branches of the two repositories. That is a fact, not a clearance.
+Ports are allowed both ways as long as both repositories keep the same licence. Each port keeps the copyright notices and cites its source PR. Any third-party code is checked separately.
+
+Checked on 2026-12-24, on the `dev-swift` branches of the two repositories: `LICENSE` (PolyForm Noncommercial 1.0.0, [ADR 0003](0003-polyform-noncommercial-license.md)) and `LICENSE-docs.md` (CC BY 4.0, which covers the test fixtures, [ADR 0009](0009-open-protocol-docs-license.md)) are identical, and each `CONTRIBUTING.md` licenses contributions under them. This is a check of the repositories, not legal advice.
 
 ## Consequences
 
