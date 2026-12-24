@@ -42,6 +42,7 @@ extension TopicReaderModel {
         var options = renderOptions()
         options.showsMessageMenus = hasMessageMenus
         options.showsAuthorMenus = hasAuthorMenus
+        options.authorsOpenProfiles = registry.opensProfiles
         return options
     }
 

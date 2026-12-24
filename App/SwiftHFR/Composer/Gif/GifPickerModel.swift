@@ -14,6 +14,9 @@ import Observation
 final class GifPickerModel: Identifiable {
     /// Settings key of the first-use notice N1 (LOT-071): accepted once per device.
     nonisolated static let noticeKey = "giphy_notice_accepted"
+    /// GIFs asked per page, trending and search alike: the most a Giphy test key may ask, since each page is one of the 100 calls
+    /// per hour all installs share (#1129). The client's own bound, so it never clamps the page to less than the offset step.
+    nonisolated static let pageSize = GiphyClient.maximumLimit
 
     /// What the grid shows.
     enum Phase: Equatable {
@@ -167,16 +170,16 @@ final class GifPickerModel: Identifiable {
         var known = Set(items.map(\.id))
         let fresh = page.items.filter { GifMediaPolicy.isAllowed($0.originalURL) }.filter { known.insert($0.id).inserted }
         items += fresh
-        nextOffset += GiphyClient.defaultLimit
+        nextOffset += Self.pageSize
         total = page.totalCount
         // A page with nothing new ends the list, whatever the total says (Giphy repeats items near its offset cap).
         if fresh.isEmpty { ended = true }
     }
 
-    /// Rating R as legacy (`AnswerView.swift:2305` @ 2440d79), the client's default page size.
+    /// Rating R as legacy (`AnswerView.swift:2305` @ 2440d79), `pageSize` GIFs from `offset`.
     nonisolated private static func fetch(_ client: GiphyClient, query: String?, offset: Int) async throws(GiphyError) -> GiphyPage {
-        if let query { return try await client.search(query, offset: offset, rating: .restricted) }
-        return try await client.trending(offset: offset, rating: .restricted)
+        if let query { return try await client.search(query, limit: pageSize, offset: offset, rating: .restricted) }
+        return try await client.trending(limit: pageSize, offset: offset, rating: .restricted)
     }
 
     /// The French reason a page failed.

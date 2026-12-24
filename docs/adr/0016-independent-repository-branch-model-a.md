@@ -2,6 +2,8 @@
 
 **Status:** Accepted — 2026-12-11 (operator's decision: « independent fork, model A », [#1007](https://github.com/francoisgn/ios-app_swift_HFR/issues/1007)). Supersedes [ADR 0010](0010-hosting-on-ezzz-hfrnow-dev-swift.md).
 
+> Superseded in part by [ADR 0019](0019-engine-exchange-with-super-hfr.md) (2026-12-23), only on « Nothing is synced from or to ezzz/HFRnow »: the versioned core of `HFRKit` may cross by reviewed backports and forward-ports; there is still no automatic sync. Everything else below stays in force.
+
 ## Context
 
 From 2026-10-27 SwiftHFR lived on the `dev-swift` branch of ezzz/HFRnow, a repository whose default branch is the legacy app (ADR 0010): issue forms, claims, Dependabot, scheduled workflows and closing keywords did not work there, and every release step (TestFlight, App Store) depended on a repository the maintainer does not own. In December 2026 the operator copied the project to `francoisgn/ios-app_swift_HFR` with its tracker (issues renumbered, `issue-map.json` on the `tracker-archive` branch), and moved the sync from ezzz/HFRnow to the private `francoisgn/ios-app_HFRNow_Cloned` (formerly the public mirror `francoisgn/ios-app_SwiftHFR`).

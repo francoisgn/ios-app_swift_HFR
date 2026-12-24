@@ -5,7 +5,8 @@ import SwiftUI
 // follow the list look of every Plus list (#1107, #842) and are `Button`s opening the reader at the message's page and anchor
 // (issues #105, #106) as the entry's reader, on the Plus stack (`PlusStackReader`) or in the detail column of the iPad split
 // (`openTopicInDetail`, #685), not the legacy topic row view; a failed load keeps the rows and shows a retry; the list is a plain
-// `List`, not the topic row styles (no flag cues); a new row is also spoken as « Nouvelle » (legacy has no accessibility text, #1160).
+// `List`, not the topic row styles (no flag cues); a new row is also spoken as « Nouvelle » (legacy has no accessibility text, #1160);
+// « Signaler » in the row menu (#1123).
 /// The Alertes Qualitay list: one row per report, bold while new, opening the reported message.
 struct QualityAlertsView: View {
     let model: QualityAlertsModel
@@ -16,6 +17,10 @@ struct QualityAlertsView: View {
     @State private var visit: QualityAlertsVisit
     /// The row « Page numéro… » asks about (#1710).
     @State private var pagePrompt: TopicSummary?
+    /// The row « Signaler » asks about (#1123).
+    @State private var reporting: QualityAlertsModel.Row?
+    @State private var external: ExternalLink?
+    @Environment(\.openURL) private var openURL
 
     init(model: QualityAlertsModel, environment: AppEnvironment) {
         self.model = model
@@ -53,13 +58,31 @@ struct QualityAlertsView: View {
         }
         .appScreenBackground()
         .modifier(TopicPagePrompt(topic: $pagePrompt, open: { topic, opening in openPage?(topic, opening) }))
+        .alert(QualityAlertReport.title, isPresented: isReporting, presenting: reporting) { row in
+            Button(AlertVerbs.cancel, role: .cancel) {}
+            Button(AlertVerbs.openSupport) { report(row) }
+        } message: { _ in
+            Text(QualityAlertReport.message)
+        }
+        .webLinkOpener($external)
         .pullToRefresh(isRefreshing: model.isLoading) { await model.loader.didUpdate { await model.load() } }
         .sceneAwareListLoad(visit, id: 0)
     }
 
     /// The shared quick-action menu; the entries that open a page need the detail column (hidden without it, #1162).
-    private func rowMenu(_ row: QualityAlertsModel.Row) -> some View {
+    /// « Signaler » follows them on every row, a link the app cannot open included: it is about the alert's own text (#1123).
+    @ViewBuilder private func rowMenu(_ row: QualityAlertsModel.Row) -> some View {
         TopicRowMenu(topic: row.summary, context: .plusList, open: openPage, askPage: { pagePrompt = $0 })
+        Section {
+            Button(QualityAlertReport.entryTitle, systemImage: QualityAlertReport.symbol) { reporting = row }
+        }
+    }
+
+    private var isReporting: Binding<Bool> { Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }) }
+
+    private func report(_ row: QualityAlertsModel.Row) {
+        QualityAlertReport.confirm(row, defaultBrowser: environment.reader.settings.opensLinksInDefaultBrowser())
+            .open(in: $external, openURL: openURL)
     }
 
     /// Opens a page the menu or the page prompt named, as the entry's reader; nil without a detail column.

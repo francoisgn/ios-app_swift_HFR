@@ -1,4 +1,4 @@
-// Builds ../hero.jpg (2400 wide, at most 500 KB) from the App Store product page header (option C2,
+// Builds ../banner.jpg (2400 wide, at most 500 KB) from the App Store product page header (option C2,
 // ../appstore/creative/product-page-header.png, 3840×1646), and ../social-preview.png (1280×640) from social.html.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -35,11 +35,11 @@ async function open(browser, file, width, height, dpr) {
   for (let quality = 90; ; quality -= 2) {
     const jpeg = await hero.screenshot({ type: 'jpeg', quality });
     if (jpeg.length <= HERO_MAX_BYTES) {
-      fs.writeFileSync(out('hero.jpg'), jpeg);
-      console.log(`wrote hero.jpg (${HERO_WIDTH}×${heroHeight}, quality ${quality}, ${jpeg.length} bytes)`);
+      fs.writeFileSync(out('banner.jpg'), jpeg);
+      console.log(`wrote banner.jpg (${HERO_WIDTH}×${heroHeight}, quality ${quality}, ${jpeg.length} bytes)`);
       break;
     }
-    if (quality <= 60) throw new Error('hero.jpg is over 500 KB at quality 60: nothing written');
+    if (quality <= 60) throw new Error('banner.jpg is over 500 KB at quality 60: nothing written');
   }
 
   const social = await open(browser, 'social.html', 1280, 640, 1);

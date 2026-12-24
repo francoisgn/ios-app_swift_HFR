@@ -2,9 +2,12 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (aboutSection) @ 87fe0d1c. Differences: version, topic links, changelog and
 // credits on one screen, opened by the Plus entry "Crédits" (operator decision 2026-10-28, GAP-151, LOT-120 spec).
-/// About (LOT-120): the version and build, the app's two HFR topics (opened in the reader), the changelog and the credits.
+/// About (LOT-120): the version and build, the app's privacy policy and support pages (#1120), its two HFR topics (opened in the
+/// reader), the changelog and the credits.
 struct AboutView: View {
     @State private var model: AboutModel
+    @State private var external: ExternalLink?
+    @Environment(\.openURL) private var openURL
     private let services: ReaderServices
     private let composer: ComposerServices?
 
@@ -22,6 +25,18 @@ struct AboutView: View {
         List {
             ThemedSection("Version") {
                 VersionRow()
+            }
+            // #1120: the app's own policy and support pages (App Review guideline 5.1.1(i)), signed in or out.
+            ThemedSection("Aide et confidentialité") {
+                ForEach(AppWebPage.allCases, id: \.self) { page in
+                    Button { open(page) } label: {
+                        HStack {
+                            Label(page.title, systemImage: page.symbol).foregroundStyle(Color.primary)
+                            Spacer()
+                            MenuRowChevron()
+                        }
+                    }
+                }
             }
             ThemedSection("Sujets HFR+") {
                 ForEach(AboutTopicLink.allCases, id: \.self) { link in
@@ -69,6 +84,11 @@ struct AboutView: View {
                 ReaderUnavailableView(title: "Sujet introuvable")
             }
         }
+        .webLinkOpener($external)
+    }
+
+    private func open(_ page: AppWebPage) {
+        page.action(defaultBrowser: services.settings.opensLinksInDefaultBrowser()).open(in: $external, openURL: openURL)
     }
 }
 
