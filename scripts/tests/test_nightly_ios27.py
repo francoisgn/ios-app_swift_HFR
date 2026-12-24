@@ -270,6 +270,7 @@ class RunTests(unittest.TestCase):
                 # Lines of real logs (jobs 159207892877, 152765291794, 159207892846), then the formats no log here showed.
                 ('✘ Test "Deep nesting does not overflow the stack" failed after 49.914 seconds with 1 issue.', '"Deep nesting does not overflow the stack"'),
                 ("2026-12-14 16:26:43.475666+0000 Swi✘ Test aTest(change:layout:) recorded an issue with 2 arguments", "aTest(change:layout:)"),
+                ("✘ Test aTest(portrait:tab:) with 6 test cases failed after 9.1 seconds with 1 issue.", "aTest(portrait:tab:)"),
                 ("  an out-of-date resolved file was detected at /Users/x, which", "an out-of-date resolved file was detected"),
                 ("\x1b[31m/Users/r/App/A.swift:3:9: error: cannot find 'x' in scope\x1b[0m", "A.swift:3:9: error: cannot find 'x' in scope"),
                 ("Test Case '-[T aTest]' failed (0.1 seconds).", "-[T aTest]"),

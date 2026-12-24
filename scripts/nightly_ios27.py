@@ -45,7 +45,7 @@ MAX_FAILURES, MAX_NAME = 40, 200
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 FAILURES = (
-    re.compile(r"✘ Test (?!run with )(.+?) (?:recorded an issue|failed after)\b"),              # Swift Testing
+    re.compile(r"✘ Test (?!run with )(.+?)(?: with \d+ test cases?)? (?:recorded an issue|failed after)\b"),  # Swift Testing
     re.compile(r"Test [Cc]ase '(.+?)' failed\b"),                                               # XCTest
     re.compile(r"(Restarting after unexpected exit, crash, or test timeout in .+?)(?:;|$)"),   # xcodebuild
     re.compile(r"^\S*?([^/\s]+:\d+:\d+: (?:fatal )?error: .+)"),                                # compiler
