@@ -190,13 +190,17 @@ struct AppThemeTests {
         let model = try Self.swiftModel(InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 1100, height: 700)
-        window.rootViewController = UIHostingController(rootView: SplitRoot(model: model))
+        let host = UIHostingController(rootView: SplitRoot(model: model))
+        SplitColumns.expand(host)
+        window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
-        // Left, middle and right thirds: the three columns.
-        let columnXs: [CGFloat] = [60, 500, 900]
-        let shown = await until { columnXs.allSatisfy { Self.near(pixel(of: window, x: $0), Self.swiftDarkRed) } }
-        #expect(shown, "columns: \(columnXs.map { pixel(of: window, x: $0) })")
+        let reds = { SplitColumns.points(in: window).map { pixel(of: window, x: $0.x, y: window.bounds.maxY - $0.y) } }
+        let shown = await until {
+            let shownReds = reds()
+            return shownReds.count == 3 && shownReds.allSatisfy { Self.near($0, Self.swiftDarkRed) }
+        }
+        #expect(shown, "columns: \(reds()) at \(SplitColumns.points(in: window))")
     }
 }
 

@@ -119,3 +119,5 @@ jobs:
           -only-testing:SwiftHFRTests/LargeTitleScrollHostedTests
           -only-testing:SwiftHFRTests/FavorisScrollHostedTests
           -only-testing:SwiftHFRTests/TabReselectHostedTests
+          -only-testing:SwiftHFRTests/AppThemeTests
+          -only-testing:SwiftHFRTests/ThemeEngineWindowTests
