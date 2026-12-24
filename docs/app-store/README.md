@@ -3,22 +3,25 @@
 What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
 [assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
 of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
-`fd4e08a9` (2026-12-23); read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
 | Part | Where in App Store Connect | State on 2026-12-23 |
 |---|---|---|
-| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is; four sentences to change first: #1103 |
+| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is (2026-12-23, wording of #1103) |
 | [Review notes](#app-review-notes) | version page › App Review Information › Notes | to paste |
 | [App Privacy](#app-privacy) | App Privacy | to answer and publish |
-| [Age rating](#age-rating) | App Information › Age Ratings | to answer |
+| [Age rating](#age-rating) | App Information › Age Ratings | answered as below (2026-12-23) |
 | [Other fields](#other-fields) | App Information, version page | to fill |
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120
-(privacy policy link in the app, guideline 5.1.1(i)), #1121 (blocking cannot be found signed out), #1123 (the text of an Alerte
-Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #1121 change the app, so they need a new build. The notes below describe the app as it is at that commit.
+The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
+
+- #1119: the privacy manifest declares Search History, as App Privacy does.
+- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
+- #1121: signed out, a tap on an author offers to sign in to block.
+- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
 
 ## App Review notes
 
@@ -26,18 +29,18 @@ Qualitay cannot be reported, guideline 1.2: the operator's decision). #1119 to #
 2.1(a) asks for demo account information when an app has a login, so App Review may still ask for it.
 
 ```text
-HFR β is an independent client for the French forum forum.hardware.fr (HFR), made by a member of the forum. It is not published by HardWare.fr. The interface and the content are in French.
+HFR β is an independent client for the French forum forum.hardware.fr (HFR), made by a member of the forum. It is not published by HardWare.fr. The interface and the content are in French. The "β" is part of the app's name. This is a final version, not a beta.
 
 NO ACCOUNT IS NEEDED TO READ
 Open the "Catégories" tab, choose a category, then a topic. Categories, topic lists, topics, images and videos all work signed out. The app does not create accounts: a user signs in with an existing account of the forum. We do not provide a demo account. The features below marked (account) need a forum account; the "Favoris" and "Messages" tabs show a sign-in prompt without one.
 (account): replying, quoting, editing, creating a topic, private messages, favourites, the moderator alert form, the block list.
 
 USER-GENERATED CONTENT
-Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below.
+Topics, messages and private messages belong to the forum, which has its own rules and its own moderation team; the app posts them only through the forum's own forms. One list comes from elsewhere: Plus > "Alertes Qualitay", short public notes by members that point to noteworthy forum messages, held by a separate community service. Opening one leads to the forum message, which can be reported as below. To report the text of the note itself: long press it, then "Signaler" and "Ouvrir l’assistance"; the app copies a reference to the note and opens our support page, where a request (public, GitHub account needed) reaches us; we pass it on to that service.
 - Report: tap "+" on a message, then "Alerter". Signed out, the app prepares an email to the forum's moderators with a link to the message, which the user sends from their mail app. Signed in, it opens the forum's moderator alert form ("Alerte Modération"): write a reason, then "Envoyer".
-- Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". The list is managed in Plus > Réglages > "Liste noire".
+- Block (account): tap the author of a message to open their profile, then "Ajouter à la liste noire". That member's messages are then collapsed behind "Message masqué". Signed out, the same tap offers "Connecte-toi pour bloquer", which opens the sign-in screen. The list is managed in Plus > Réglages > "Liste noire".
 - Rules: Plus > "Charte du forum" shows the forum's rules, which every member accepts on registration.
-- Contact: the support page linked from the App Store listing.
+- Contact: Plus > "Crédits" > "Assistance" opens our support page, also linked from the App Store listing. The privacy policy is in the same place ("Politique de confidentialité").
 - Account: Plus > "Supprimer mon compte" links to the forum's own procedure and erases the account's data from the device.
 
 EXTERNAL SERVICES
@@ -54,7 +57,8 @@ NOTIFICATIONS
 New private message notifications (account) are local: the app checks the forum in the background. There is no push server.
 ```
 
-Optional last line, if the operator agrees (#1103): `The "β" is part of the app's name. This is a final version, not a beta.`
+Name (operator, 2026-12-23, #1103): the notes say that « β » is part of it. The icon family named « Beta » stays, in the app and in the
+screenshots.
 
 Left out: the App Review configuration of LOT-159 R1 to R8 (a hidden forum category and refused search words), by operator
 decision D5, whose risk under guideline 2.3.1 is written there.
@@ -73,8 +77,8 @@ Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
 Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
 an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
-user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md), whose « Data Not Collected » is replaced
-by this decision (#1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
+user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md). The privacy manifest declares the same data
+type (`PrivacyInfo.xcprivacy`, #1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
 project cannot read; the app uses no other iCloud storage.
 
 ## Age rating
@@ -82,7 +86,8 @@ project cannot read; the app uses no other iCloud storage.
 Definitions read on 2026-12-23 on
 [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
 Expected result: **16+**, from unrestricted web access. The code settles the first table; how often a theme appears in a
-forum's messages cannot be read in the code, so the second table is a proposal the operator confirms.
+forum's messages cannot be read in the code, so the second table was confirmed by the operator (2026-12-23).
+The API still returns the scale used before iOS 26 (17+, and 18+ in France, for these answers); the app needs iOS 26.
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -97,7 +102,7 @@ forum's messages cannot be read in the code, so the second table is a proposal t
 | Gambling, simulated gambling, contests, loot boxes | No / None | no such feature |
 | Dating and relationships | No | no such feature |
 
-| Theme, from members' messages and GIFs | Proposed | Rating |
+| Theme, from members' messages and GIFs | Answered | Rating |
 |---|---|---|
 | Profanity or crude humor | Frequent | 13+ |
 | Horror or fear | Infrequent | 9+ |
@@ -141,7 +146,7 @@ AMÉLIORÉ
 CORRIGÉ
 • …
 
-Une remarque, un bug ? La page d'assistance est liée depuis la fiche de l'app.
+Une remarque, un bug ? La page d'assistance est dans Plus › Crédits › Assistance.
 ```
 
 ## TestFlight notes

@@ -69,6 +69,7 @@ struct FilteredPostsMenuModelTests {
         let options = menus().0.renderOptions()
         #expect(options.showsMessageMenus)
         #expect(options.showsAuthorMenus)
+        #expect(!options.authorsOpenProfiles, "no « Profil » here: every author opens the menu")
     }
 
     @Test func anotherMembersPostCanBeReported() async throws {

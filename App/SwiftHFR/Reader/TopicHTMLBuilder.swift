@@ -36,6 +36,9 @@ struct ReaderRenderOptions: Equatable, Sendable {
     var showsMessageMenus = false
     /// Make each author tappable (legacy avatar popup). Off until an author-menu handler is registered.
     var showsAuthorMenus = false
+    /// The author of a message with a profile link opens it (#652); off when every author opens the author menu (signed out,
+    /// #1121; the filtered posts), so the button is announced as a menu.
+    var authorsOpenProfiles = true
     /// Message layout (`theme_style`): the legacy default is modern (`AppSettingsView.swift:98` @ 2440d79 reads 1).
     var style = ThemeStyle.modern
     /// Who is highlighted, collapsed or allowlisted (LOT-117); nothing by default.
@@ -161,7 +164,8 @@ enum TopicHTMLBuilder {
             // The author opens the profile when the message links to it, the author's menu otherwise (#652; legacy: the avatar and
             // the pseudo both did); only the menu is announced as one. The numbers are ours, never page text.
             html += "<button type=\"button\" class=\"author menu-author\" data-menu=\"avatar\" data-post=\"\(message.numreponse)\""
-            html += message.actions.profileMemberID == nil ? " aria-haspopup=\"menu\">\(author)</button>" : ">\(author)</button>"
+            let opensProfile = options.authorsOpenProfiles && message.actions.profileMemberID != nil
+            html += opensProfile ? ">\(author)</button>" : " aria-haspopup=\"menu\">\(author)</button>"
         } else {
             html += "<span class=\"author\">\(author)</span>"
         }
