@@ -8,19 +8,20 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 
 | Part | Where in App Store Connect | State on 2026-12-23 |
 |---|---|---|
-| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is; four sentences to change first: #1103 |
+| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is (2026-12-23, wording of #1103) |
 | [Review notes](#app-review-notes) | version page › App Review Information › Notes | to paste |
 | [App Privacy](#app-privacy) | App Privacy | to answer and publish |
-| [Age rating](#age-rating) | App Information › Age Ratings | to answer |
+| [Age rating](#age-rating) | App Information › Age Ratings | answered as below (2026-12-23) |
 | [Other fields](#other-fields) | App Information, version page | to fill |
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
 | [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
 
-To settle before a submission: #1103 (the listing calls the app a beta, guideline 2.2), #1119 (privacy manifest), #1120 (privacy policy link in the app, guideline 5.1.1(i)), #1123 (the text of an Alerte Qualitay cannot be reported, guideline 1.2).
-
 The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
 
+- #1119: the privacy manifest declares Search History, as App Privacy does.
+- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
 - #1121: signed out, a tap on an author offers to sign in to block.
+- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
 
 ## App Review notes
 
@@ -84,7 +85,8 @@ project cannot read; the app uses no other iCloud storage.
 Definitions read on 2026-12-23 on
 [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
 Expected result: **16+**, from unrestricted web access. The code settles the first table; how often a theme appears in a
-forum's messages cannot be read in the code, so the second table is a proposal the operator confirms.
+forum's messages cannot be read in the code, so the second table was confirmed by the operator (2026-12-23).
+The API still returns the scale used before iOS 26 (17+, and 18+ in France, for these answers); the app needs iOS 26.
 
 | Question | Answer | Evidence |
 |---|---|---|
