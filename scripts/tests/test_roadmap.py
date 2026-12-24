@@ -210,6 +210,28 @@ class Boards(unittest.TestCase):
         self.assertTrue(all(not generate.done(l) for l in waiting))
 
 
+class ThisRepository(unittest.TestCase):
+    """#1009: the tools act on this repository; a number from before 2026-12-11 stays an ezzz/HFRnow link (AGENTS.md §8)."""
+    HERE, OLD = "francoisgn/ios-app_swift_HFR", "ezzz/HFRnow"
+
+    def test_the_tracker_tools_read_and_write_here(self):
+        self.assertEqual((sync_state.REPO, hygiene.REPO), (self.HERE, self.HERE))
+
+    def test_rendered_boards_link_files_here_and_old_issue_numbers_there(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for post, repo in (("324", self.OLD), ("4242", self.HERE)):  # the default board number, then one of this repository
+                r = subprocess.run([sys.executable, str(ROADMAP / "render.py"), post, d], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                text = "".join((Path(d) / n).read_text(encoding="utf-8") for n in ("post-mvp.md", "m1-166.md"))
+                self.assertIn(f"[#{post}](https://github.com/{repo}/issues/{post})", text)
+                self.assertIn(f"https://github.com/{self.HERE}/blob/dev-swift/AGENTS.md", text)
+                self.assertIn(f"https://raw.githubusercontent.com/{self.HERE}/dev-swift/docs/assets/", text)
+                self.assertNotRegex(text, rf"{self.OLD}/(blob/)?dev-swift")
+                self.assertIn(f"https://github.com/{self.OLD}/issues/166)", text)
+                self.assertIn(f"https://github.com/{self.OLD}/issues/368)", text)
+
+
 class Hygiene(unittest.TestCase):
     def setUp(self):
         self.lots = lots_of(md_row("001", 1), md_row("002", 2, deps="001"), md_row("003", 3, deps="001, 002"),
@@ -271,8 +293,8 @@ class Hygiene(unittest.TestCase):
         closed = {"state": "closed", "labels": [{"name": "status: ready"}, {"name": "status: needs-triage"}, {"name": "type: lot"}]}
         act = {"kind": "unlabel", "issue": 5, "labels": ["status: ready", "status: needs-triage", "status: claimed"]}
         calls, out = self._apply(closed, [act])
-        self.assertEqual(calls, [("DELETE", "repos/ezzz/HFRnow/issues/5/labels/status:%20needs-triage"),
-                                 ("DELETE", "repos/ezzz/HFRnow/issues/5/labels/status:%20ready")])  # `claimed` is not on the issue any more: no call
+        self.assertEqual(calls, [("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels/status:%20needs-triage"),
+                                 ("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels/status:%20ready")])  # `claimed` is not on the issue any more: no call
         self.assertIn("status labels removed from closed issues: 2", out)
 
     def test_apply_leaves_an_issue_reopened_meanwhile_alone(self):
@@ -325,9 +347,9 @@ class Hygiene(unittest.TestCase):
     def test_apply_claim_adds_the_label_first_then_drops_the_others(self):
         calls, out = self._apply({"state": "open", "labels": [{"name": "status: ready"}, {"name": "status: blocked"}]},
                                  [{"kind": "claim", "issue": 5, "pr": 9, "drop": ["status: ready", "status: blocked"]}])
-        self.assertEqual(calls, [("POST", "repos/ezzz/HFRnow/issues/5/labels"),
-                                 ("DELETE", "repos/ezzz/HFRnow/issues/5/labels/status:%20blocked"),
-                                 ("DELETE", "repos/ezzz/HFRnow/issues/5/labels/status:%20ready")])
+        self.assertEqual(calls, [("POST", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels"),
+                                 ("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels/status:%20blocked"),
+                                 ("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels/status:%20ready")])
         calls, out = self._apply({"state": "closed", "labels": []}, [{"kind": "claim", "issue": 5, "pr": 9, "drop": []}])
         self.assertEqual(calls, [])  # closed meanwhile
         self.assertIn("skip (closed meanwhile)", out)
@@ -367,7 +389,7 @@ class Hygiene(unittest.TestCase):
     def test_apply_claim_drops_every_status_label_found_on_the_re_read(self):
         calls, _ = self._apply({"state": "open", "labels": [{"name": "status: claimed"}, {"name": "status: ready"}]},
                                [{"kind": "claim", "issue": 5, "pr": 9, "drop": []}])  # `ready` was added after the analysis
-        self.assertEqual(calls, [("DELETE", "repos/ezzz/HFRnow/issues/5/labels/status:%20ready")])
+        self.assertEqual(calls, [("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/5/labels/status:%20ready")])
 
     def test_unblock_without_a_known_pr_is_only_reported(self):
         issues = [issue(1, "closed"), issue(2, labels=["status: blocked"], body="### Blocked by\n\n#1\n")]
@@ -606,7 +628,7 @@ class Hygiene(unittest.TestCase):
         with mock.patch.object(hygiene.subprocess, "run", side_effect=runs), mock.patch.object(hygiene, "gh", fake), \
                 contextlib.redirect_stdout(io.StringIO()):
             hygiene.apply([{"kind": "unblock", "issue": 2, "lot": "LOT-002", "pr": 10}])
-        self.assertNotIn(("DELETE", "repos/ezzz/HFRnow/issues/2/labels/status:%20ready"), calls)  # `ready` is its only status now
+        self.assertNotIn(("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/2/labels/status:%20ready"), calls)  # `ready` is its only status now
 
     def test_a_closed_unmerged_pr_on_another_base_is_reported(self):
         stub = {**issue(12, "closed"), "pull_request": {"merged_at": None}}
@@ -631,8 +653,8 @@ class Hygiene(unittest.TestCase):
         with mock.patch.object(hygiene.subprocess, "run", side_effect=[first, got]), mock.patch.object(hygiene, "gh", fake), \
                 contextlib.redirect_stdout(out):
             hygiene.apply([{"kind": "unblock", "issue": 2, "lot": "LOT-002", "pr": 10}])
-        self.assertEqual(calls[-1], ("DELETE", "repos/ezzz/HFRnow/issues/2/labels/status:%20ready"))  # one status again
-        self.assertNotIn(("POST", "repos/ezzz/HFRnow/issues/2/comments"), calls)
+        self.assertEqual(calls[-1], ("DELETE", "repos/francoisgn/ios-app_swift_HFR/issues/2/labels/status:%20ready"))  # one status again
+        self.assertNotIn(("POST", "repos/francoisgn/ios-app_swift_HFR/issues/2/comments"), calls)
         self.assertIn("FAILED", out.getvalue())
 
     def test_an_on_hold_issue_is_never_moved_by_the_sweep(self):
