@@ -38,7 +38,7 @@ fi
 if [ "$1 $2" = "pr comment" ]; then
   [ -z "${STUB_COMMENT_FAILS:-}" ] || exit 1
   while [ $# -gt 0 ]; do [ "$1" = "--body" ] && printf '%s' "$2" >"$STUB_DIR/comment.txt"; shift; done
-  echo "https://github.com/ezzz/HFRnow/pull/7#issuecomment-4242"
+  echo "https://github.com/francoisgn/ios-app_swift_HFR/pull/7#issuecomment-4242"
   exit 0
 fi
 if [ "$1" = "api" ]; then
@@ -415,10 +415,10 @@ class MacCITests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         app, engine = self.statuses()
         for row, context in ((app, "app-tests/mac"), (engine, "engine-tests/mac")):
-            self.assertIn(f"api -X POST repos/ezzz/HFRnow/statuses/{self.head} ", row)
+            self.assertIn(f"api -X POST repos/francoisgn/ios-app_swift_HFR/statuses/{self.head} ", row)
             self.assertIn("-f state=success", row)
             self.assertIn(f"-f context={context}", row)
-            self.assertIn("-f target_url=https://github.com/ezzz/HFRnow/pull/7#issuecomment-4242", row)
+            self.assertIn("-f target_url=https://github.com/francoisgn/ios-app_swift_HFR/pull/7#issuecomment-4242", row)
         self.assertIn("-f description=2997 passed / 0 failed, Release build OK, Xcode 27.2 (27B52), simulator iPhone 18 Pro iOS 27.2", app)
         self.assertIn("-f description=swift test OK, iOS 27 simulator build OK, Xcode 27.2 (27B52)", engine)
         self.assertIn("Local engine run:", self.comment())
@@ -471,7 +471,7 @@ class MacCITests(unittest.TestCase):
         self.assertIn("Could not post the result comment", result.stdout)
         self.assertNotIn("Posted on #7", result.stdout)
         for row in self.statuses():
-            self.assertIn("-f target_url=https://github.com/ezzz/HFRnow/pull/7 ", row + " ")
+            self.assertIn("-f target_url=https://github.com/francoisgn/ios-app_swift_HFR/pull/7 ", row + " ")
 
     def test_a_failed_job_wins_over_a_failed_status_post(self):
         result = self.run_script(PR, "--ignore-load", "--post", STUB_SWIFT_RC="1", STUB_API_FAILS="1")

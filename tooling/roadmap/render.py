@@ -3,8 +3,12 @@ from datetime import datetime,timezone
 from pathlib import Path
 import m5
 from generate import *
+from sync_state import REPO
 # usage: render.py [post-mvp issue number, default 324] [output dir, default tooling/roadmap/out]
 POST=sys.argv[1] if len(sys.argv)>1 else '324'
+# A `#N` from before 2026-12-11 is an ezzz/HFRnow number (AGENTS.md §8): #166, #368, #379, #413 and the default board stay
+# there. Any other board number passed on the command line is one of this repository.
+POST_REPO='ezzz/HFRnow' if POST=='324' else REPO
 OUT=Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parent/'out'  # never the repo root
 OUT.mkdir(parents=True,exist_ok=True)
 DATE=GENERATED_AT or datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')  # the state snapshot's time
@@ -64,16 +68,16 @@ LEGEND='''### Legend
 - 🍎 Mac: app lot, needs Xcode on the maintainer's Mac.
 - ☁️ cloud: engine lot, any cloud session with `swift test`.
 - 🤝 external: open to contributors' agents (`external: ready`).
-- 💡 FEAT-xxx: a feature proposal (credit in [FEATURES.md](https://github.com/ezzz/HFRnow/blob/dev-swift/docs/FEATURES.md)).
+- 💡 FEAT-xxx: a feature proposal (credit in [FEATURES.md](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/FEATURES.md)).
 - 🔥 high: high priority.
 
-**Routing** is author → reviewer ([AGENTS.md §6](https://github.com/ezzz/HFRnow/blob/dev-swift/AGENTS.md#6-model-routing-which-agent-does-what)): the reviewer is never the author model.
+**Routing** is author → reviewer ([AGENTS.md §6](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/AGENTS.md#6-model-routing-which-agent-does-what)): the reviewer is never the author model.
 
 ### Definition of done (every lot)
 
 A lot is ✅ only when all of these hold:
 1. Its issue's **acceptance criteria** are met. They are that lot's own definition of done: open the issue linked in its row.
-2. [AGENTS.md §9](https://github.com/ezzz/HFRnow/blob/dev-swift/AGENTS.md#9-definition-of-done):
+2. [AGENTS.md §9](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/AGENTS.md#9-definition-of-done):
    - the code is in the right module;
    - tests exist (differential tests for ported logic);
    - CI is green;
@@ -98,7 +102,7 @@ def triage():
         for l in sorted(ms,key=n):
             if state(l)[1].startswith('🟨'): out.append(f"{l} #{rows[l]['issue']}")
     return out
-TRIAGE=(f"## 🟨 Triage ({len(triage())})\n\nThese lots have every dependency merged but are still labelled `status: blocked`: name the capture they wait on in their `### Blocked by` section, move them to `status: on-hold` if a decision holds them, or to `status: ready`:\n\n"+' · '.join(triage())+'\n') if triage() else '_Triage of 2026-10-29: the 23 lots left `status: blocked` after their dependencies merged were sorted (14 ready, 9 wait on a capture). The procedure that keeps labels right is in [ORCHESTRATION.md](https://github.com/ezzz/HFRnow/blob/dev-swift/docs/agents/ORCHESTRATION.md)._\n'
+TRIAGE=(f"## 🟨 Triage ({len(triage())})\n\nThese lots have every dependency merged but are still labelled `status: blocked`: name the capture they wait on in their `### Blocked by` section, move them to `status: on-hold` if a decision holds them, or to `status: ready`:\n\n"+' · '.join(triage())+'\n') if triage() else '_Triage of 2026-10-29: the 23 lots left `status: blocked` after their dependencies merged were sorted (14 ready, 9 wait on a capture). The procedure that keeps labels right is in [ORCHESTRATION.md](https://github.com/francoisgn/ios-app_swift_HFR/blob/dev-swift/docs/agents/ORCHESTRATION.md)._\n'
 post=f'''### Summary
 
 As a maintainer or contributor, I want **one board per milestone after the MVP**, so that I can see at a glance:
@@ -112,7 +116,7 @@ _Snapshot {DATE}, rebuilt by the steward from `docs/LOTS.md` and the issue and P
 ### Milestones
 
 {M_TABLE}
-![SwiftHFR milestones](https://raw.githubusercontent.com/ezzz/HFRnow/dev-swift/docs/assets/roadmap-milestones.svg)
+![SwiftHFR milestones](https://raw.githubusercontent.com/francoisgn/ios-app_swift_HFR/dev-swift/docs/assets/roadmap-milestones.svg)
 
 {LEGEND}
 {board(M2,'M2 · Read & reply complete','📖','M2')}
@@ -146,7 +150,7 @@ m1=f'''### Summary
 
 As a member of HFR, I want a first usable SwiftHFR build on TestFlight: log in, browse forums, topics and flags, read a topic, and reply. That way the new app can be tried before the full legacy parity.
 
-**This issue is the 🚀 M1 · MVP board.** The milestones after it (📖 M2 read & reply complete, ⚙️ M3 engine complete, 🏁 M4 final version) are on [#{POST}](https://github.com/ezzz/HFRnow/issues/{POST}), together with the legend and the definition of done.
+**This issue is the 🚀 M1 · MVP board.** The milestones after it (📖 M2 read & reply complete, ⚙️ M3 engine complete, 🏁 M4 final version) are on [#{POST}](https://github.com/{POST_REPO}/issues/{POST}), together with the legend and the definition of done.
 
 _Snapshot {DATE}._
 
@@ -161,7 +165,7 @@ _Snapshot {DATE}._
 - #322 (light, dark and Dynamic Type XL checks) is done;
 - #344 (hand checks owed by cloud merges: #307 signed-out MP reader, #303 Plus navigation) passes; it blocks LOT-161.
 
-![SwiftHFR milestones](https://raw.githubusercontent.com/ezzz/HFRnow/dev-swift/docs/assets/roadmap-milestones.svg)
+![SwiftHFR milestones](https://raw.githubusercontent.com/francoisgn/ios-app_swift_HFR/dev-swift/docs/assets/roadmap-milestones.svg)
 
 ### 🔄 Ongoing
 
