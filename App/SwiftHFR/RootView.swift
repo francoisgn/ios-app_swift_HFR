@@ -1,3 +1,4 @@
+import HFRStorage
 import SwiftUI
 
 /// Root screen: the root navigation (tab bar or sidebar), built on the current account's session (LOT-081, LOT-170).
@@ -12,10 +13,20 @@ struct RootView: View {
     @Environment(\.sharedPrivateMessageCounts) private var messageCounts
     /// Only one window presents the import summary (LOT-146).
     private let summaryGate = SceneGate(key: "legacyImportSummary")
-    @State private var built: (generation: Int, environment: AppEnvironment)?
+    @State private var built: Built?
     /// Where the user was: a new session generation rebuilds the navigation but keeps the tab or destination (legacy keeps it,
     /// `MainWindow.swift:1276-1278`). Nil until the first creation, which applies the start-screen setting.
     @State private var lastDestination: SidebarDestination?
+    /// A root of this window has been on screen: the ones after it bring no reading back (LOT-145).
+    @State private var readingIsSettled = false
+
+    /// The navigation shown, built for one session generation.
+    private struct Built {
+        let generation: Int
+        let environment: AppEnvironment
+        /// Whose reading its window keeps (`readingOwner(of:settings:)`).
+        let readingOwner: String?
+    }
 
     /// What the root screen shows.
     enum Content: Equatable {
@@ -35,7 +46,10 @@ struct RootView: View {
             switch Self.content(hasNavigation: built != nil, importIsRunning: legacyImport.isRunning) {
             case .navigation:
                 if let built {
-                    RootNavigationView(environment: built.environment, lastDestination: $lastDestination)
+                    RootNavigationView(
+                        environment: built.environment, lastDestination: $lastDestination, readingOwner: built.readingOwner,
+                        readingIsSettled: $readingIsSettled
+                    )
                         .environment(\.memberAvatars, built.environment.memberAvatars)
                         .id(built.generation)
                 }
@@ -69,12 +83,23 @@ struct RootView: View {
     private func rebuild() {
         guard accounts.hasRestored else { return }
         let generation = accounts.currentSessionGeneration
-        built = (
-            generation,
-            AppEnvironment.current(
+        built = Built(
+            generation: generation,
+            environment: AppEnvironment.current(
                 of: accounts, avatarRefresh: avatarRefresh, privateMessageCount: messageCounts?.count(forGeneration: generation)
-            )
+            ),
+            readingOwner: Self.readingOwner(of: accounts)
         )
+    }
+
+    /// Whose reading this window keeps and may bring back (LOT-145). Asked at each session generation, so a sign-out or another
+    /// account voids what every window saved. None while the account store cannot be read: nobody signed out, so nothing is voided.
+    static func readingOwner(of accounts: AccountsModel, settings: any SettingsStore = UserDefaultsSettingsStore()) -> String? {
+        #if DEBUG
+        if CaptureMode.isActive { return nil }
+        #endif
+        if accounts.current == nil, accounts.storeProblem != nil { return nil }
+        return ReadingOwnerStore(settings: settings).token(for: accounts.current?.id)
     }
 }
 

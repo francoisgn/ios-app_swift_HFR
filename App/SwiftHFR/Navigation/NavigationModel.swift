@@ -31,10 +31,14 @@ final class NavigationModel {
     /// the topic reopens fresh, not under a page its links had pushed (#512, #1089).
     var selectedTopic: TopicSummary? {
         didSet {
+            if resumedTopicID != nil, selectedTopic?.id != resumedTopicID { resumedTopicID = nil }
             selectionCount += 1
             readerSlot.selectionChanged(to: selectedTopic?.id)
         }
     }
+    /// The topic a relaunch brought back (LOT-145), while it stays selected: no row was tapped, so the list's own push and pop do not
+    /// follow it, and the collapsed split does (`FavoritesTabView`).
+    private(set) var resumedTopicID: TopicSummary.ID?
     /// How many times a topic was chosen, the one already open included: `didSet` runs on a write of an equal value, which
     /// `selectedTopic` itself cannot tell. The Duo's portrait split closes its list column on each (legacy `selectTopic`,
     /// `MainWindow.swift:2213-2217` @ 87fe0d1c, #1852).
@@ -179,6 +183,20 @@ final class NavigationModel {
     func open(_ topic: TopicSummary, at opening: TopicOpening) {
         readerSlot.open(id: topic.id, at: opening)
         selectedTopic = topic
+    }
+
+    /// Opens the topic that was being read when iOS ended the app (LOT-145). No list row stands behind it: the selection carries its
+    /// number only, and the reader takes the title from the page.
+    func resume(_ place: ReadingPlace) -> TopicReaderModel? {
+        let topic = TopicSummary(topicID: place.topic, title: "", path: "", currentPage: place.page)
+        open(topic, at: TopicOpening(target: ReaderTarget(source: .topic(place.topic), page: place.page), atMessage: place.message))
+        resumedTopicID = topic.id
+        return reader(for: topic)
+    }
+
+    /// The collapsed split went back to the list from the topic `resume(_:)` opened: it is closed, as a row's selection is.
+    func resumedTopicDidClose() {
+        if resumedTopicID != nil { selectedTopic = nil }
     }
 }
 

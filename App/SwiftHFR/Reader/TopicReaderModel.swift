@@ -87,6 +87,10 @@ final class TopicReaderModel {
     /// The owed reload started when the last composer closed (tests await it).
     @ObservationIgnored private(set) var owedTask: Task<Void, Never>?
 
+    /// The message the web view last reported at the top of the screen, whoever reads (LOT-145); `readingPlace` checks that the page
+    /// still holds it.
+    var readingPost: Int?
+
     /// Where reading positions go (LOT-111); nil when logged out or in a preview.
     @ObservationIgnored var positions: (any ReaderPositionRecording)?
     /// Places the legacy reply draft the import left for this topic when a page of it is delivered (LOT-158); nil when logged
@@ -144,18 +148,20 @@ final class TopicReaderModel {
 
     /// A reader that will open `target`; nothing is fetched before `onAppear()`. With `opensAtLastMessage` the first load
     /// (and "Réessayer" after its failure) opens at the page's last message like a reply does, for a link that stands for
-    /// "the latest message" (legacy `#bas`) rather than for a message of its own.
+    /// "the latest message" (legacy `#bas`) rather than for a message of its own. With `opensAtMessage` it opens at that message,
+    /// or the first one after it, as a reload after an edit does: no separator (a reading brought back, LOT-145).
     init(
         target: ReaderTarget,
         title: String = "",
         source: any TopicPageSource,
         opensAtLastMessage: Bool = false,
+        opensAtMessage: Int? = nil,
         depth: Int = 0,
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
     ) {
         self.depth = max(depth, 0)
         self.requested = target
-        self.requestedAnchor = opensAtLastMessage ? .lastMessage : .target
+        self.requestedAnchor = opensAtLastMessage ? .lastMessage : opensAtMessage.map(AnchorRule.message) ?? .target
         self.initialTitle = title
         self.source = source
         self.renderOptions = renderOptions

@@ -17,6 +17,9 @@ struct RootNavigationView: View {
     /// Optional: previews and tests build a root without the accounts.
     @Environment(AccountsModel.self) private var accounts: AccountsModel?
     @State private var model: RootModel
+    /// The topic brought back after iOS ended the app, and what this window keeps for the next time (LOT-145).
+    @State private var resume: ReadingResumeModel
+    @Binding private var readingIsSettled: Bool
     /// Taps on MP notifications, taken once the root is built (LOT-140).
     @State private var notificationRouter = MPNotificationRouter.shared
     private let environment: AppEnvironment
@@ -29,20 +32,29 @@ struct RootNavigationView: View {
     /// The last destination, kept by `RootView` across session generations (the root is rebuilt on each).
     @Binding private var lastDestination: SidebarDestination?
 
+    /// `readingOwner` is whose reading the window keeps (`ReadingOwnerStore`; nil keeps none); `readingIsSettled` is kept by
+    /// `RootView` like `lastDestination`: only the window's first root on screen brings a reading back.
     init(
         environment: AppEnvironment, lastDestination: Binding<SidebarDestination?> = .constant(nil),
+        readingOwner: String? = nil, readingIsSettled: Binding<Bool> = .constant(true),
         store: any SettingsStore = UserDefaultsSettingsStore(), badges: any MPNotificationDelivering = MPNotificationCenter()
     ) {
         self.environment = environment
         self.badges = badges
         _lastDestination = lastDestination
-        _model = State(initialValue: RootModel(environment: environment, store: store, initial: lastDestination.wrappedValue))
+        _readingIsSettled = readingIsSettled
+        let model = RootModel(environment: environment, store: store, initial: lastDestination.wrappedValue)
+        _model = State(initialValue: model)
+        _resume = State(
+            initialValue: ReadingResumeModel(root: model, owner: readingOwner, isSettled: readingIsSettled.wrappedValue)
+        )
     }
 
     var body: some View {
         RootLayout(model: model, environment: environment)
         // Above the root, so the root and its lists know when the window is away (#1404).
         .tracksSceneAway()
+        .modifier(ReadingResumeFlow(model: resume, notifications: notificationRouter, isSettled: $readingIsSettled))
         .task { await model.forums.loadIfNeeded() }
         // A re-login in place keeps this root (same session object): the lists ask again whether the account is signed in (#1195).
         .onChange(of: accounts?.currentSessionChanges) {
@@ -100,6 +112,8 @@ struct RootNavigationView: View {
 
     private func takeNotification() {
         guard let destination = Self.takeNotification(phase: scenePhase, from: notificationRouter) else { return }
+        // Whichever sees the active window first, the notification wins over the topic brought back (LOT-145).
+        resume.notificationWillOpen()
         Task { await model.open(destination) }
     }
 
