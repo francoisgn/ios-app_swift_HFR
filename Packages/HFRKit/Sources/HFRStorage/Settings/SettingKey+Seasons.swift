@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 extension SettingKey {
     /// `season.noel.<year>.arrivalShown` (LOT-166, new): the Noël arrival of that season was shown (THEMES.md §5).
     public static func noelArrivalShown(year: Int) -> Setting<Bool> { .bool(noelKey(year, "arrivalShown"), default: false) }
