@@ -8,6 +8,7 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
 | `capture.py` | Polite capture of the pages listed in a manifest (operator-run, Mac) |
 | `flows.py` | Step-by-step capture of pages and write flows (login, form GET → POST), shared delay and budget |
 | `anonymize.py` | Anonymizer library, CLI and `check` verifier |
+| `own_message.py` | The fixed shape of a public page that holds an operator account's message (`own_message_topics`) |
 | `publish.py` | Raw captures → corpus files and `<id>.meta.json`, driven by the `corpus.d/` fragments |
 | `corpus.d/` | The corpus manifest, one `<batch>.json` per capture batch (`00-base.json` holds the former `corpus.json`): raw id → corpus id, slug, extension, private. A capture PR adds its own file and never edits another |
 | `local.example.json` | Template of the git-ignored `local.json` |
@@ -30,7 +31,8 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   "emails": ["operator@example.org"],
   "profile_ids": [111111, 222222],
   "extra_pseudos": ["Other Member Seen In Prose"],
-  "own_topics": [123456]
+  "own_topics": [123456],
+  "own_message_topics": [234567]
 }
 ```
 
@@ -48,6 +50,14 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   the edit form, the description, each line of the edit text (line breaks kept), the "Sujets relatifs" links and every
   date; `verify_own_topic` checks those positions on any page naming a fake own topic id. **Run `check --config` on such
   a batch**: `check --corpus` (no config) cannot recognise an own-topic page whose topic id was never aliased.
+- `own_message_topics` (optional): public topics of **other** members that hold a message of an operator account. Same
+  aliases as `own_topics` (topic id `9900101`…), and the page is cut to one shape whatever the real one (`own_message.py`,
+  #1174): page 3 of 3 in every link, field, title, pager and meta; two messages, another member's then the own one, with
+  nothing optional in the author cell; quote index 0 and 1; message ids `9919000001` and `9919000002` (`parents` always
+  `9919000000`); one row of related topics; on the edit form, one reviewed reply by another member and a one-line text.
+  **These values say nothing about the real page.** A shape the cut does not know, page 1 included, stops the anonymizer.
+  `verify_own_message` (in `check`, config-free) checks each of these positions, and refuses a public page with an own
+  message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic.
 
 ## What is replaced
 

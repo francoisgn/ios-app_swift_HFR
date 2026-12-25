@@ -1,0 +1,19 @@
+{
+  "id": "R1174b",
+  "account": "user1",
+  "method": "GET",
+  "url_template": "/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm",
+  "url": "https://forum.hardware.fr/hfr/apple/editer-9900101-9919000002-3.htm",
+  "final_url": "https://forum.hardware.fr/hfr/apple/editer-9900101-9919000002-3.htm",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "date": "Sat, 01 Jan 2000 00:00:00 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "md_user",
+    "md_passs"
+  ],
+  "note": "edit form opened from the edit link of R1174a, nothing submitted",
+  "file": "R1174b-edit-form-no-subcat.html",
+  "private": false
+}
