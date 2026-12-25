@@ -25,7 +25,6 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     private(set) var alerts: ModeratorAlertModel?
 
     @ObservationIgnored private var registry = MessageActionRegistry()
-    @ObservationIgnored private let lists: PseudoListManager?
     /// The reader's display settings, the pseudo lists included (read at each build).
     @ObservationIgnored private let baseOptions: @Sendable () -> ReaderRenderOptions
 
@@ -34,7 +33,7 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
     init(
         services: ReaderServices, copy: @escaping @MainActor (URL) -> Void, openMail: @escaping @MainActor (URL) -> Void
     ) {
-        lists = services.pseudoLists
+        let lists = services.pseudoLists
         baseOptions = services.settings.renderOptions
         let confirm: @MainActor (String) -> Void = { [weak self] text in self?.showMenuFeedback(text) }
         // No alerter: a cookie-less page has no alert link, so the account's alert form is never the way here.
@@ -49,7 +48,8 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
                 login: { [weak self] in self?.wantsSignIn = true }
             )
         }
-        registry = MessageActionRegistry(handlers)
+        // No edit link on a cookie-less page: the user's own post is known by its author (legacy `isOwnMessage`).
+        registry = MessageActionRegistry(handlers, isOwnAuthor: { lists?.isOwn($0) ?? false })
     }
 
     /// The reader's display settings, as they are now (a blocked author's posts masked), with the menu buttons the handlers
@@ -76,11 +76,10 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
         guard let message = result.page.messages.first(where: { !$0.isContinuation && $0.numreponse == post }) else { return nil }
         let context = MessageMenuContext(
             numreponse: post, author: message.author, actions: message.actions,
-            permalinkURL: Self.permalink(of: post, in: result), topic: result.topic
+            permalinkURL: Self.permalink(of: post, in: result), topic: result.topic,
+            isOwnAuthor: registry.isOwnAuthor(message.author)
         )
-        var entries = registry.entries(for: context, source: source)
-        // No edit link on a cookie-less page: the user's own post is known by its author (legacy `isOwnMessage`).
-        if lists?.isOwn(message.author) ?? false { entries.removeAll { Self.othersOnly.contains($0.kind) } }
+        let entries = registry.entries(for: context, source: source)
         guard !entries.isEmpty else { return nil }
         return MessageMenu(post: post, source: source, context: context, entries: entries, anchor: anchor)
     }
@@ -90,9 +89,6 @@ final class FilteredPostsMenuModel: MenuFeedbackShowing {
         guard menu.entries.contains(action) else { return }
         await registry.perform(action, with: menu.context)
     }
-
-    /// The entries never offered on the user's own post (legacy's policy: alert and lists are for another member).
-    private static let othersOnly: Set<MessageMenuAction.Kind> = [.alert, .blocklist, .allowlist, .signInToBlock]
 
     /// The page the message was read on, with its `#t<numreponse>` anchor (HFR-PROTOCOL R5, `HFREndpoint.topicPage`); nil when
     /// the batch does not say which page.

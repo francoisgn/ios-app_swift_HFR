@@ -201,16 +201,13 @@ struct LiveReplyPoster: ReplyPosting {
     }
 
     func delete(_ target: EditTarget) async throws(PostingError) -> PostingResult {
-        let form = try await flow.loadForm(at: target.formURL, in: session)
+        let form = try await editForm(of: target)
         return try await flow.deleteLaterPost(target.post, with: form)
     }
 
-    /// The edit form at the target's link, which must be that message's: its fields are posted as served.
+    /// The edit form at the target's link, which must be that message's, in that topic: its fields are posted as served.
     private func editForm(of target: EditTarget) async throws(PostingError) -> PostingForm {
-        let form = try await flow.loadForm(at: target.formURL, in: session)
-        guard form.shape == .edit else { throw .formMismatch(expected: .edit, actual: form.shape) }
-        guard form.postNumber == target.post else { throw .unsupportedForm(reason: "edit form of another message") }
-        return form
+        try await flow.loadEditForm(at: target.formURL, of: target.post, in: target.topic, session: session)
     }
 }
 

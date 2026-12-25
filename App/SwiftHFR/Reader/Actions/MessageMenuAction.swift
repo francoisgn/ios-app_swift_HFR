@@ -111,8 +111,11 @@ struct MessageMenuContext: Equatable, Sendable {
     /// The message is in the multi-quote selection (legacy cookie `quotes…`): the reader sets it from `quoteSelected` (LOT-086,
     /// `TopicReaderModel+Menu`), false when the message has no selection link.
     var isQuoteSelectionEnabled = false
-    /// The message is the user's own: HFR only gives an edit link on those (LOT-031 decision 5, legacy `isOwnMessage`).
-    var isOwnMessage: Bool { actions.editURL != nil }
+    /// The author is the current account's pseudo: the reader sets it from the registry's `isOwnAuthor` (`TopicReaderModel+Menu`).
+    var isOwnAuthor = false
+    /// The message is the user's own: HFR only gives an edit link on those (LOT-031 decision 5, legacy `isOwnMessage`), or its
+    /// author is the account. A missing or unread edit link must not turn it into another member's message (#1174).
+    var isOwnMessage: Bool { actions.editURL != nil || isOwnAuthor }
     /// The flag link of the topic is present (legacy `canBeFavorite`, derived: LOT-031 drops the flag).
     var canBeFavorite: Bool { actions.favoriteURL != nil }
     /// Deleting is the edit form with `delete=1`: needs the edit link, never offered on the topic's first message.
