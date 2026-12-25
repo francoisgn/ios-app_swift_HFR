@@ -38,9 +38,10 @@ Legacy app: <https://github.com/ezzz/HFRnow> at `2440d79`, read-only.
 
 ## Behaviour
 
-**Entry.** `MessageMenuContext` (LOT-087) reads the edit link of the message's toolbar (LOT-031). `EditTarget(link:post:topic:)` is nil unless
-the link is `https` on the forum host (default port, no user info) **and** names the topic on screen and that very message (`cat`,
-`post`, `numreponse`, shape `R63a`): its form is posted back as served, so a parser slip offers nothing. "Editer" and "Supprimer"
+**Entry.** `MessageMenuContext` (LOT-087) reads the edit link of the message's toolbar (LOT-031). `EditTarget(link:post:topic:servedAt:)` is nil unless
+the link is `https` on the forum host (default port, no user info) **and** names the topic on screen and that very message: `cat`,
+`post`, `numreponse` (shape `R63a`), or on a topic without a sub-category the rewritten `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`
+(#1174, HFR-PROTOCOL §6c), whose forum slug must be the one of the page's URL. Its form is posted back as served, so a parser slip offers nothing. "Editer" and "Supprimer"
 are registered in `TopicReaderView.installMenuActions` with a composer (an account), hidden otherwise.
 
 **Edit.** `MessageWriteModel.openEditor` reads the edit form through the current session while a progress line shows (legacy order: the
@@ -48,7 +49,7 @@ composer opens once the form is read); a failure opens nothing and offers "Rées
 (`textareaContent`, LOT-036), the title when `sujet` is visible (`R63b`, `R43a`; hidden on a later post, `R62a`) and the `subcat` select
 with its preselection (`R63b`: option marked selected; a private first post has none, `R43a`; a later post a hidden `subcat`, `R62a`, sent as served).
 The sheet is the composer of LOT-084, title « Modifier » (`ComposerTitle`, #944). Send needs a text, a title when the field shows, and a change: an untouched edit would mark the message edited and lose a leading line break HFR does not serve (`R130b`). The form is fetched **again** at send
-(fresh `hash_check`, LOT-084 rule; legacy did too) and must be that message's (`numreponse`), else nothing is sent. `PostingFlow.edit` overrides
+(fresh `hash_check`, LOT-084 rule; legacy did too) and must be that message's (`numreponse`, `cat` and `post`: `PostingFlow.loadEditForm`, #1174), else nothing is sent. `PostingFlow.edit` overrides
 `content_form`, `sujet` and the `subcat` select; every other control goes back as served (poll fields, boxes), `delete` unchecked.
 
 - `PostingResult` (HFR's sentence): draft discarded, sheet closed, HFR's sentence in the reader's banner, page on screen reloaded at the message.
@@ -61,7 +62,7 @@ over the form's text at opening. While the fields equal what the form served not
 removes the draft. The sub-category is not in a draft (LOT-063 has no such field), so closing with only the picker changed asks nothing.
 
 **Delete.** The menu entry only sets `pendingDelete`; the legacy alert asks ("Supprimer ce message ?", Non / Oui, "Cette action est définitive."; here Annuler / Supprimer, #1151). Nothing
-leaves before "Supprimer". The form is fetched, then `PostingFlow.deleteLaterPost(_:with:)` refuses, nothing sent: another message's form, a form with a first-post
+leaves before "Supprimer". The form is fetched and checked as for an edit, then `PostingFlow.deleteLaterPost(_:with:)` refuses, nothing sent: another message's form, a form with a first-post
 sign (`deletesWholeTopic`: visible `sujet` or "intégralité", `R63b`, `R43a`), a form without the box (`R44`). Then the stored text goes back with `delete=1`.
 
 - This is the decision LOT-048 left open: `PostingFlow.delete` asks a whole-topic confirmation of **every** public form (fail closed). LOT-088 lifts it for a form
@@ -100,7 +101,7 @@ Shown to fail without the change: see the PR.
 Not hand-built (LESSONS 36). None blocks the lot; each is handled conservatively. No HFR write was made for this lot.
 
 1. **First-post edit with a changed `sujet` or `subcat`**: `W34`, `W35` sent them as served, and `W41` its own topic's. Legacy posts them (`AddMessageViewController.m:559-564`) and the form offers them, so the app does; whether HFR applies them, and what its refresh then names, is not captured. The app reports HFR's sentence, nothing more.
-2. **First-post edit form of a topic without sub-category** ("Aucune", cited as HFR-091 by #180, not found in the legacy tree): which option HFR marks. The picker takes the marked option, else the first, so "Aucune" stays chosen; only the capture is missing.
+2. **First-post edit form of a topic without sub-category** ("Aucune", cited as HFR-091 by #180, not found in the legacy tree): which option HFR marks; the edit link of such a first post is not captured either (#1174 covers a later post). The picker takes the marked option, else the first, so "Aucune" stays chosen; only the capture is missing.
 3. **Topic page after a delete** (LOT-090 pending too): whether later messages move, and what a private thread serves for a page past its end when the deleted message was alone on the last page (`R24` is public). A failure shows the reader's "Réessayer".
 4. **Edit form of a message in a locked topic** (#131): HFR's sentence is shown if it serves none.
 5. **First post of a topic with a poll**, edit form as served: its boxes and fields go back as served (`W41` adds one from a form without).

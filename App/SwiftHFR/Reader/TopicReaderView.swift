@@ -389,7 +389,8 @@ extension TopicReaderView {
             self.writes = writes
             handlers += writes.handlers
         }
-        model.install(MessageActionRegistry(handlers))
+        let lists = services.pseudoLists
+        model.install(MessageActionRegistry(handlers, isOwnAuthor: { lists?.isOwn($0) ?? false }))
         controller?.offersSelectionQuote = model.offersSelectionQuote
     }
 }

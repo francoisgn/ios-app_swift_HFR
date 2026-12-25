@@ -63,6 +63,21 @@ struct MessageMenuPolicyTests {
         #expect(!titles(ownContext).contains("Alerter"))
     }
 
+    /// #1174: the author is the account but the edit link is missing or was not read. Nothing meant for another member is offered,
+    /// and nothing that needs the link.
+    @Test func anOwnMessageWithoutAnEditLinkIsNotTakenForAnotherMembers() {
+        let actions = MessageActions(
+            quoteURL: link("/message.php?post=42"), alertURL: link("/user/modo.php?numreponse=42"),
+            profileURL: link("/hfr/profil-1.htm"), privateMessageURL: link("/message.php?cat=prive&dest=x")
+        )
+        var own = context(actions: actions, author: "Pseudo", permalink: true)
+        #expect(titles(own) == ["Citer", "Link", "Alerter"])
+        own.isOwnAuthor = true
+        #expect(titles(own) == ["Citer", "Link"])
+        #expect(titles(own, .avatar) == ["Profil"])
+        #expect(own.isOwnMessage && !own.canDelete)
+    }
+
     @Test func aBlankAuthorHasNoListEntries() {
         let actions = MessageActions(profileURL: link("/hfr/profil-1.htm"))
         #expect(titles(context(actions: actions, author: " \n"), .avatar) == ["Profil"])
