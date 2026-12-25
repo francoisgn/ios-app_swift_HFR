@@ -29,6 +29,8 @@ SCHEME="SwiftHFR"
 PROJECT="App/SwiftHFR.xcodeproj"
 # The CI test step's limit (.github/workflows/ci.yml): a hung test fails the run instead of holding the Mac.
 TEST_TIMEOUT_MIN="${MAC_CI_TEST_TIMEOUT_MIN:-85}"
+# The CI test step's limit for one test, in seconds (ci.yml says how it was measured, #1111).
+TEST_ALLOWANCE=(-test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900)
 # The engine job's step limit: CI has none, a hung test must not hold the Mac for ever.
 ENGINE_TIMEOUT_MIN="${MAC_CI_ENGINE_TIMEOUT_MIN:-30}"
 # Commit status contexts read by scripts/mac_validation_gate.py (#1634).
@@ -242,7 +244,7 @@ fi
 
 info "Build and test (CI command, up to $TEST_TIMEOUT_MIN min; log: $LOGS/test.log)"
 rm -rf "$RESULT"
-( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO ${SKIPS[@]+"${SKIPS[@]}"} \
+( cd "$WT" && exec xcodebuild build test "${COMMON[@]}" -destination "id=$SIM_ID" -parallel-testing-enabled NO "${TEST_ALLOWANCE[@]}" ${SKIPS[@]+"${SKIPS[@]}"} \
     -resultBundlePath "$RESULT" ) >"$LOGS/test.log" 2>&1 &
 BUILD_PID=$!
 deadline=$(( $(date +%s) + TEST_TIMEOUT_MIN * 60 )); TIMED_OUT=0

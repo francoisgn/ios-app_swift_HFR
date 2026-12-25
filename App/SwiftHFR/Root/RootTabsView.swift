@@ -105,7 +105,15 @@ struct FavoritesTabView: View {
     @Bindable var navigation: NavigationModel
     let reader: ReaderServices
     let composer: ComposerServices?
-    @State private var column = NavigationSplitViewColumn.sidebar
+    @State private var column: NavigationSplitViewColumn
+
+    /// Starts on the reader when a relaunch already brought a topic back (the tab is built after it).
+    init(navigation: NavigationModel, reader: ReaderServices, composer: ComposerServices?) {
+        self.navigation = navigation
+        self.reader = reader
+        self.composer = composer
+        _column = State(initialValue: navigation.resumedTopicID == nil ? .sidebar : .detail)
+    }
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
@@ -117,6 +125,18 @@ struct FavoritesTabView: View {
             ReaderColumn(navigation: navigation, reader: reader, composer: composer).appScreenBackground()
         }
         .modifier(TabSplitWidth())
+        // A topic brought back by a relaunch (LOT-145) has no row whose selection pushes it, or takes it back: the column does both
+        // (SwiftUI sets it back to `.sidebar` when the member goes back, `NavigationSplitView` documentation).
+        .onChange(of: navigation.resumedTopicID) { _, resumed in
+            if resumed != nil {
+                column = .detail
+            } else if navigation.selectedTopic == nil {
+                column = .sidebar
+            }
+        }
+        .onChange(of: column) { _, shown in
+            if shown == .sidebar { navigation.resumedTopicDidClose() }
+        }
         .filteredPosts(navigation.filtering, reader: reader)
     }
 }
@@ -227,7 +247,9 @@ struct ReaderColumn: View {
             ThemedNavigationStack {
                 TopicReaderView(
                     model: model, services: reader, composer: composer,
-                    onFilterPosts: topic.topicID == nil ? nil : { navigation.filtering.start(opening: topic) },
+                    // A topic brought back by a relaunch has no row to resume from: the reader's own entry filters from its page.
+                    onFilterPosts: topic.topicID == nil || navigation.resumedTopicID != nil ? nil : {
+                        navigation.filtering.start(opening: topic) },
                     filterIsBusy: navigation.filtering.isBusy
                 )
             }
