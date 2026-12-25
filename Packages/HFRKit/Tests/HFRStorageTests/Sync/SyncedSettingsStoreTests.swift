@@ -252,23 +252,15 @@ import Testing
         }
     }
 
-    @Test(.timeLimit(.minutes(1))) func aWriteAndAServerChangeNeverInterleave() {
-        let local = RacingSettingsStore()
-        let cloud = InMemorySyncedKeyValueStore()
-        let store = SyncedSettingsStore(local: local, cloud: cloud, deviceState: InMemorySmallStorePersistence())
-        let applied = DispatchSemaphore(value: 0)
-        local.duringFirstWrite = {
-            Thread.detachNewThread {
-                cloud.receive(SyncedStoreChange(reason: .serverChange), updates: [Self.synced: .string("no")])
-                store.apply(SyncedStoreChange(reason: .serverChange, keys: [Self.synced]))
-                applied.signal()
-            }
-            // With one critical section per operation the change cannot run now: this wait times out.
-            _ = applied.wait(timeout: .now() + 0.5)
-        }
-        store.setRawValue(.string("yes"), forKey: Self.synced)
-        _ = applied.wait(timeout: .now() + 5)
-        #expect(local.rawValue(forKey: Self.synced) == cloud.value(forKey: Self.synced)?.settingRawValue)
+    /// The write and its waits run on a thread of their own (#1140): the semaphores hold that thread, never one of the shared
+    /// pool.
+    @Test(.timeLimit(.minutes(1))) func aWriteAndAServerChangeNeverInterleave() async {
+        let writing = DedicatedThreadExecutor(name: "settings-race-test.write")
+        defer { writing.stop() }
+        await Task(executorPreference: writing) {
+            #expect(writing.isCurrent, "the write's waits would hold a thread of the shared pool")
+            Self.writeWhileAServerChangeRaces()
+        }.value
     }
 
     @Test(.timeLimit(.minutes(1))) func runAppliesTheStoreChangesAsTheyCome() async throws {
@@ -297,5 +289,27 @@ import Testing
         #expect(reopened?.quarantine["account-1"]?.values == [Self.synced: .string("yes"), "theme_night_brightness": .double(0.5)])
         #expect(reopened?.identityRecorded == true)
         #expect(reopened?.knownIdentity == nil)
+    }
+}
+
+extension SyncedSettingsStoreTests {
+    /// `aWriteAndAServerChangeNeverInterleave`'s scenario: blocks its thread on semaphores, so it runs on a thread of its own.
+    private static func writeWhileAServerChangeRaces() {
+        let local = RacingSettingsStore()
+        let cloud = InMemorySyncedKeyValueStore()
+        let store = SyncedSettingsStore(local: local, cloud: cloud, deviceState: InMemorySmallStorePersistence())
+        let applied = DispatchSemaphore(value: 0)
+        local.duringFirstWrite = {
+            Thread.detachNewThread {
+                cloud.receive(SyncedStoreChange(reason: .serverChange), updates: [Self.synced: .string("no")])
+                store.apply(SyncedStoreChange(reason: .serverChange, keys: [Self.synced]))
+                applied.signal()
+            }
+            // With one critical section per operation the change cannot run now: this wait times out.
+            _ = applied.wait(timeout: .now() + 0.5)
+        }
+        store.setRawValue(.string("yes"), forKey: Self.synced)
+        _ = applied.wait(timeout: .now() + 5)
+        #expect(local.rawValue(forKey: Self.synced) == cloud.value(forKey: Self.synced)?.settingRawValue)
     }
 }
