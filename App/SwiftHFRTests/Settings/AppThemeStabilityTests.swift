@@ -43,13 +43,18 @@ extension AppThemeTests {
                 data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             )
-            let x = (CGFloat(index % 6) + 0.5) * size.width / 6, y = (CGFloat(index / 6) + 0.5) * size.height / 8
+            let point = samplePoint(index, in: size)
             // Bottom-left origin.
             context?.draw(cgImage, in: CGRect(
-                x: -x * scale, y: -(size.height - y) * scale, width: size.width * scale, height: size.height * scale
+                x: -point.x * scale, y: -(size.height - point.y) * scale, width: size.width * scale, height: size.height * scale
             ))
             return data.prefix(3).map(Int.init)
         }
+    }
+
+    /// Where `samples(of:)` reads its pixel `index`, in a window of `size`.
+    func samplePoint(_ index: Int, in size: CGSize) -> CGPoint {
+        CGPoint(x: (CGFloat(index % 6) + 0.5) * size.width / 6, y: (CGFloat(index / 6) + 0.5) * size.height / 8)
     }
 
     // MARK: Identity

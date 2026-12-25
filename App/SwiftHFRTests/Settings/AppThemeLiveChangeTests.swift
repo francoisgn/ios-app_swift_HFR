@@ -112,13 +112,35 @@ extension AppThemeTests {
         return window
     }
 
-    /// The control: the same screen shown on the Swift theme from the start, a popped stack already on its root.
-    private func control(_ kind: String, mode: Int, scheme: UIUserInterfaceStyle) async throws -> [[Int]] {
+    /// The control: the same screen shown on the Swift theme from the start, a popped stack already on its root. The caller hides it.
+    private func showControl(_ kind: String, mode: Int) async throws -> UIWindow {
         let path = StackPath()
         path.screens = []
-        let window = try await showLive(kind, themeModel(mode: mode), themed: true, path: path)
-        defer { window.isHidden = true }
-        return await settled(window, scheme)
+        return try await showLive(kind, themeModel(mode: mode), themed: true, path: path)
+    }
+
+    /// Whether `window`, sampled as `after` once settled, is pixel for pixel `control`, sampled as `expected`. The screen is at
+    /// that moment. The tab bar's glass is the system's and still fades then: on iOS 26.5 it reached its colour 0.8 to 1 s after
+    /// the change, its last step 1/255 (#1169), so both windows are read again until they are the same, five times in a row.
+    private func expectSame(
+        _ window: UIWindow, _ after: [[Int]], as control: UIWindow, _ expected: [[Int]], _ what: String
+    ) async {
+        let bars = Self.tabBars(in: window)
+        let screen = after.indices.filter { index in !bars.contains { $0.contains(samplePoint(index, in: window.bounds.size)) } }
+        #expect(!screen.isEmpty)
+        #expect(screen.map { after[$0] } == screen.map { expected[$0] }, "\(what): \(report(after, expected))")
+        var last = (after, expected), same = 0
+        let settles = await until(every: .milliseconds(50)) {
+            last = (samples(of: window), samples(of: control))
+            same = last.0 == last.1 ? same + 1 : 0
+            return same >= 5
+        }
+        #expect(settles, "\(what), with the tab bar: \(report(last.0, last.1))")
+    }
+
+    /// The frames of the tab bars shown in `window`.
+    private static func tabBars(in window: UIWindow) -> [CGRect] {
+        DuoComposerHost.views(in: window).compactMap { $0 as? UITabBar }.filter { !$0.isHidden }.map { $0.convert($0.bounds, to: window) }
     }
 
     /// Samples `window` once settled in `scheme`.
@@ -153,8 +175,10 @@ extension AppThemeTests {
         // The « popped » root was covered during the change; it comes back now.
         path.screens = []
         let after = await settled(window, scheme)
-        let control = try await control(kind, mode: mode, scheme: scheme)
-        #expect(after == control, "\(kind), \(from) → Swift, mode \(mode): \(report(after, control))")
+        let controlWindow = try await showControl(kind, mode: mode)
+        defer { controlWindow.isHidden = true }
+        let control = await settled(controlWindow, scheme)
+        await expectSame(window, after, as: controlWindow, control, "\(kind), \(from) → Swift, mode \(mode)")
         // The check can fail: the screen showed the first theme before the change (the cover has no container to paint, so it
         // shows the system's cover on every theme).
         if kind != "cover" {
@@ -180,7 +204,9 @@ extension AppThemeTests {
         _ = await settled(window, first)
         model.mode = mode == 1 ? .light : .dark
         let after = await settled(window, flipped)
-        let control = try await control(kind, mode: 1 - mode, scheme: flipped)
-        #expect(after == control, "\(kind), mode \(mode) then flipped: \(report(after, control))")
+        let controlWindow = try await showControl(kind, mode: 1 - mode)
+        defer { controlWindow.isHidden = true }
+        let control = await settled(controlWindow, flipped)
+        await expectSame(window, after, as: controlWindow, control, "\(kind), mode \(mode) then flipped")
     }
 }

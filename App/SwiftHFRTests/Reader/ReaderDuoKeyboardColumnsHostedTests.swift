@@ -25,7 +25,11 @@ struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
         }
         let screen = window.screen.bounds
         let size = portrait ? CGSize(width: 600, height: 800) : CGSize(width: 800, height: 700)
-        window.frame = CGRect(origin: CGPoint(x: 0, y: screen.maxY - size.height), size: size)
+        // The landscape window is wider than the screen: its reader is on the screen, where the keyboard rises, and its list is
+        // left of it. With the list on the screen, an alert of the app behind this window (« Thème de Noël disponible ») made the
+        // keyboard fall on iOS 26: with a hardware keyboard, which a simulator has, an alert turns UIKit's focus system on for the
+        // whole scene; the rising keyboard covers the editor for a moment, and the focus goes to a list row, off the editor (#1185).
+        window.frame = CGRect(origin: CGPoint(x: portrait ? 0 : screen.maxX - size.width, y: screen.maxY - size.height), size: size)
         window.makeKeyAndVisible()
         let split = try #require(DuoComposerHost.split(in: window))
         let before = await Self.steadyColumns(split, in: window)
@@ -39,7 +43,11 @@ struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
         let page = Self.pageTakesTouches(window)
         let what = "\(portrait ? "portrait" : "landscape") \(tab)"
         print("[1568] keyboard \(what): keyboard \(Self.keyboardHeight(window)), columns \(before) -> \(after), page \(page)")
-        try #require(raised, "the software keyboard never rose (editor \(editor != nil), \(Self.keyboardHeight(window)) pt)")
+        let focus = UIFocusSystem.focusSystem(for: window).map { "on \(String(describing: $0.focusedItem))" } ?? "off"
+        try #require(raised, """
+        the software keyboard never rose (editor \(editor != nil), first responder \(editor?.isFirstResponder == true), \
+        \(Self.keyboardHeight(window)) pt, focus system \(focus))
+        """)
         #expect(after == before, "\(what): the keyboard changed the split's columns: \(before) -> \(after)")
         #expect(page, "\(what): a touch on the page above the bar does not reach the page")
         #expect(DuoComposerHost.presented(in: window).isEmpty)
