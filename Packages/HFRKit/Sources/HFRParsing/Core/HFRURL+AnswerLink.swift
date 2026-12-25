@@ -60,12 +60,50 @@ extension HFRURL {
         return (match.output.1, topic)
     }
 
+    /// Whether the edit link of a message names message `post` of `topic`, on the page served at `pageURL`.
+    ///
+    /// HFR writes it in two shapes: `/message.php?…&cat=<cat>&post=<post>&numreponse=<n>…` on a topic with a sub-category or a
+    /// private conversation (`R61d`, `RA4`), and the rewritten `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm` on a topic
+    /// with none (#1174, capture report of 2026-12-25). The rewritten link has no `cat`: its forum slug must be the one of the
+    /// canonical path the page was served at, of the same topic, and it names no category by itself. The category is `topic`'s,
+    /// and the edit form HFR serves is checked against it (`PostingFlow.loadEditForm`). A rewritten link with a query, and any
+    /// other path, names no message. The origin is the caller's check.
+    public static func editLink(_ link: String, names topic: TopicID, post: Int, servedAt pageURL: String?) -> Bool {
+        guard let path = URL(string: decodingAmpersands(link))?.path(percentEncoded: true) else { return false }
+        if path == "/message.php" { return topicID(in: link) == topic && numreponse(in: link) == post }
+        guard
+            let rewritten = rewrittenEdit(link, numreponse: post), rewritten.topic == topic.topic,
+            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
+            CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
+            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
+        else { return false }
+        return pageForum.output.1 == rewritten.forum
+    }
+
+    /// Whether `link` has the rewritten edit shape of message `numreponse`, whatever page it is read on (the parser's check, which
+    /// has no page URL; `editLink` is the strict one).
+    static func hasRewrittenEditShape(_ link: String, numreponse: Int) -> Bool {
+        rewrittenEdit(link, numreponse: numreponse) != nil
+    }
+
+    private static func rewrittenEdit(_ link: String, numreponse: Int) -> (forum: Substring, topic: Int)? {
+        guard
+            let linkURL = URL(string: decodingAmpersands(link)), linkURL.query(percentEncoded: true) == nil,
+            let match = linkURL.path(percentEncoded: true).wholeMatch(of: rewrittenEditPattern),
+            let topic = positiveInteger(match.output.2), positiveInteger(match.output.3) == numreponse
+        else { return nil }
+        return (match.output.1, topic)
+    }
+
     // `Regex` is not `Sendable`; these literals capture only `Substring`s and are compiled once by the runtime.
     /// `/hfr/<forum>/repondre-<post>-<page>.htm` (`R298b`, `R1658a`).
     nonisolated(unsafe) private static let rewrittenAnswerPattern = /\/hfr\/([^\/]+)\/repondre-([1-9][0-9]*)-[0-9]+\.htm/
     /// `/hfr/<forum>/citer-<post>-<numreponse>-<page>-<index>.htm` (`R1658a`).
     nonisolated(unsafe) private static let rewrittenQuotePattern =
         /\/hfr\/([^\/]+)\/citer-([1-9][0-9]*)-([1-9][0-9]*)-[0-9]+-[0-9]+\.htm/
+    /// `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm` (#1174): no index after the page, unlike `citer-`.
+    nonisolated(unsafe) private static let rewrittenEditPattern =
+        /\/hfr\/([^\/]+)\/editer-([1-9][0-9]*)-([1-9][0-9]*)-[0-9]+\.htm/
     /// The forum segment that opens a canonical path.
     nonisolated(unsafe) private static let forumSegmentPattern = /^\/hfr\/([^\/]+)\//
 }

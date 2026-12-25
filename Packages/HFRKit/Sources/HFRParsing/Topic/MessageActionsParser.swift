@@ -38,9 +38,13 @@ public enum MessageActionsParser {
         let isQuote = { (url: URL) in
             isPost(url) || HFRURL.hasRewrittenQuoteShape(url.absoluteString, numreponse: numreponse)
         }
+        // The same topics print the edit link as `/hfr/<forum>/editer-…htm` (#1174); `HFRURL.editLink` checks it against the page.
+        let isEdit = { (url: URL) in
+            isPost(url) || HFRURL.hasRewrittenEditShape(url.absoluteString, numreponse: numreponse)
+        }
         return MessageActions(
             quoteURL: keep(obfuscatedLink(wrappingImageWithAlt: "answer", in: elements), if: isQuote),
-            editURL: keep(obfuscatedLink(wrappingImageWithAlt: "edit", in: elements), if: isPost),
+            editURL: keep(obfuscatedLink(wrappingImageWithAlt: "edit", in: elements), if: isEdit),
             alertURL: firstLink(in: elements) { isMessageLink($0, path: alertPath, numreponse: numreponse) },
             profileURL: keep(imageParent(alt: "profil", in: elements).flatMap { forumURL(attribute: "href", of: $0) }, if: isProfileLink),
             privateMessageURL: firstLink(in: elements, where: isPrivateMessageLink),

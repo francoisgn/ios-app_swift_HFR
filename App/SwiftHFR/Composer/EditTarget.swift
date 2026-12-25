@@ -17,10 +17,12 @@ struct EditTarget: Hashable, Sendable {
     let post: Int
 
     /// The target of the edit `link` of message `post` in `topic`; nil for a link that leaves the forum origin (same rule as
-    /// `PostingFlow`) or names another topic or message: the form it serves is posted back as is.
-    init?(link: URL?, post: Int, topic: TopicID?) {
+    /// `PostingFlow`) or names another topic or message: the form it serves is posted back as is. On a topic with no sub-category
+    /// the link is `/hfr/<forum>/editer-…htm` (#1174), read against `pageURL`, where the message's page was served; without it only a
+    /// `message.php` link gives a target.
+    init?(link: URL?, post: Int, topic: TopicID?, servedAt pageURL: URL? = nil) {
         guard let link, let topic, link.scheme == "https", link.host == HFRURL.forumHost, [nil, 443].contains(link.port), link.user == nil,
-              HFRURL.topicID(in: link.absoluteString) == topic, HFRURL.numreponse(in: link.absoluteString) == post else { return nil }
+              HFRURL.editLink(link.absoluteString, names: topic, post: post, servedAt: pageURL?.absoluteString) else { return nil }
         formURL = link
         self.topic = topic
         self.post = post
