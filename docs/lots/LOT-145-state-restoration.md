@@ -5,6 +5,8 @@
 - **Issue:** [#200](https://github.com/francoisgn/ios-app_swift_HFR/issues/200) (ezzz/HFRnow#235) · implements [FEAT-015](../features/FEAT-015.md), proposed by Bybifok ([`moust4ki`](https://github.com/moust4ki))
 - **Depends on:** LOT-082, LOT-083, LOT-090 (done)
 
+**Decided** (operator, 2026-12-25, [#200](https://github.com/francoisgn/ios-app_swift_HFR/issues/200)): private conversations are never reopened at launch; the topic reopens in Favoris, whatever tab it was read in (the original tab belongs to the rest of the issue); after a force quit the app starts normally; a topic read signed out also comes back, until someone signs in.
+
 This spec covers the **first PR** (operator, 2026-12-25): the topic, its page and the message being read, once iOS ended the app in the background. The behaviour is in the feature spec; this file has the choices.
 
 ## Legacy
@@ -34,20 +36,20 @@ Each value carries an opaque token. `RootView` asks `ReadingOwnerStore` for the 
 - The same while the app was closed (an account another device removed, LOT-173): seen at the next launch, before anything opens. Limit: an account removed and added again elsewhere between two launches is the same account.
 - A visitor is an owner too: signed-out reading comes back until someone signs in.
 - An expired session keeps its account, hence its reading. The topic loads as the session can; a login wall is « no longer loads » below, and the lists say the session expired as they do today.
-- An account store that cannot be read (device locked) has no owner: nothing is kept, brought back or voided.
+- An account store that cannot be read (device locked) has no owner: nothing is kept, brought back or voided. When « Réessayer » reads it, the root built then brings the reading back.
 
 ## Order at launch
 1. The legacy import, iCloud and the accounts are read first (`RootView` builds no root before).
 2. The root is built on the start screen (« Écran de démarrage »).
 3. Once the window is **active**, never in the background: a pending notification wins and the reading is dropped; else the reading opens. Both orders of the two handlers give the same result, and a notification that comes while the topic still loads takes its place.
-4. Only the window's first root on screen does this: one rebuilt by a sign-in or a sign-out brings nothing back.
+4. Only the window's first root on screen with an owner does this: one rebuilt by a sign-in or a sign-out brings nothing back.
 
 **Links.** No link opens the app today (no URL scheme, no associated domain, no `onOpenURL`). The lot that adds one (FEAT-020) calls `ReadingResumeModel.notificationWillOpen()`, as the notification does.
 
 **App lock.** The topic loads under the cover, as the lists do (LOT-173: the lock is UI only). The « could not be reopened » message starts its 4 s once uncovered.
 
 ## Where it opens
-In **Favoris**, whatever tab it was read in: it is the one tab with a list under a topic without anything else to restore. Catégories would show « Choisis un forum » behind Back, since the forum list is a later PR. In a collapsed split no row is tapped, so the tab pushes the reader itself (`preferredCompactColumn`, as Messages does) and closes the topic when SwiftUI sets the column back.
+In **Favoris**, whatever tab it was read in: it is the one tab with a list under a topic without anything else to restore. Catégories would show « Choisis un forum » behind Back, since the forum list is a later PR. In a collapsed split no row is tapped, so the tab pushes the reader itself (`preferredCompactColumn`, as Messages does) and closes the topic when SwiftUI sets the column back. What is kept does not depend on that: once the reader of a topic brought back leaves the screen, with no composer of its own open, nothing is kept. Limit: a picture opened full screen from « Filtrer les posts » may count as leaving, until it is closed.
 
 The selection has no title and no row: the title comes from the page, « Filtrer les posts » starts from the page on screen, and the list highlights nothing.
 
@@ -76,6 +78,7 @@ None needed; `R92`, `R24`, `R21` are cited.
 ## To check on a device
 - The value survives an app ended by iOS in the background (Xcode's « Stop » after a trip to the home screen), and not a force quit.
 - iPhone: the reader is pushed over Favoris; Back shows the list, and the next launch does not reopen the topic.
+- A reply written full screen over a topic brought back: the topic is still the one kept.
 - iPad and Duo unfolded: the topic is in the detail column. Two windows on two topics each find their own.
 - A tap on a notification that launches the app opens the conversation, not the topic.
 

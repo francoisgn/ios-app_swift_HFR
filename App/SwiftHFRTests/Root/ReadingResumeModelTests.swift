@@ -74,7 +74,8 @@ struct ReadingResumeModelTests: ReadingResumeTesting {
             #expect(launched.resume.step == .idle)
             #expect(launched.root.shownReader == nil)
             #expect(launched.root.selectedDestination == .tab(.categories))
-            #expect(launched.resume.record == .reading(nil), "the saved reading is dropped")
+            // Another account's: dropped. No owner (the accounts cannot be read): left alone.
+            #expect(launched.resume.stored(replacing: saved, isInBackground: false) == (other == nil ? saved : nil))
         }
     }
 
@@ -84,6 +85,22 @@ struct ReadingResumeModelTests: ReadingResumeTesting {
         #expect(launched.resume.record == .reading(nil))
         launched.resume.windowDidBecomeActive(saved: try point().encoded(), notificationIsPending: false)
         #expect(launched.root.shownReader == nil)
+    }
+
+    /// The Keychain cannot be read at launch, then « Réessayer » works: the first root has no owner, the second one brings back.
+    @Test func aRootWithoutAnOwnerLeavesTheReadingToTheNextOne() throws {
+        let saved = try point().encoded()
+        let locked = launch(owner: nil)
+        locked.resume.windowDidBecomeActive(saved: saved, notificationIsPending: false)
+        locked.resume.notificationWillOpen()
+        #expect(!locked.resume.isSettled)
+        let kept = locked.resume.stored(replacing: saved, isInBackground: false)
+        #expect(kept == saved)
+
+        let readable = launch(isSettled: locked.resume.isSettled)
+        readable.resume.windowDidBecomeActive(saved: kept, notificationIsPending: false)
+        #expect(readable.resume.isSettled)
+        #expect(readable.resume.step == .loading)
     }
 
     @Test(arguments: [Data?.none, Data(), Data("{\"owner\":".utf8)])

@@ -6,7 +6,6 @@ struct ReadingResumeFlow: ViewModifier {
     let notifications: MPNotificationRouter
     /// Kept by `RootView` across session generations: a root of this window has been on screen.
     @Binding var isSettled: Bool
-    @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
@@ -15,8 +14,8 @@ struct ReadingResumeFlow: ViewModifier {
                 if model.owner != nil { ReadingResumeKeeper(model: model, notifications: notifications) }
             }
             .overlay(alignment: .bottom) { ReadingResumeNotice(model: model) }
-            .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active { isSettled = true }
+            .onChange(of: model.isSettled, initial: true) { _, settled in
+                if settled { isSettled = true }
             }
     }
 }
@@ -38,16 +37,15 @@ private struct ReadingResumeKeeper: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 guard phase == .active else { return }
                 model.windowDidBecomeActive(saved: saved, notificationIsPending: notifications.pending != nil)
+                // Also what changed while away: a topic closed then was not dropped.
+                keep()
             }
-            .onChange(of: model.record, initial: true) { _, record in keep(record) }
+            .onChange(of: model.record, initial: true) { _, _ in keep() }
             .onChange(of: model.step) { model.stepDidChange() }
     }
 
-    private func keep(_ record: ReadingResumeModel.Record) {
-        guard case .reading(let point) = record else { return }
-        // A window torn down in the background shows nothing any more: that is not the member closing the topic.
-        if point == nil, scenePhase == .background { return }
-        let data = point?.encoded()
+    private func keep() {
+        let data = model.stored(replacing: saved, isInBackground: scenePhase == .background)
         if data != saved { saved = data }
     }
 }

@@ -17,7 +17,7 @@ struct RootView: View {
     /// Where the user was: a new session generation rebuilds the navigation but keeps the tab or destination (legacy keeps it,
     /// `MainWindow.swift:1276-1278`). Nil until the first creation, which applies the start-screen setting.
     @State private var lastDestination: SidebarDestination?
-    /// A root of this window has been on screen: the ones after it bring no reading back (LOT-145).
+    /// A root of this window, with an owner, has been on screen: the ones after it bring no reading back (LOT-145).
     @State private var readingIsSettled = false
 
     /// The navigation shown, built for one session generation.

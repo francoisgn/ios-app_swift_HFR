@@ -140,7 +140,7 @@ final class TopicReaderModel {
     /// A reader view shows this reader (`onAppear(viewer:)` until that viewer's `viewDidDisappear`): only then is a wait
     /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786), and a model no view shows (tests,
     /// which have no web view to make a page ready) never times out.
-    private var isOnScreen = false
+    private(set) var isOnScreen = false
 
     /// How many readers a followed link stacked below this one: 0 for a reader opened from a list, the opener's plus one for a
     /// reader a link pushed (legacy `navigationDepth`, `MessagesView.swift:4021, 4720` @ 87fe0d1c; #682). The title shows it from 1.

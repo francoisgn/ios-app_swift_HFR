@@ -1,3 +1,4 @@
+import Foundation
 import HFRModels
 import Observation
 @testable import SwiftHFR
@@ -28,6 +29,71 @@ struct ReadingResumeRecordTests: ReadingResumeTesting {
         }
         await expectSeen("another tab") { launched.root.selectedDestination = .tab(.messages) }
     }
+
+    /// A row menu's page asks the slot for another reader: seen from the slot alone, whether or not the selection is written again.
+    @Test func anotherReaderOfTheSameSelectionIsSeen() throws {
+        let launched = launch(isSettled: true)
+        let conversation = messageThread(1)
+        launched.root.categories.selectedTopic = resumeRow
+        launched.root.messages.selected = conversation
+        launched.root.search.selected = resumeRow
+        let opening = TopicOpening(target: ReaderTarget(source: .topic(readerTopic), page: 4))
+        let seen = ChangeCount()
+        func expectSeen(_ reader: () -> TopicReaderModel?, after move: () -> Void) {
+            let before = seen.value
+            withObservationTracking { _ = reader() } onChange: { MainActor.assumeIsolated { seen.value += 1 } }
+            move()
+            #expect(seen.value == before + 1)
+            #expect(reader()?.requested.page == 4)
+        }
+        let root = launched.root
+        expectSeen({ root.categories.shownReader }, after: { root.categories.readerSlot.open(id: resumeRow.id, at: opening) })
+        expectSeen({ root.messages.shownReader }, after: { root.messages.readerSlot.open(id: conversation.id, at: opening) })
+        expectSeen({ root.search.shownReader }, after: { root.search.readerSlot.open(id: resumeRow.id, at: opening) })
+    }
+
+    // MARK: What the storage holds
+
+    @Test func theStorageFollowsTheTopicAndKeepsItInTheBackground() async throws {
+        let old = Data("old".utf8)
+        let never = launch()
+        #expect(never.resume.stored(replacing: old, isInBackground: false) == old, "not looked at yet")
+        let launched = launch(isSettled: true)
+        #expect(launched.resume.stored(replacing: old, isInBackground: false) == nil)
+        #expect(launched.resume.stored(replacing: old, isInBackground: true) == old, "a window torn down is no topic closed")
+        launched.root.categories.selectedTopic = resumeRow
+        _ = try await load(launched)
+        let data = try point(page: 1, message: nil).encoded()
+        #expect(launched.resume.stored(replacing: old, isInBackground: false) == data)
+        #expect(launched.resume.stored(replacing: old, isInBackground: true) == data, "a last scroll reported late still counts")
+    }
+
+    // MARK: Going back from a topic brought back
+
+    /// On a phone: the reader leaves the screen, and neither the list nor the column cleared the selection.
+    @Test func goingBackForgetsTheTopicEvenIfItStaysSelected() async throws {
+        let launched = launch()
+        launched.resume.windowDidBecomeActive(saved: try point().encoded(), notificationIsPending: false)
+        let reader = try await load(launched)
+        #expect(launched.resume.record == .reading(try point()))
+        reader.viewDidDisappear(viewer: 1)
+        #expect(launched.root.favorites.selectedTopic != nil)
+        #expect(launched.resume.record == .reading(nil))
+        await reader.onAppear(viewer: 2)
+        #expect(launched.resume.record == .reading(try point()))
+    }
+
+    /// A composer over the whole screen takes the reader off it too: the member is still in the topic.
+    @Test func aFullScreenComposerDoesNotForgetTheTopic() async throws {
+        let launched = launch()
+        launched.resume.windowDidBecomeActive(saved: try point().encoded(), notificationIsPending: false)
+        let reader = try await load(launched)
+        reader.composer(.reply, isOpen: true)
+        reader.viewDidDisappear(viewer: 1)
+        #expect(launched.resume.record == .reading(try point()))
+    }
+
+    // MARK: Closing
 
     @Test func closingTheTopicForgetsIt() async throws {
         let launched = launch(isSettled: true)

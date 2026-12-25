@@ -51,7 +51,7 @@ extension ReadingResumeTesting {
     /// The reader the window shows, loaded as its screen would.
     func load(_ launch: ResumeLaunch) async throws -> TopicReaderModel {
         let reader = try #require(launch.root.shownReader)
-        await reader.onAppear()
+        await reader.onAppear(viewer: 1)
         launch.resume.stepDidChange()
         return reader
     }

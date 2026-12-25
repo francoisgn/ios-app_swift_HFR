@@ -30,6 +30,9 @@ extension TopicReaderModel {
         return ReadingPlace(topic: topic, page: page.currentPage, message: message)
     }
 
+    /// No view shows this reader, and it is not a full-screen composer of its own that covers it: the member went back (LOT-145).
+    var hasLeftScreen: Bool { !isOnScreen && openComposers.isEmpty }
+
     /// The place shown on top of this reader's stack: its own, or that of the last reader its links pushed that shows one. Nil as
     /// soon as a private conversation is on top: what a scene keeps names no conversation.
     var topReadingPlace: ReadingPlace? {
