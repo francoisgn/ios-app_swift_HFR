@@ -188,8 +188,11 @@ jobs:
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
-    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # (scripts/mac_validation_gate.py). A failed flag job reads as off, never as on.
+    # Flag off or absent: Intel machines (operator, 2026-12-24, #954), since GitHub is short of arm64 ones, `xcode-27` included. Xcode 27
+    # runs on Apple silicon only, so this job builds with Xcode 26; nightly-ios27.yml covers iOS 27. Its name still says iOS 27
+    # because the ruleset requires it by name.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'macos-26-intel' }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # A stop, not an estimate: the engine tests and the iOS build take a fraction of it.
@@ -222,6 +225,14 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+      - name: Select the newest Xcode 26 of the image
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -E '/Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version && swift --version
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
@@ -229,7 +240,7 @@ jobs:
         # At most 8 tests at once, about twice a hosted macOS runner's cores (#1140; swift-testing 6.3, `Serializer.swift`).
         env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
         run: swift test --package-path Packages/HFRKit --parallel
-      - name: Build for iOS 27 (simulator SDK)
+      - name: Build for iOS (simulator SDK)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
@@ -257,7 +268,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # The macOS jobs hold a shared xcode-27 runner (over an hour for the app job, #882); docs-only PRs skip them. A manual run builds all.
+          # The macOS jobs hold a runner for long (over an hour for the app job, #882); docs-only PRs skip them. A manual run builds all.
           if [ "$EVENT" != "pull_request" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -281,13 +292,17 @@ jobs:
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.app == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
-    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # (scripts/mac_validation_gate.py). A failed flag job reads as off, never as on.
+    # Flag off or absent: Intel machines (operator, 2026-12-24, #954), since GitHub is short of arm64 ones, `xcode-27` included. Xcode 27
+    # runs on Apple silicon only, so this job builds with Xcode 26; nightly-ios27.yml covers iOS 27. Its name still says iOS 27
+    # because the ruleset requires it by name.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'macos-26-intel' }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
-    # The test step's 85 minutes plus the Release build (3 to 8 minutes), the quarantine step (15 at most, #1571) and the setup (under 1); kept tight because a stalled
-    # runner that never trips the step limit is stopped only by this one (#801, #1556, #851).
-    timeout-minutes: 115
+    # The test step's 200 minutes plus the Release build (13 to 67 minutes on this image), the quarantine step (15 at most, #1571)
+    # and the setup (under 5); no more, because a stalled runner that never trips the step limit is stopped only by this one (#801, #1556,
+    # #851), and this image has such stalls (actions/runner-images#15596).
+    timeout-minutes: 290
     steps:
       - name: The Mac CI flag broke the one-file rule (#1639)
         if: ${{ needs.mac-ci-flag.outputs.scope == 'failure' }}
@@ -316,50 +331,57 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
+      - name: Select the newest Xcode 26 of the image
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -E '/Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
+          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
+          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-      - name: Pick an iPhone simulator on iOS 27
+      - name: Pick an iPhone simulator on iOS 26
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
-        # Plain 27.2 first (#1147): on runner image 20261216 a booted iOS 27.0 simulator overloads the machine and no run ended
-        # (actions/runner-images#15553); GitHub advises 27.2 for that image's iPad hangs (#15374 there). Then 27.0, another plain
-        # iOS 27 runtime, and a device-specific one (iOS-27-2-iPhone19-4) last, as scripts/mac-ci.sh never takes it. The device
-        # is named, as the hosted tests lay out windows of its size. Any other pick is a warning on the run.
+        # Plain 26.5 first, what the four tests of #1166 were measured on, then the newest other plain iOS 26 runtime (26.10 is after
+        # 26.9); never another system, nor a device-specific runtime. The device is named, as the hosted tests lay out windows of
+        # its size (402 x 874 pt, as the iPhone 18 Pro of nightly-ios27.yml). Any other pick is a warning on the run.
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available --json | python3 -c '
           import json, re, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          for plain in ("iOS-27-2", "iOS-27-0", "iOS-27-[0-9]+", "iOS-27-.+"):
-              for runtime, devices in sorted(runtimes.items()):
-                  if re.fullmatch(plain, runtime.rsplit(".", 1)[-1]):
-                      for device in sorted(devices, key=lambda d: d["name"] != "iPhone 18 Pro"):
-                          if device["name"].startswith("iPhone"):
-                              print(device["udid"], file=sys.stderr, end=" ")
-                              print(runtime, device["name"], file=sys.stderr)
-                              if (plain, device["name"]) != ("iOS-27-2", "iPhone 18 Pro"):
-                                  print("::warning title=Simulator::no iPhone 18 Pro on iOS 27.2: the tests run on",
-                                        device["name"], runtime.rsplit(".", 1)[-1], "(#1147)", file=sys.stderr)
-                              print(device["udid"])
-                              sys.exit(0)
-          sys.exit("no iPhone simulator on an iOS 27 runtime")
+          found = []
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              plain = re.fullmatch("iOS-26-([0-9]+)", runtime.rsplit(".", 1)[-1])
+              if plain:
+                  minor = int(plain[1])
+                  found += [(minor == 5, minor, d["name"] == "iPhone 17 Pro", d) for d in devices if d["name"].startswith("iPhone")]
+          if not found:
+              sys.exit("no iPhone simulator on an iOS 26 runtime")
+          exact, minor, named, device = max(found, key=lambda f: f[:3])
+          print(device["udid"], device["name"], "iOS 26.%d" % minor, file=sys.stderr)
+          if not (exact and named):
+              print("::warning title=Simulator::no iPhone 17 Pro on iOS 26.5: the tests run on",
+                    device["name"], "iOS 26.%d" % minor, "(#954)", file=sys.stderr)
+          print(device["udid"])
           ')
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
         id: tests
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-        # Most green runs take 50 to 59 minutes for this step (about 2960 tests, 2026-11-30/12-01); a slow runner spends 15 minutes
-        # before the first test (3 to build, the rest launching the simulator) and was cut at 60 with 2328 tests passed and none
-        # failed (job 142376027387, #1556). A hung test (a wait that never ends) once held a runner for the 6-hour default, twice
-        # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
+        # A hung test once held a runner for the 6-hour default, twice (#801, PR #810): stop the step at 200 minutes instead.
+        # Machines of this image differ a lot: ezzz/HFRnow's shorter suite took 47 minutes on one and passed 85 on three others the same day
+        # (#2044 there); one spent 62 minutes building and launching the simulator before its first test (#1933 there). On xcode-27 this
+        # suite took 42 to 57 minutes (2026-12-24 and 25). Splitting the suite is #851.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         # A hung test fails by name after 10 minutes, a blocked main thread included, then xcodebuild restarts the app and runs the
         # rest if this step's time allows (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test
-        # that asks for more. The limit counts per argument of a Swift Testing test. Slowest one in 25 green runs (2026-12-11 to
-        # 12-17): 241 s here, 108 s or less in 20 of the runs; 274 s in the quarantine step.
-        timeout-minutes: 85
+        # that asks for more. The limit counts per argument of a Swift Testing test. Slowest one in 25 green runs on xcode-27
+        # (2026-12-11 to 12-17): 241 s here, 108 s or less in 20 of the runs; 274 s in the quarantine step.
+        timeout-minutes: 200
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped here, so a known flake cannot block a PR; the next
@@ -387,7 +409,7 @@ jobs:
         continue-on-error: true
         # The 10-minute limit of one test (#1111) names a hang here only when it starts in about the first 5 minutes: after that, this
         # step's own limit comes first.
-        timeout-minutes: 15  # counted in the job's 115 minutes above
+        timeout-minutes: 15  # counted in the job's 290 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         shell: bash

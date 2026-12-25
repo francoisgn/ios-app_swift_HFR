@@ -217,6 +217,14 @@ class ReportTests(unittest.TestCase):
         github.report()
         self.assertEqual(len(github.written()), 2)
 
+    def test_a_red_run_on_demand_for_a_pr_can_leave_the_issue_alone(self):
+        for branch, tell, issues in (("a-pr", "false", 0), ("a-pr", "true", 1), ("a-pr", "", 1),
+                                     ("dev-swift", "false", 1)):  # its commit then counts as judged: a silent red would hide it
+            github = GitHub((NIGHT_RED, {"event": "workflow_dispatch"}))
+            log = github.report(GITHUB_REF_NAME=branch, TELL_ISSUE=tell, APP_FAILURES='["aTest()"]')
+            self.assertEqual(len(github.issues), issues, (branch, tell))
+            self.assertIn("aTest()", log)
+
     def test_a_marker_someone_else_wrote_is_not_our_issue(self):
         body = "<!-- nightly-ios27: red -->"
         ours = {"number": 5, "user": {"login": nightly.BOT}, "body": body}
@@ -329,19 +337,6 @@ class RunTests(unittest.TestCase):
             self.assertIsNone(nightly.failure_in(line), line)
 
 
-class SimulatorTests(unittest.TestCase):
-    def test_the_night_runs_the_pick_of_the_app_job(self):
-        pick = ("            id=$(xcrun simctl list devices available --json | python3 -c '\n            import json, sys\n"
-                "            print(json.load(sys.stdin)[\"x\"])\n            ')\n")
-        for workflow, devices, expected in ((pick, '{"x": "U2"}', "U2\n"), (None, json.dumps({"devices": {
-                "com.apple.CoreSimulator.SimRuntime.iOS-27-2": [{"name": "iPhone 18 Pro", "udid": "U1"}]}}), "U1\n")):
-            code = f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r}); import nightly_ios27 as n; n.simulator({devices!r}, {workflow!r})"
-            result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
-            self.assertEqual(result.stdout, expected, result.stderr)
-        with self.assertRaises(SystemExit):
-            nightly.simulator("{}", "no pick here")
-
-
 class WorkflowTests(unittest.TestCase):
     def test_the_names_the_script_reads_are_those_of_the_workflow(self):
         for name in (*nightly.TEST_JOBS, nightly.PLAN_JOB, nightly.REPORT_JOB):
@@ -358,7 +353,8 @@ class WorkflowTests(unittest.TestCase):
         expected = {
             "plan": ["      run: ${{ steps.plan.outputs.run }}\n", "      - id: plan\n",
                      f"      - name: {nightly.DONE_STEP}\n        if: ${{{{ steps.plan.outputs.run == 'false' }}}}\n"],
-            "report": ["    needs: [plan, engine, app]\n", f"    if: ${{{{ always() && {own} }}}}\n", env],
+            "report": ["    needs: [plan, engine, app]\n", f"    if: ${{{{ always() && {own} }}}}\n", env,
+                       "          TELL_ISSUE: ${{ inputs.issue }}"],
         }
         for job, second in (("engine", "build"), ("app", "release")):
             expected[job] = [
@@ -375,6 +371,9 @@ class WorkflowTests(unittest.TestCase):
         for job, texts in expected.items():
             for text in texts:
                 self.assertEqual(blocks[job].count(text), 1, f"{job}: {text}")
+
+    def test_a_run_by_hand_tells_the_issue_unless_asked_not_to(self):
+        self.assertRegex(WORKFLOW, r"\n  workflow_dispatch:\n    inputs:\n      issue:\n        description: .+\n        type: boolean\n        default: true\n")
 
     def test_the_commands_are_those_of_ci(self):
         def commands(name):

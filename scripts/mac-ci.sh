@@ -10,6 +10,9 @@
 # the operator's flag file .github/mac-ci-workaround set to `on`, the CI jobs pass on the commit statuses this script posts on the
 # exact head sha it validated (contexts app-tests/mac and engine-tests/mac, read by scripts/mac_validation_gate.py).
 # Procedure and limits: docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
+# It covers iOS 27, not what the CI jobs run since #954 (Intel, Xcode 26, iOS 26.5): the same commands, on Apple silicon with this
+# Mac's Xcode 27, as nightly-ios27.yml. iOS 26 is not offered: an iOS 26 simulator under Xcode 27 would still not be the CI's build
+# (its SDK is iOS 26), and the flag only serves when Intel machines fail too.
 #
 # What it does: refuses a fork PR, a closed PR or one not based on dev-swift; builds a clean detached worktree at the
 # PR's head with dev-swift merged in (as CI's merge ref has it); runs the CI App job's commands, flags included, on a
@@ -27,7 +30,7 @@ REPO="${MAC_CI_REPO:-francoisgn/ios-app_swift_HFR}"
 BASE_BRANCH="dev-swift"
 SCHEME="SwiftHFR"
 PROJECT="App/SwiftHFR.xcodeproj"
-# The CI test step's limit (.github/workflows/ci.yml): a hung test fails the run instead of holding the Mac.
+# The limit of the nightly test step, also on Apple silicon (.github/workflows/nightly-ios27.yml): a hung test fails the run instead of holding the Mac.
 TEST_TIMEOUT_MIN="${MAC_CI_TEST_TIMEOUT_MIN:-85}"
 # The CI test step's limit for one test, in seconds (ci.yml says how it was measured, #1111).
 TEST_ALLOWANCE=(-test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900)
@@ -62,7 +65,8 @@ usage() {
 Usage: scripts/mac-ci.sh <PR number> [--post] [--keep] [--ignore-load]
        scripts/mac-ci.sh --ref dev-swift [--post] [--keep] [--ignore-load]
 
-Runs the CI "App build + tests" job of a pull request on this Mac and prints one result line:
+Runs the commands of the CI "App build + tests" job of a pull request on this Mac, with Xcode 27 on an iOS 27 simulator (the CI
+job itself runs Xcode 26 and iOS 26.5, #954), and prints one result line:
   Local App run: #PR head <sha> — <N> passed / <F> failed, Release build OK|FAILED, Xcode <version>, simulator <device> iOS <runtime>, <date>
 
 Temporary workaround for starved GitHub macOS runners, operator-validated, not the norm

@@ -15,6 +15,7 @@ import ci_changes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CI = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+APP_LIMIT = re.search(r"\n  app:\n(?:.*\n)*?(    timeout-minutes: \d+\n)", CI)[1]  # a line only the app job has
 CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"
 
 
@@ -215,13 +216,13 @@ class WorkflowTests(unittest.TestCase):
                  "needs on several lines": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [scope,\n      app-changes]"),
                  "text in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]",
                                                       "needs:\n      - scope\n      app-changes"),
-                 "alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *common\n"),
+                 "alias": CI.replace(APP_LIMIT, APP_LIMIT + "    env: *common\n"),
                  "anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &common\n      A: b\n"),
-                 "numeric alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *1\n"),
+                 "numeric alias": CI.replace(APP_LIMIT, APP_LIMIT + "    env: *1\n"),
                  "numeric anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &1\n      A: b\n"),
                  "odd anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &.é\n      A: b\n"),
                  "tagged anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: !!map &x\n      A: b\n"),
-                 "kept blank lines": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env:\n      A: |+\n        b\n"),
+                 "kept blank lines": CI.replace(APP_LIMIT, APP_LIMIT + "    env:\n      A: |+\n        b\n"),
                  "a mapping in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs:\n    - scope\n    - c: d"),
                  "other indentation": "jobs:\n  app:\n      needs: b\n  engine-apple:\n      needs: b\n"}
         for name, text in cases.items():
@@ -294,7 +295,7 @@ class StepTests(unittest.TestCase):
         ci = ".github/workflows/ci.yml"
         for name, edit, expected in (
                 ("a job no macOS job needs", self.write(ci, lambda t: t.replace("    name: SwiftLint\n", "    name: Lint\n")), none),
-                ("the app job", self.write(ci, lambda t: t.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n")), app),
+                ("the app job", self.write(ci, lambda t: t.replace(APP_LIMIT, "    timeout-minutes: 90\n")), app),
                 ("the app", self.write("App/A.swift", lambda t: "b\n"), app),
                 ("the engine", self.write("Packages/HFRKit/Sources/Café.swift", lambda t: "b\n"), both),
                 ("docs", self.write("docs/a.md", lambda t: "b\n"), none)):
@@ -327,7 +328,7 @@ class MainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()):
             same, other = Path(folder) / "same.yml", Path(folder) / "other.yml"
             same.write_text(CI, encoding="utf-8")
-            other.write_text(CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n"), encoding="utf-8")
+            other.write_text(CI.replace(APP_LIMIT, "    timeout-minutes: 90\n"), encoding="utf-8")
             for paths, head, found, expected in (
                     ([test], same, {test}, (False, False)),
                     ([test], same, set(), (False, True)),
