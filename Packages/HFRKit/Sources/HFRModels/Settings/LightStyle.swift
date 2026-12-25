@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `theme_light_style` setting (#1213, new, no legacy key): how the light theme's surfaces look. Legacy has one light look.
 public enum LightStyle: Int, Sendable, Codable, CaseIterable {
     /// The light look the app always had: white surfaces (default).

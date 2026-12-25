@@ -118,7 +118,8 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
 
     /// `mpStorage` gives the Bookmarks list its rows (nil: « Connectez-vous »).
     func host(
-        initial: SidebarDestination = .tab(.favorites), mpStorage: MPStorageSyncModel? = nil, haptics: HapticFeedback = .live
+        initial: SidebarDestination = .tab(.favorites), mpStorage: MPStorageSyncModel? = nil, haptics: HapticFeedback = .live,
+        experimental: ExperimentalSettings? = nil
     ) throws -> Hosted {
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
@@ -160,6 +161,7 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
             .environment(\.rootLayoutIdiom, .phone)
             .environment(\.tabSplitIdiom, .phone)
             .environment(makeModel(store: InMemoryCredentialStore()))
+            .environment(experimental)
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         let host = UIHostingController(rootView: view)

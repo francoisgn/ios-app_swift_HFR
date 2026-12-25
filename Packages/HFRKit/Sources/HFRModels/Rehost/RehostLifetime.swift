@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// What is left of an uploaded image's life on the host (#1754): the upload history shows « Sans limite », « Expirée », or a bar
