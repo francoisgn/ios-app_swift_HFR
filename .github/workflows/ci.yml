@@ -252,7 +252,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: diff
-        name: Does this change touch the app, the engine or this workflow?
+        name: Does this change touch the app, the engine or their jobs?
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -261,10 +261,15 @@ jobs:
           if [ "$EVENT" != "pull_request" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          # The rule is scripts/ci_changes.py (tested in scripts/tests): Markdown under Packages/, outside a Resources/ folder, starts no macOS job (#1106).
-          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change".
+          # The rule is scripts/ci_changes.py (tested in scripts/tests). No macOS job: Markdown under Packages/ outside a Resources/ folder (#1106),
+          # the CI scripts, and a change to this file that leaves the definition of a macOS job, of the jobs it needs and of the workflow-level
+          # keys they inherit as they are on the base (#1111). Engine job only: the engine's tests, engine.json and VERSION; the captured pages keep both, the app's tests read them.
+          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change". An unreadable
+          # base copy of this file is not a failure: the script then finds nothing to compare and runs both jobs.
           git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
-          python3 scripts/ci_changes.py < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
+          git show "origin/$BASE_REF:.github/workflows/ci.yml" > "$RUNNER_TEMP/base-ci.yml" || rm -f "$RUNNER_TEMP/base-ci.yml"
+          python3 scripts/ci_changes.py --base-workflow "$RUNNER_TEMP/base-ci.yml" --head-workflow .github/workflows/ci.yml \
+            < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
 
   app:
     name: App build + tests (iOS 27 simulator)

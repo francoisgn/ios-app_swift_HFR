@@ -1,4 +1,4 @@
-"""Tests of scripts/ci_changes.py: which changes start the macOS jobs (#1106)."""
+"""Tests of scripts/ci_changes.py: which changes start the macOS jobs (#1106, #1111)."""
 import io
 import os
 import re
@@ -6,21 +6,36 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ci_changes  # noqa: E402
 
-# The rule ci.yml applied before #1106, kept to show where the new one differs and where it must not.
-OLD_APP = re.compile(r"^(App/|Packages/|\.github/workflows/(ci|ci-scope)\.yml$|scripts/ci_scope\.py$"
-                     r"|\.github/flaky-tests\.txt$|scripts/flaky_tests\.py$)")
-OLD_ENGINE = re.compile(r"^(Packages/|\.github/workflows/(ci|ci-scope)\.yml$|scripts/ci_scope\.py$)")
+ROOT = Path(__file__).resolve().parents[2]
+CI = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"
 
 
-def old(paths):
-    return any(OLD_APP.match(p) for p in paths), any(OLD_ENGINE.match(p) for p in paths)
+def old(path):
+    """The rule before #1111, kept to show where the new one differs and where it must not."""
+    if path in (".github/workflows/ci.yml", ".github/workflows/ci-scope.yml", "scripts/ci_scope.py", "scripts/ci_changes.py"):
+        return True, True
+    if path in (".github/flaky-tests.txt", "scripts/flaky_tests.py"):
+        return True, False
+    if path.startswith("Packages/"):
+        docs = path.lower().endswith(".md") and "/Resources/" not in path
+        return (False, False) if docs else (True, True)
+    return path.startswith("App/"), False
+
+
+def changed_by_1111(path):
+    """The paths whose outcome #1111 changes on purpose (ci.yml depends on its content: WorkflowTests)."""
+    if path in (".github/workflows/ci.yml", "scripts/ci_scope.py", "scripts/ci_changes.py",
+                "Packages/HFRKit/engine.json", "Packages/HFRKit/VERSION"):
+        return True
+    return path.startswith("Packages/HFRKit/Tests/") and not path.startswith(CAPTURES) and old(path) != (False, False)
 
 
 class ClassifyTests(unittest.TestCase):
@@ -31,15 +46,14 @@ class ClassifyTests(unittest.TestCase):
                       ["Packages/HFRKit/NOTES.MD"]):
             with self.subTest(paths=paths):
                 self.assertEqual(ci_changes.classify(paths), (False, False))
-                self.assertEqual(old(paths), (True, True))  # #1104: the old rule ran both jobs
 
     def test_any_other_file_under_packages_starts_both(self):
         for path in ("Packages/HFRKit/Sources/HFRModels/HFRKitVersion.swift",
                      "Packages/HFRKit/Package.swift",
                      "Packages/HFRKit/Package.resolved",
-                     "Packages/HFRKit/VERSION",
-                     "Packages/HFRKit/engine.json",
                      "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/T1071a.html",
+                     "Packages/HFRKit/VERSION.swift",
+                     "Packages/Other/Tests/OtherTests/ATests.swift",
                      "Packages/HFRKit/Sources/HFRModels/Resources/notes.md.json"):
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, True))
@@ -59,6 +73,9 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(ci_changes.classify(["Packages/HFRKit/ENGINE.md", "Packages/HFRKit/Package.swift"]),
                          (True, True))
 
+    def test_a_path_git_still_quotes_starts_both(self):
+        self.assertEqual(ci_changes.classify(['"App/a\\"b.swift"']), (True, True))
+
     def test_app_markdown_keeps_the_app_job(self):
         self.assertEqual(ci_changes.classify(["App/README.md"]), (True, False))
 
@@ -71,37 +88,259 @@ class ClassifyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, False))
 
+    def test_the_ci_scripts_and_their_tests_start_nothing(self):
+        for path in ("scripts/ci_scope.py", "scripts/ci_changes.py", "scripts/tests/test_ci_scope.py",
+                     "scripts/tests/test_ci_changes.py"):
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                self.assertEqual(ci_changes.classify([path]), (False, False))
+
+    def test_what_only_the_engine_tests_read_starts_the_engine_job_alone(self):
+        for path in ("Packages/HFRKit/Tests/HFRModelsTests/HFRKitVersionTests.swift",
+                     "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/topic.html",
+                     "Packages/HFRKit/Tests/HFRParsingTests/Resources/notes.md",
+                     "Packages/HFRKit/engine.json",
+                     "Packages/HFRKit/VERSION"):
+            with self.subTest(path=path):
+                self.assertEqual(ci_changes.classify([path]), (False, True))
+        self.assertEqual(ci_changes.classify(["Packages/HFRKit/VERSION", "Packages/HFRKit/Sources/HFRModels/A.swift"]),
+                         (True, True))
+
+    def test_every_engine_test_file_the_app_tests_read_keeps_the_app_job(self):
+        # The app's tests open captured pages by path: a change to one can break them (#1111).
+        found = set()
+        for file in (ROOT / "App").rglob("*.swift"):
+            found.update(re.findall(r"Packages/HFRKit/(?:Tests/[^\"\\]*|engine\.json|VERSION)", file.read_text(encoding="utf-8")))
+        self.assertTrue(found)
+        for path in found:
+            with self.subTest(path=path):
+                self.assertEqual(ci_changes.classify([path.rstrip("/") + "/x.html"]), (True, True))
+
     def test_docs_and_tooling_start_nothing(self):
         for paths in ([], [""], ["docs/LOTS.md"], ["scripts/hfrkit-drift.py"], ["README.md", ".github/labels.yml"]):
             with self.subTest(paths=paths):
                 self.assertEqual(ci_changes.classify(paths), (False, False))
 
-    def test_same_as_the_old_rule_outside_markdown_under_packages(self):
+    def test_every_other_path_keeps_its_old_outcome(self):
         paths = ["App/SwiftHFR/X.swift", "App/README.md", "Packages/HFRKit/Package.swift", "docs/a.md",
-                 ".github/workflows/ci.yml", ".github/workflows/ci-scope.yml", "scripts/ci_scope.py",
-                 ".github/flaky-tests.txt", "scripts/flaky_tests.py", ".github/workflows/codeql.yml",
-                 "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/x.json", "tooling/roadmap/hygiene.py"]
+                 ".github/workflows/ci-scope.yml", ".github/flaky-tests.txt", "scripts/flaky_tests.py",
+                 ".github/workflows/codeql.yml", CAPTURES + "x.html", CAPTURES + "MANIFEST.md", "scripts/mac-ci.sh",
+                 "Packages/HFRKit/Tests/README.md", "Packages/HFRKit/Sources/HFRModels/Resources/a.md"]
+        tracked = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files"], cwd=ROOT, capture_output=True, text=True)
+        paths += tracked.stdout.splitlines()  # the whole repository, when git can list it
         for path in paths:
-            with self.subTest(path=path):
-                self.assertEqual(ci_changes.classify([path]), old([path]))
+            if not changed_by_1111(path) and ci_changes.classify([path]) != old(path):
+                self.fail(f"{path}: {ci_changes.classify([path])}, was {old(path)}")
 
-    def test_ci_yml_calls_the_script_on_unquoted_paths(self):
-        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertNotIn("grep -qE '^(App/|Packages/", workflow)
-        job = workflow.split("\n  app-changes:\n", 1)[1].split("\n  app:\n", 1)[0]
-        self.assertIn("git -c core.quotePath=false diff --no-renames --name-only", job)
-        self.assertIn("python3 scripts/ci_changes.py <", job)
 
+class WorkflowTests(unittest.TestCase):
+    """A change to ci.yml starts a macOS job only when that job, or one it needs, is not the same on both sides (#1111)."""
+
+    def outcome(self, head, base=CI):
+        with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()) as self.err:
+            paths = []
+            for name, text in (("base.yml", base), ("head.yml", head)):
+                paths.append(Path(folder) / name)
+                if text is not None:
+                    paths[-1].write_bytes(text if isinstance(text, bytes) else text.encode())
+            return ci_changes.classify([ci_changes.WORKFLOW], *map(str, paths))
+
+    def edit(self, job, text=CI):
+        """`text` with one line added at the end of a job's definition."""
+        blocks = ci_changes.job_blocks(text)
+        self.assertEqual(text.count(blocks[job]), 1)
+        return text.replace(blocks[job], blocks[job] + "\n    # edited")
+
+    def test_the_same_definitions_start_nothing(self):
+        self.assertEqual(self.outcome(CI), (False, False))
+        self.assertEqual(self.err.getvalue(), "")
+
+    def test_each_job_of_ci_yml(self):
+        both = {"scope", "app-changes", "mac-ci-flag"}  # needed by the two macOS jobs
+        jobs = ci_changes.job_blocks(CI)
+        self.assertLessEqual(both | {"app", "engine-apple", "verdict", "lint", "gitleaks"}, set(jobs))
+        for job in jobs:
+            if job == ci_changes.WORKFLOW_LEVEL:
+                continue
+            with self.subTest(job=job):
+                self.assertEqual(self.outcome(self.edit(job)), (job in both or job == "app", job in both or job == "engine-apple"))
+                self.assertEqual(self.outcome(CI, base=self.edit(job)), self.outcome(self.edit(job)))
+
+    def test_text_outside_the_jobs_starts_nothing(self):
+        for head in (CI.replace("name: CI\n", "name: CI 2\n", 1), "# a comment\n" + CI,
+                     CI.replace("\n  app:\n", "\n  # about the next job\n  app:\n"),
+                     CI + "\n  extra:\n    runs-on: ubuntu-latest\n"):
+            self.assertNotEqual(head, CI)
+            self.assertEqual(self.outcome(head), (False, False))
+
+    def test_a_workflow_level_key_that_jobs_inherit_runs_both(self):
+        for name, head in (("env", CI.replace("\njobs:\n", "\nenv:\n  DEVELOPER_DIR: /nowhere\n\njobs:\n")),
+                           ("env after the jobs", CI + "\nenv:\n  DEVELOPER_DIR: /nowhere\n"),
+                           ("defaults", CI.replace("\njobs:\n", "\ndefaults:\n  run:\n    shell: sh\n\njobs:\n")),
+                           ("permissions", CI.replace("\npermissions:\n  contents: read\n", "\npermissions: {}\n"))):
+            with self.subTest(name):
+                self.assertNotEqual(head, CI)
+                self.assertEqual(self.outcome(head), (True, True))
+                self.assertEqual(self.outcome(CI, base=head), (True, True))
+                self.assertEqual(self.err.getvalue(), "")  # compared, not refused
+
+    def test_white_space_that_breaks_a_command_is_a_change(self):
+        head = CI.replace("xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \\\n",
+                          "xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \\ \n")
+        self.assertNotEqual(head, CI)
+        self.assertEqual(self.outcome(head), (True, False))
+        self.assertEqual(self.outcome(CI.replace("\n", "\r\n")), (True, True))
+
+    def test_a_literal_of_a_workflow_level_key_is_not_a_comment(self):
+        base = CI.replace("\njobs:\n", "\nenv:\n BANNER: |\n  #before\n\njobs:\n")
+        self.assertEqual(self.outcome(base.replace("#before", "#after"), base=base), (True, True))
+        self.assertEqual(self.outcome(base.replace("\n\njobs:\n", "\n\n# a comment\njobs:\n"), base=base), (False, False))
+
+    def test_a_job_needed_through_another_one_or_no_longer_needed(self):
+        flow = "jobs:\n  a:\n    runs-on: x\n  b:\n    needs: a\n  app:\n    needs:\n      - b  # why\n  engine-apple:\n    runs-on: y\n"
+        self.assertEqual(self.outcome(flow, base=flow), (False, False))
+        self.assertEqual(self.outcome(flow.replace("runs-on: x", "runs-on: z"), base=flow), (True, False))
+        self.assertEqual(self.outcome(flow.replace("      - b  # why\n", "      - a\n"), base=flow), (True, False))
+        self.assertEqual(self.outcome(flow.replace("runs-on: y", "runs-on: z"), base=flow), (False, True))
+        for between in ("      # and\n", "\n", "    # and\n"):  # a comment or a blank line does not end the list
+            listed = flow.replace("      - b  # why\n", "      - b\n" + between + "      - c\n    runs-on: x\n") + "  c:\n    runs-on: c1\n"
+            self.assertEqual(self.outcome(listed.replace("c1", "c2"), base=listed), (True, False))
+
+    def test_what_cannot_be_compared_runs_both(self):
+        renamed = CI.replace("\n  app:\n", "\n  app-tests:\n")
+        cases = {"missing": None, "empty": "", "not utf-8": b"\xff\xfe", "no jobs": "name: CI\n", "renamed job": renamed,
+                 "inline job": CI.replace("\n  app:\n", "\n  z: {}\n  app:\n"),
+                 "quoted needs": CI.replace("\n    needs: [scope, app-changes, mac-ci-flag]", '\n    "needs": [scope]'),
+                 "unknown needs": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [nowhere]"),
+                 "needs on several lines": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [scope,\n      app-changes]"),
+                 "text in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]",
+                                                      "needs:\n      - scope\n      app-changes"),
+                 "alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *common\n"),
+                 "anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &common\n      A: b\n"),
+                 "numeric alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *1\n"),
+                 "numeric anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &1\n      A: b\n"),
+                 "odd anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &.é\n      A: b\n"),
+                 "tagged anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: !!map &x\n      A: b\n"),
+                 "kept blank lines": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env:\n      A: |+\n        b\n"),
+                 "a mapping in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs:\n    - scope\n    - c: d"),
+                 "other indentation": "jobs:\n  app:\n      needs: b\n  engine-apple:\n      needs: b\n"}
+        for name, text in cases.items():
+            with self.subTest(name):
+                self.assertNotEqual(text, CI)
+                self.assertEqual(self.outcome(text), (True, True))
+                self.assertEqual(self.outcome(CI, base=text), (True, True))
+                self.assertEqual(self.outcome(text, base=text), (True, True))  # equal, yet not understood
+                self.assertIn("::warning", self.err.getvalue())
+
+    def test_without_the_two_files_ci_yml_runs_both(self):
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(ci_changes.classify([ci_changes.WORKFLOW]), (True, True))
+
+    def test_another_changed_path_keeps_its_own_rule(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "ci.yml"
+            file.write_text(CI, encoding="utf-8")
+            self.assertEqual(ci_changes.classify([ci_changes.WORKFLOW, "App/A.swift"], str(file), str(file)), (True, False))
+
+
+class StepTests(unittest.TestCase):
+    def step(self):
+        job = CI.split("\n  app-changes:\n", 1)[1].split("\n  app:\n", 1)[0]
+        lines = job.split("        run: |\n", 1)[1].splitlines()
+        return "\n".join(line[10:] for line in lines) + "\n"
+
+    def run_step(self, message, edit, base_ref="dev-swift", base_ci=CI):
+        """The step's own shell code in a small repository: `edit(root)` is the change; returns (status, $GITHUB_OUTPUT)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "repo"
+            for name, text in (("scripts/ci_changes.py", (ROOT / "scripts/ci_changes.py").read_text(encoding="utf-8")),
+                               (".github/workflows/ci.yml", base_ci), ("App/A.swift", "a\n")):
+                if text is not None:
+                    (root / name).parent.mkdir(parents=True, exist_ok=True)
+                    (root / name).write_text(text, encoding="utf-8")
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "core.hooksPath=/dev/null",
+                                "-c", "commit.gpgsign=false", *args], cwd=root, check=True, capture_output=True)
+            git("init", "-q")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            git("update-ref", "refs/remotes/origin/dev-swift", "HEAD")
+            edit(root)
+            git("add", "-A")
+            git("commit", "-qm", message)
+            output = Path(folder) / "output"
+            output.touch()
+            env = {"PATH": os.environ["PATH"], "EVENT": "pull_request", "BASE_REF": base_ref,
+                   "RUNNER_TEMP": folder, "GITHUB_OUTPUT": str(output)}
+            done = subprocess.run(["bash", "-e", "-c", self.step()], cwd=root, env=env, capture_output=True, text=True)
+            return done.returncode, output.read_text(encoding="utf-8")
+
+    def write(self, name, change):
+        def edit(root):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(change(path.read_text(encoding="utf-8") if path.exists() else ""), encoding="utf-8")
+        return edit
+
+    def test_the_step_calls_the_script_on_unquoted_paths_and_the_two_workflows(self):
+        step = self.step()
+        self.assertIn("git -c core.quotePath=false diff --no-renames --name-only", step)
+        self.assertRegex(step, r'python3 scripts/ci_changes\.py --base-workflow "\$RUNNER_TEMP/base-ci\.yml" '
+                               r'--head-workflow \.github/workflows/ci\.yml')
+
+    def test_the_step_end_to_end(self):
+        none, app, both = "app=false\nengine=false\n", "app=true\nengine=false\n", "app=true\nengine=true\n"
+        ci = ".github/workflows/ci.yml"
+        for name, edit, expected in (
+                ("a job no macOS job needs", self.write(ci, lambda t: t.replace("    name: SwiftLint\n", "    name: Lint\n")), none),
+                ("the app job", self.write(ci, lambda t: t.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n")), app),
+                ("the app", self.write("App/A.swift", lambda t: "b\n"), app),
+                ("the engine", self.write("Packages/HFRKit/Sources/Café.swift", lambda t: "b\n"), both),
+                ("docs", self.write("docs/a.md", lambda t: "b\n"), none)):
+            with self.subTest(name):
+                self.assertEqual(self.run_step(name, edit), (0, expected))
+
+    def test_the_step_fails_open(self):
+        edit = self.write(".github/workflows/ci.yml", lambda t: CI)
+        self.assertEqual(self.run_step("no ci.yml on the base", edit, base_ci=None), (0, "app=true\nengine=true\n"))
+        # A failing diff fails the step: the macOS jobs run on a failed detection (their `if:`).
+        status, output = self.run_step("no base", self.write("docs/a.md", lambda t: "b\n"), base_ref="gone")
+        self.assertNotEqual(status, 0)
+        self.assertEqual(output, "")
+        self.assertEqual(CI.count("needs.app-changes.result != 'success' ||"), 2)
+
+
+class MainTests(unittest.TestCase):
     def test_main_prints_github_outputs(self):
         self.enterContext(mock.patch.dict(os.environ, {"BASE_REF": ""}))
-        out = io.StringIO()
-        with redirect_stdout(out):
-            ci_changes.main(io.StringIO("Packages/HFRKit/ENGINE.md\n"))
-        self.assertEqual(out.getvalue(), "app=false\nengine=false\n")
-        out = io.StringIO()
-        with redirect_stdout(out):
-            ci_changes.main(io.StringIO("App/SwiftHFR/X.swift\n\n"))
-        self.assertEqual(out.getvalue(), "app=true\nengine=false\n")
+        for paths, expected in (("Packages/HFRKit/ENGINE.md\n", "app=false\nengine=false\n"),
+                                ("App/SwiftHFR/X.swift\n\n", "app=true\nengine=false\n")):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                ci_changes.main([], io.StringIO(paths))
+            self.assertEqual(out.getvalue(), expected)
+
+    def test_main_applies_both_rules_together(self):
+        """A licence header (#1173) and a change to ci.yml (#1111) in one PR: neither rule hides what the other finds."""
+        page, test = CAPTURES + "x.html", "Packages/HFRKit/Tests/ATests.swift"
+        with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()):
+            same, other = Path(folder) / "same.yml", Path(folder) / "other.yml"
+            same.write_text(CI, encoding="utf-8")
+            other.write_text(CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n"), encoding="utf-8")
+            for paths, head, found, expected in (
+                    ([test], same, {test}, (False, False)),
+                    ([test], same, set(), (False, True)),
+                    ([test, ci_changes.WORKFLOW], same, {test}, (False, False)),
+                    ([test, ci_changes.WORKFLOW], other, {test}, (True, False)),
+                    ([test, ci_changes.WORKFLOW], Path(folder) / "missing.yml", {test}, (True, True)),
+                    ([test, page], same, {test}, (True, True))):
+                with self.subTest(paths=paths, head=head.name, found=found), redirect_stdout(io.StringIO()) as out, \
+                        mock.patch.dict(os.environ, {"BASE_REF": "dev-swift"}), \
+                        mock.patch.object(ci_changes, "header_only_since", return_value=found) as since:
+                    ci_changes.main(["--base-workflow", str(same), "--head-workflow", str(head)], io.StringIO("\n".join(paths)))
+                    since.assert_called_once_with("dev-swift")
+                    self.assertEqual(out.getvalue(), "app={}\nengine={}\n".format(*(str(job).lower() for job in expected)))
 
 
 HEADER = "// SPDX-License-Identifier: X\n// Copyright © 2026 someone\n\n"
@@ -152,8 +391,8 @@ class HeaderOnlyTests(unittest.TestCase):
         paths = {"Packages/K/Sources/A.swift", "App/Mon écran.swift", "Packages/K/Package.swift"}
         found = self.found()
         self.assertEqual(found, paths)
-        self.assertEqual(ci_changes.classify(paths, found), (False, False))
-        self.assertEqual(ci_changes.classify([*paths, "Packages/K/data.json"], found), (True, True))
+        self.assertEqual(ci_changes.classify(paths, unchanged=found), (False, False))
+        self.assertEqual(ci_changes.classify([*paths, "Packages/K/data.json"], unchanged=found), (True, True))
 
     def test_any_other_change_counts(self):
         path, code = "Packages/K/Sources/A.swift", "import B\n\nlet a = 1\n"
