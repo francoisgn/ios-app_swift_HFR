@@ -29,4 +29,4 @@ AGENTS.md ground rule 3 forbids a new dependency or tool without an ADR and the 
 - New targets (widgets, share extension) are added in Xcode and follow the same pattern: one synchronized folder per target.
 - The app job in CI (`App build + tests (iOS 27 simulator)`) is a required check since #477 (in the [`dev-swift` ruleset](../../.github/rulesets/dev-swift.json), in force once the repository owner re-imports it); it is skipped when the app is untouched and fails fast on a draft PR.
 - A dependency change in `HFRKit` (Dependabot watches only `/Packages/HFRKit`) re-resolves and commits the app's `Package.resolved` in the same PR: `xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj`. Otherwise the app job, which never resolves, keeps building the old pin. `Packages/HFRKit/Package.resolved` stays untracked (git-ignored): the package pins SwiftSoup with `exact:` and the app's file is the only committed resolution.
-- CodeQL still analyzes only `HFRKit`: its Swift job runs on `macos-26` (Xcode 26), which cannot build an iOS 27 app target.
+- CodeQL still analyzes only `HFRKit`: its Swift job builds the engine only.

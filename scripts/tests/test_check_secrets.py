@@ -71,7 +71,7 @@ class WiringTests(unittest.TestCase):
                                         "scripts/mac-ci.sh", "scripts/release-testflight.sh"])
         ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         compile_check = (WORKFLOWS / "compile-check.yml").read_text(encoding="utf-8")
-        for text, expected in ((ci, 2), (compile_check, 1)):
+        for text, expected in ((ci, 3), (compile_check, 1)):
             commands = re.findall(r"xcodebuild (?:build|build-for-testing)[^\n]*(?:\n\s+-[^\n]*)*", text)
             self.assertEqual(len([c for c in commands if "ALLOW_MISSING_SECRETS=YES" in c]), expected)
             self.assertEqual(text.count("ALLOW_MISSING_SECRETS"), expected)

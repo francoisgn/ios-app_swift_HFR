@@ -40,12 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Select the newest Xcode 26 of the image
-        shell: bash
-        run: |
-          set -euo pipefail
-          dev=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -E '/Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1 || true)
-          if [ -z "$dev" ]; then echo "::error title=Xcode 26::no /Applications/Xcode_26*.app on this image"; ls /Applications; exit 1; fi
-          echo "DEVELOPER_DIR=$dev/Contents/Developer" >> "$GITHUB_ENV"
+        run: scripts/select_xcode26.sh
       - run: xcodebuild -version
       - name: Compile the app and its tests, run nothing (unsigned)
         run: >-

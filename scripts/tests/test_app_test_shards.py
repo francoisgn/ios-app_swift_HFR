@@ -1,0 +1,125 @@
+"""Tests of the shards of the app tests (#954, #851): scripts/app_test_shards.py, its list, and the check that gathers them in ci.yml."""
+import contextlib
+import io
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import app_test_shards as shards  # noqa: E402
+import flaky_tests  # noqa: E402
+
+CI = (ROOT / ".github/workflows/ci.yml").read_text()
+ALL = range(1, shards.SHARDS + 1)
+
+
+def job(key):
+    return re.search(rf"\n  {key}:\n(.*?)(?=\n  \S|\Z)", CI, re.S)[1]
+
+
+class ShardTests(unittest.TestCase):
+    def listing(self, text):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "list.txt"
+        path.write_text(text)
+        return path
+
+    def test_the_committed_list_is_valid(self):
+        self.assertEqual(shards.problems(), [])
+
+    def test_every_suite_of_the_sources_is_in_exactly_one_shard(self):
+        suites = set(re.findall(r"^(?:@.*\s)?(?:final )?(?:struct|class|actor|enum) (\w+)", "\n".join(shards.sources()), re.M))
+        suites |= {"ASuiteWrittenTomorrowTests"}
+        self.assertGreater(len(suites), 400)
+        flags = {n: shards.select(n) for n in ALL}
+
+        def runs(suite, shard):  # as xcodebuild reads the flags
+            only = [f for f in flags[shard] if f.startswith("-only-testing:")]
+            chosen = f"-only-testing:SwiftHFRTests/{suite}" in only if only else True
+            return chosen and f"-skip-testing:SwiftHFRTests/{suite}" not in flags[shard]
+        for suite in suites:
+            self.assertEqual(sum(runs(suite, n) for n in ALL), 1, suite)
+        self.assertTrue(runs("ASuiteWrittenTomorrowTests", shards.SHARDS))
+
+    def test_the_quarantined_tests_run_in_no_shard(self):
+        for test_id, _ in flaky_tests.entries():
+            self.assertIn(f"-skip-testing:{test_id}", shards.select(shards.SHARDS))
+        # `-only-testing` wins over `-skip-testing`, so a listed suite may hold none.
+        suite = shards.listed()[1][0]
+        found = shards.problems(quarantine=self.listing(f"SwiftHFRTests/{suite}/aTest()  #1\n"))
+        self.assertEqual(found, [f"{suite}: holds a quarantined test, take it off the list"])
+
+    def test_a_wrong_list_is_refused(self):
+        good = "1 AppThemeTests\n2 DuoLayoutHostedTests\n"
+        self.assertEqual(shards.problems(self.listing(good)), [])
+        for text, problem in ((good + "2 AppThemeTests\n", "listed twice"), (good + "2 NoSuchTests\n", "no such suite"),
+                              (good + "3 ListLookHostedTests\n", "expected"), (good + "AppThemeTests\n", "expected"),
+                              (good + "1 ListLookHostedTests/a()\n", "expected"), ("1 AppThemeTests\n", "no suite for shard 2"), ("", "no suite")):
+            self.assertIn(problem, shards.problems(self.listing(text))[0])
+
+    def test_the_expected_total_is_what_the_sources_declare(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "ATests.swift").write_text(
+                "struct ATests {\n    @Test func a() {}\n    @MainActor @Test(arguments: [\n        1, 2,\n    ]) func b(n: Int) {}\n"
+                '    // @Test func c() {}\n    /// A `@Test(`\n    let text = "@Test func d() {}"\n}\n@Test("Named") func e() {}\n')
+            self.assertEqual(shards.expected(Path(folder), self.listing("")), 3)
+            self.assertEqual(shards.expected(Path(folder), self.listing("T/ATests/a()  #1\n")), 2)
+
+    def test_the_total_that_ran_is_checked(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertIsNone(shards.total(["5", "3", "2"], 10))
+            self.assertIn("10 app tests ran (5 + 3 + 2)", out.getvalue())
+            for counts in (["5", "3", "1"], ["5", "3", "3"], ["5", "5", "0"], ["5", "5", ""], ["5", "5"], ["5", "5", "x"], []):
+                self.assertIsNotNone(shards.total(counts, 10), counts)
+
+    def test_the_count_of_a_log(self):
+        line = "2026-12-25T19:16:24.62Z \u2714 Test run with 3490 tests in 497 suites passed after 2193.712 seconds.\n"  # job 160234639029
+        self.assertEqual(shards.count("x\n" + line), 3490)
+        for log in ("", line + line, line.replace("passed", "failed")):
+            self.assertEqual(shards.count(log), 0)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_the_matrix_and_the_outputs_are_those_of_the_script(self):
+        numbers = list(ALL)
+        self.assertIn(f"        shard: {numbers}\n", job("app-tests"))
+        self.assertIn(f"    name: App tests (shard ${{{{ matrix.shard }}}} of {shards.SHARDS})\n", job("app-tests"))
+        for n in numbers:
+            self.assertIn(f"      tests_{n}: ${{{{ steps.tests.outputs.tests_{n} }}}}\n", job("app-tests"))
+            self.assertIn(f"          TESTS_{n}: ${{{{ needs.app-tests.outputs.tests_{n} }}}}\n", job("app"))
+        self.assertIn(" ".join(f'"$TESTS_{n}"' for n in numbers) + " | tee", job("app"))
+        self.assertIn("      fail-fast: false", job("app-tests"))
+
+    def test_the_required_check_is_never_skipped_for_a_failed_or_cancelled_shard(self):
+        text = job("app")
+        self.assertTrue(text.startswith("    name: App build + tests (iOS 27 simulator)\n"))
+        self.assertIn("needs: [scope, app-changes, mac-ci-flag, app-tests, app-release]\n", text)
+        self.assertIn("${{ always() && needs.scope.outputs.run != 'false'", text)
+        self.assertNotIn("continue-on-error", text)
+
+    def gate(self, **env):
+        script = re.search(r"- name: Every shard and the Release build passed.*?        run: \|\n(.*)", job("app"), re.S)[1]
+        script = "\n".join(line[10:] for line in script.splitlines())
+        want = shards.expected()
+        values = {"SHARDS": "success", "RELEASE": "success", "TESTS_1": "10", "TESTS_2": "20", "TESTS_3": str(want - 30),
+                  "GITHUB_STEP_SUMMARY": os.devnull, **env}
+        return subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=ROOT, env={**os.environ, **values}, capture_output=True,
+                              text=True).returncode
+
+    def test_the_gate_step_fails_closed(self):
+        self.assertEqual(self.gate(), 0)
+        for result in ("failure", "cancelled", "skipped", "abandoned", ""):
+            self.assertEqual(self.gate(SHARDS=result), 1, result)
+            self.assertEqual(self.gate(RELEASE=result), 1, result)
+        for count in ("", "0", "21"):
+            self.assertEqual(self.gate(TESTS_2=count), 1, count)
+
+
+if __name__ == "__main__":
+    unittest.main()

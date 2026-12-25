@@ -380,10 +380,15 @@ class WorkflowTests(unittest.TestCase):
             text = re.sub(r"\s*#.*", "", (ROOT / ".github/workflows" / name).read_text()).replace("\\\n", " ")
             # The per-test limit of #1113 is left out on purpose until it is decided for the night (#1149).
             text = re.sub(r"-test-timeouts-enabled YES|-(?:default|maximum)-test-execution-time-allowance \d+", "", text)
+            # The night runs the suite in one piece, a PR in shards (#954): only the selection of tests differs.
+            text = re.sub(r'"\$\{args\[@\]\}"|\$\{skips\[@\]\+"\$\{skips\[@\]\}"\}', "<selection>", text)
             found = re.findall(r"(?:xcodebuild (?:build|test)|swift test)\b.*?(?=2>&1|\n      +- |\n\n|\Z)", text, re.S)
             return {" ".join(command.split()) for command in found}  # the Linux job repeats `swift test`
-        self.assertEqual(len(commands("ci.yml")), 5)
-        self.assertEqual(commands("nightly-ios27.yml"), commands("ci.yml"))
+        ci = commands("ci.yml")
+        # The quarantined tests of a PR have a machine of their own, so a build of their own; at night they use the suite's.
+        own = {command for command in ci if command.startswith("xcodebuild build-for-testing ")}
+        self.assertEqual((len(ci), len(own)), (6, 1))
+        self.assertEqual(commands("nightly-ios27.yml"), ci - own)
         self.assertEqual(len(re.findall(r"nightly_ios27\.py run\s", WORKFLOW)), 5)  # each through the wrapper, with no shell between it and the runner
         self.assertEqual(len(re.findall(r"\bexec python3 \S*nightly_ios27\.py run\s", WORKFLOW)), 5)
 

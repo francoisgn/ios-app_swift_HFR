@@ -83,7 +83,7 @@ jobs:
     needs: plan
     if: ${{ !cancelled() && github.repository == 'francoisgn/ios-app_swift_HFR' && needs.plan.outputs.run != 'false' }}
     runs-on: xcode-27
-    # Flags and quarantine as in the App job of ci.yml, which says why; tighter limits, for a faster machine: most green runs took 50
+    # Flags and quarantine as in the App jobs of ci.yml, which say why; the suite in one piece, on a faster machine: most green runs took 50
     # to 59 minutes for the test step, a slow one was cut at 60 with no failure (job 142376027387, #1556).
     timeout-minutes: 115
     outputs:
