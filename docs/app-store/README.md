@@ -6,22 +6,46 @@ of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer b
 `fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
-| Part | Where in App Store Connect | State on 2026-12-23 |
+## State on 2026-12-25
+
+HFR β 1.0.0 was submitted by the operator on 2026-12-24 (18:35 UTC). Everything in this section was read through the App Store
+Connect API on 2026-12-25 (16:40 UTC, GET requests only), unless a line says otherwise. While the version is `WAITING_FOR_REVIEW` or in
+review, nothing is changed there.
+
+| Part | Where in App Store Connect | State |
 |---|---|---|
-| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | sent, as is (2026-12-23, wording of #1103) |
-| [Review notes](#app-review-notes) | version page › App Review Information › Notes | to paste |
-| [App Privacy](#app-privacy) | App Privacy | to answer and publish |
-| [Age rating](#age-rating) | App Information › Age Ratings | answered as below (2026-12-23) |
-| [Other fields](#other-fields) | App Information, version page | to fill |
+| Submission | App Review | `WAITING_FOR_REVIEW`; release type **manual**: after approval the operator releases it by hand; no phased release |
+| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165) |
+| [`fiche.json`](fiche.json) | version page and App Information, fr-FR | all nine texts and URLs identical to the file; « Nouveautés » empty, as for any first version |
+| [Review notes](#app-review-notes) | version page › App Review Information | identical to the text below; sign-in not required, no demo account |
+| App Review contact | same place | filled in: name, phone and e-mail (the details stay out of this file) |
+| Screenshots | version page | 33, all processed: `iphone-large` 8, `iphone-medium` 8, `ipad-13` 9, `duo-outer` 8; no inner-screen image for the iPhone Duo |
+| Creative assets | version page | product page header and search results asset present |
+| [App Privacy](#app-privacy) | App Privacy | **not readable by the API** |
+| [Age rating](#age-rating) | App Information › Age Ratings | answered, every answer as below |
+| [Other fields](#other-fields) | App Information, version page, Pricing and Availability | filled in, as below |
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
-| [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | to paste |
+| [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | empty on builds 1, 2 and 3: never pasted |
 
-The notes below describe `dev-swift`, not build 1.0.0 (1): they need a newer build, which carries:
+The review notes describe four changes that build 1.0.0 (1) lacked. Their commits are ancestors of `b759ec1a` (git), so build 3 has them:
 
-- #1119: the privacy manifest declares Search History, as App Privacy does.
-- #1120: the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
-- #1121: signed out, a tap on an author offers to sign in to block.
-- #1123: « Signaler » on an Alerte Qualitay (guideline 1.2).
+- #1119 (PR #1124): the privacy manifest declares Search History, as App Privacy does.
+- #1120 (PR #1125): the privacy policy and support pages open from Plus › Crédits (guideline 5.1.1(i)).
+- #1121 (PR #1126): signed out, a tap on an author offers to sign in to block.
+- #1123 (PR #1127): « Signaler » on an Alerte Qualitay (guideline 1.2).
+
+### Left for the operator to confirm
+
+The API does not show these; the questions are on #622.
+
+- **App Privacy**: that the published answer is the one [below](#app-privacy).
+- **Trader status** (EU Digital Services Act): which status is declared. The API has no field for it. It has per-country statuses for a
+  missing or failed trader status, and reports none of them for the 175 countries and regions; that says nothing of the status chosen.
+- **Content rights**: the declaration is made, but App Store Connect does not show what the right to display the forum's content rests on
+  (guideline 5.2.2).
+- **iPhone Duo inner screen**: no screenshot (2007 × 2853), on the listing or in the repository. Apple's
+  [specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/), read on 2026-12-25: iPhone Duo
+  screenshots are required from April 2027 for an app using the iOS 27.1 SDK or later. The page does not say whether one screen is enough.
 
 ## App Review notes
 
@@ -74,6 +98,8 @@ Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
 5. Used for tracking: **No**.
 6. Check the preview (« Data Not Linked to You: Search History »), then **Publish**: an unpublished answer blocks the submission.
 
+The API gives no access to these answers (2026-12-25): that the submission went through suggests they are published, not what they say.
+
 Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
 an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
@@ -88,6 +114,7 @@ Definitions read on 2026-12-23 on
 Expected result: **16+**, from unrestricted web access. The code settles the first table; how often a theme appears in a
 forum's messages cannot be read in the code, so the second table was confirmed by the operator (2026-12-23).
 The API still returns the scale used before iOS 26 (17+, and 18+ in France, for these answers); the app needs iOS 26.
+Read again on 2026-12-25: every answer in App Store Connect is the one below.
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -121,13 +148,17 @@ The API still returns the scale used before iOS 26 (17+, and 18+ in France, for 
 
 ## Other fields
 
+Read in App Store Connect on 2026-12-25.
+
 | Field | Value |
 |---|---|
-| Primary category | Social Networking (proposed) |
-| Secondary category | News (proposed) |
-| Copyright | `2026 <name of the rights holder>`, the operator's to type (no © sign: Apple adds it) |
-| Content rights | contains third-party content: Yes. Apple then asks for the right to show it (guideline 5.2.2): the operator's to confirm |
-| Export compliance | nothing to answer: `ITSAppUsesNonExemptEncryption` is NO in the build |
+| Primary category | Social Networking |
+| Secondary category | News |
+| Copyright | filled in, in the form `2026 <name of the rights holder>` (no © sign: Apple adds it) |
+| Content rights | declared: the app uses third-party content (`USES_THIRD_PARTY_CONTENT`). The right to show it (guideline 5.2.2) is the operator's to confirm |
+| Price | free (base region: United States) |
+| Countries and regions | all 175, and new ones added automatically; no pre-order |
+| Export compliance | nothing to answer: `ITSAppUsesNonExemptEncryption` is NO in the build, and App Store Connect reads it so (`usesNonExemptEncryption` false on build 3) |
 
 ## Release notes template
 
@@ -151,7 +182,7 @@ Une remarque, un bug ? La page d'assistance est dans Plus › Crédits › Assis
 
 ## TestFlight notes
 
-Field « What to Test », build 1.0.0 (1). French, at most 4000 characters. It starts from the draft of #1093.
+Field « What to Test », written for build 1.0.0 (1) and not pasted (empty on the three builds on 2026-12-25). French, at most 4000 characters. It starts from the draft of #1093.
 
 ```text
 HFR β 1.0.0 : première version TestFlight
