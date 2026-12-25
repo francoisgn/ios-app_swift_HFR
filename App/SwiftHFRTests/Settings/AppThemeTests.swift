@@ -198,7 +198,7 @@ struct AppThemeTests {
         let reds = { SplitColumns.points(in: window).map { pixel(of: window, x: $0.x, y: window.bounds.maxY - $0.y) } }
         let shown = await until {
             let shownReds = reds()
-            return shownReds.count == 3 && shownReds.allSatisfy { Self.near($0, Self.swiftDarkRed) }
+            return shownReds == Array(repeating: Self.swiftDarkRed, count: 3)
         }
         #expect(shown, "columns: \(reds()) at \(SplitColumns.points(in: window))")
     }

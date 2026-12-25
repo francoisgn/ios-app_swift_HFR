@@ -10,7 +10,8 @@ import WebKit
 ///
 /// The simulator's keyboard is the cover screen's (about 300 pt), too short to cross that line on a 1004 × 1427 window, so the
 /// window here is a portrait split window that a real keyboard does cross (600 × 800, regular, its bottom on the screen's
-/// bottom, where the keyboard rises); landscape (800 × 500) checks nothing moves either.
+/// bottom, where the keyboard rises); landscape (800 × 700) checks nothing moves either. In 500 pt of height the composer on the
+/// keyboard covered the whole page, with no point of it left to touch (#954).
 @MainActor
 @Suite(.serialized)
 struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
@@ -23,7 +24,7 @@ struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
             window.isHidden = true
         }
         let screen = window.screen.bounds
-        let size = portrait ? CGSize(width: 600, height: 800) : CGSize(width: 800, height: 500)
+        let size = portrait ? CGSize(width: 600, height: 800) : CGSize(width: 800, height: 700)
         window.frame = CGRect(origin: CGPoint(x: 0, y: screen.maxY - size.height), size: size)
         window.makeKeyAndVisible()
         let split = try #require(DuoComposerHost.split(in: window))
@@ -72,7 +73,7 @@ extension ReaderDuoKeyboardColumnsHostedTests {
         let frame = web.convert(web.bounds, to: window)
         let insets = web.obscuredContentInsets
         let point = CGPoint(x: frame.midX, y: frame.minY + insets.top + (frame.height - insets.top - insets.bottom) / 2)
-        guard let hit = window.hitTest(point, with: nil) else { return false }
+        guard let hit = TouchDelivery.view(in: window, at: point) else { return false }
         return sequence(first: hit, next: \.superview).contains { $0 === web }
     }
 

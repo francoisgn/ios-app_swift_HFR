@@ -1,8 +1,9 @@
 import UIKit
 
 /// Where the three columns of a hosted split view are, for the pixel checks (#954). A fixed point is no column: on iOS 26 the
-/// sidebar is a panel that floats over the content column, clear of the window's edges, and the system's shadow lies around it; and
-/// an iPhone's window, however wide, may show the split collapsed to one column (iOS 27), where any point is the same column.
+/// sidebar is a panel that floats over the content column, clear of the window's edges, and the system draws a band around it (a
+/// shadow in light, a glow in dark: a split with no code of the app has the same); and an iPhone's window, however wide, may show
+/// the split collapsed to one column (iOS 27), where any point is the same column.
 @MainActor
 enum SplitColumns {
     /// Lays the split out in columns whatever the device, as an iPad does. Before the window shows. The size classes alone are not
