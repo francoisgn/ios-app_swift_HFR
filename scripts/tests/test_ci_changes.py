@@ -129,7 +129,7 @@ class HeaderOnlyTests(unittest.TestCase):
     def write(self, path, text):
         file = self.root / path
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(text, encoding="utf-8")
+        file.write_bytes(text.encode("utf-8"))  # as is: no newline translation
 
     def commit(self):
         self.git("add", "-A")
@@ -159,7 +159,9 @@ class HeaderOnlyTests(unittest.TestCase):
         path, code = "Packages/K/Sources/A.swift", "import B\n\nlet a = 1\n"
         for name, text in {
             "code next to the header": HEADER + "import B\n\nlet a = 2\n",
-            "code inside the header": "// x\nlet c = 3\n" + code,
+            "code inside the header": "// SPDX-License-Identifier: X\nlet c = 3\n" + code,
+            "another comment": "// x\n" + code,
+            "code after a bare carriage return": "// Copyright © 2026 x\rlet c = 3\n" + code,
             "a block comment": "/* x\n" + code,
             "a comment lower down": "import B\n// x\n\nlet a = 1\n",
             "a line removed": HEADER + "\nlet a = 1\n",
@@ -173,8 +175,18 @@ class HeaderOnlyTests(unittest.TestCase):
         self.write("Packages/K/Package.swift", HEADER + "// swift-tools-version: 6.2\nimport PackageDescription\n")
         self.assertEqual(self.found(), set())
 
+    def test_only_real_manifests_take_it_after_line_1(self):
+        for name, manifest in (("Package@swift-6.3.swift", True), ("PackageList.swift", False)):
+            path = f"Packages/K/{name}"
+            self.write(path, "let a = \"\"\"\nb\n\"\"\"\n")
+            self.commit()
+            self.git("update-ref", "refs/remotes/origin/base", "HEAD")
+            self.write(path, "let a = \"\"\"\n" + HEADER + "b\n\"\"\"\n")
+            with self.subTest(name):
+                self.assertEqual(self.found(), {path} if manifest else set())
+
     def test_new_deleted_and_other_files_count(self):
-        self.write("Packages/K/Sources/New.swift", "// only a comment\n")
+        self.write("Packages/K/Sources/New.swift", HEADER)
         self.write("Packages/K/data.json", "// x\n{}\n")
         (self.root / "App/Mon écran.swift").unlink()
         (self.root / "Packages/K/Sources/A.swift").chmod(0o755)

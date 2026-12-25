@@ -10,9 +10,9 @@ job checks it on Linux. Markdown in a `Resources/` folder of a package is bundle
 under `App/`, since the app bundles some of its text. Paths must be unquoted (`git -c core.quotePath=false diff`): a
 quoted non-ASCII path would match no rule.
 
-A Swift file that only gains `//` comment lines at its very top (a licence header; in `Package.swift`, after its first
-line, the tools version) starts neither job (#1173): the compiler sees the same code, and the Linux jobs still build and
-test the engine and lint every file. That is read from the diff with `origin/$BASE_REF`; without a base, or when git
+A Swift file that only gains the licence header at its very top (in a package manifest, after its first line, the tools
+version) starts neither job (#1173): the compiler sees the same code, and the Linux jobs still build and test the engine
+and lint every file. No other comment counts as one, since some app tests read comments. That is read from the diff with `origin/$BASE_REF`; without a base, or when git
 fails or prints anything unexpected, the file counts as changed.
 
   git -c core.quotePath=false diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py
@@ -34,6 +34,8 @@ DOCS_UNDER_PACKAGES = re.compile(r"^Packages/.*\.md$", re.IGNORECASE)
 BUNDLED = re.compile(r"/Resources/")
 # A pure insertion before line 1, or after it in a package manifest.
 TOP_HUNK = re.compile(r"^@@ -0,0 \+1(,\d+)? @@")
+MANIFEST = re.compile(r"(^|/)Package(@swift-[^/]+)?\.swift$")
+HEADER_LINE = re.compile(r"\+(// SPDX-License-Identifier: [\w.+-]+|// Copyright © \d{4} [\w ./-]+|// swiftlint:disable file_length|)")
 MANIFEST_HUNK = re.compile(r"^@@ -1,0 \+2(,\d+)? @@")
 
 
@@ -53,7 +55,7 @@ def needs(path):
 
 
 def header_only(diff):
-    """The Swift files of a `git diff --unified=0` whose only change is `//` comment lines added at the top."""
+    """The Swift files of a `git diff --unified=0` whose only change is the licence header added at the top."""
     found = set()
     for section in re.split(r"^diff --git ", diff, flags=re.MULTILINE)[1:]:
         lines = section.split("\n")
@@ -65,8 +67,8 @@ def header_only(diff):
         path = lines[2][len("--- a/"):].removesuffix("\t")  # git ends a name that holds a space with a tab
         if lines[3].removesuffix("\t") != f"+++ b/{path}" or not path.endswith(".swift"):
             continue
-        hunk = MANIFEST_HUNK if path.rsplit("/", 1)[-1].startswith("Package") else TOP_HUNK
-        if hunk.match(lines[4]) and all(line == "+" or line.startswith("+//") for line in lines[5:]):
+        hunk = MANIFEST_HUNK if MANIFEST.search(path) else TOP_HUNK
+        if hunk.match(lines[4]) and all(HEADER_LINE.fullmatch(line) for line in lines[5:]):
             found.add(path)
     return found
 
