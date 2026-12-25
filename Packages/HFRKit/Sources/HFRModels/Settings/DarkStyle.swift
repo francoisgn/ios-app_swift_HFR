@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The `theme_dark_style` setting (LOT-122, new, no legacy key): how dark the dark theme's surfaces are.
 public enum DarkStyle: Int, Sendable, Codable, CaseIterable {
     /// The colours the app always had (default).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// How often the background MP check may run (LOT-140, Réglages › Notifications MP › "Vérifier les messages"): a minimum

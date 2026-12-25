@@ -1,10 +1,14 @@
 """Tests of scripts/ci_changes.py: which changes start the macOS jobs (#1106)."""
 import io
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ci_changes  # noqa: E402
@@ -59,7 +63,7 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(ci_changes.classify(["App/README.md"]), (True, False))
 
     def test_drivers(self):
-        self.assertEqual(ci_changes.classify(["scripts/ci_changes.py"]), (True, True))  # the rule itself
+        self.assertEqual(ci_changes.classify(["scripts/ci_changes.py"]), (False, False))  # tested on Linux (#1173)
         for path in ci_changes.DRIVERS:
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, True))
@@ -89,6 +93,7 @@ class ClassifyTests(unittest.TestCase):
         self.assertIn("python3 scripts/ci_changes.py <", job)
 
     def test_main_prints_github_outputs(self):
+        self.enterContext(mock.patch.dict(os.environ, {"BASE_REF": ""}))
         out = io.StringIO()
         with redirect_stdout(out):
             ci_changes.main(io.StringIO("Packages/HFRKit/ENGINE.md\n"))
@@ -97,6 +102,100 @@ class ClassifyTests(unittest.TestCase):
         with redirect_stdout(out):
             ci_changes.main(io.StringIO("App/SwiftHFR/X.swift\n\n"))
         self.assertEqual(out.getvalue(), "app=true\nengine=false\n")
+
+
+HEADER = "// SPDX-License-Identifier: X\n// Copyright © 2026 someone\n\n"
+
+
+class HeaderOnlyTests(unittest.TestCase):
+    """A real repository per test: the diff is git's own, not a hand-written one (#1173)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.git("init", "-q")
+        self.write("Packages/K/Sources/A.swift", "import B\n\nlet a = 1\n")
+        self.write("Packages/K/Package.swift", "// swift-tools-version: 6.2\nimport PackageDescription\n")
+        self.write("App/Mon écran.swift", "// Old comment\nlet b = 2\n")
+        self.write("Packages/K/data.json", "{}\n")
+        self.commit()
+        self.git("update-ref", "refs/remotes/origin/base", "HEAD")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+
+    def write(self, path, text):
+        file = self.root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(text.encode("utf-8"))  # as is: no newline translation
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x", "--allow-empty")
+
+    def found(self, base="base"):
+        self.commit()
+        here = os.getcwd()
+        os.chdir(self.root)
+        try:
+            return ci_changes.header_only_since(base)
+        finally:
+            os.chdir(here)
+
+    def test_a_header_starts_nothing(self):
+        self.write("Packages/K/Sources/A.swift", HEADER + "import B\n\nlet a = 1\n")
+        self.write("App/Mon écran.swift", HEADER + "// Old comment\nlet b = 2\n")
+        self.write("Packages/K/Package.swift",
+                   "// swift-tools-version: 6.2\n" + HEADER + "import PackageDescription\n")
+        paths = {"Packages/K/Sources/A.swift", "App/Mon écran.swift", "Packages/K/Package.swift"}
+        found = self.found()
+        self.assertEqual(found, paths)
+        self.assertEqual(ci_changes.classify(paths, found), (False, False))
+        self.assertEqual(ci_changes.classify([*paths, "Packages/K/data.json"], found), (True, True))
+
+    def test_any_other_change_counts(self):
+        path, code = "Packages/K/Sources/A.swift", "import B\n\nlet a = 1\n"
+        for name, text in {
+            "code next to the header": HEADER + "import B\n\nlet a = 2\n",
+            "code inside the header": "// SPDX-License-Identifier: X\nlet c = 3\n" + code,
+            "another comment": "// x\n" + code,
+            "code after a bare carriage return": "// Copyright © 2026 x\rlet c = 3\n" + code,
+            "a block comment": "/* x\n" + code,
+            "a comment lower down": "import B\n// x\n\nlet a = 1\n",
+            "a line removed": HEADER + "\nlet a = 1\n",
+            "code that looks like a file name": "++ b/x\n" + code,
+        }.items():
+            with self.subTest(name):
+                self.write(path, text)
+                self.assertEqual(self.found(), set())
+
+    def test_the_tools_version_stays_first(self):
+        self.write("Packages/K/Package.swift", HEADER + "// swift-tools-version: 6.2\nimport PackageDescription\n")
+        self.assertEqual(self.found(), set())
+
+    def test_only_real_manifests_take_it_after_line_1(self):
+        for name, manifest in (("Package@swift-6.3.swift", True), ("PackageList.swift", False)):
+            path = f"Packages/K/{name}"
+            self.write(path, "let a = \"\"\"\nb\n\"\"\"\n")
+            self.commit()
+            self.git("update-ref", "refs/remotes/origin/base", "HEAD")
+            self.write(path, "let a = \"\"\"\n" + HEADER + "b\n\"\"\"\n")
+            with self.subTest(name):
+                self.assertEqual(self.found(), {path} if manifest else set())
+
+    def test_new_deleted_and_other_files_count(self):
+        self.write("Packages/K/Sources/New.swift", HEADER)
+        self.write("Packages/K/data.json", "// x\n{}\n")
+        (self.root / "App/Mon écran.swift").unlink()
+        (self.root / "Packages/K/Sources/A.swift").chmod(0o755)
+        self.assertEqual(self.found(), set())
+
+    def test_no_base_or_a_failing_git_exempts_nothing(self):
+        self.write("Packages/K/Sources/A.swift", HEADER + "import B\n\nlet a = 1\n")
+        self.assertEqual(self.found(base=""), set())
+        self.assertEqual(self.found(base="missing"), set())
 
 
 if __name__ == "__main__":
