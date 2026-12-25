@@ -16,6 +16,8 @@ struct SmileyThumbnailView: UIViewRepresentable {
     var source = Source.smiley
     /// The loaders the cells share; the app's (`live`) unless a test injects its own (#1256).
     var loaders = SmileyThumbnailLoaders.live
+    /// Lets the owner take the image back while the view is off screen (the GIF grid).
+    var slot: ThumbnailSlot?
 
     enum Source: Equatable {
         case smiley, gif
@@ -23,6 +25,8 @@ struct SmileyThumbnailView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIImageView {
         let view = UIImageView()
+        context.coordinator.view = view
+        slot?.coordinator = context.coordinator
         Self.configure(view, contentMode: contentMode, flexible: source == .gif)
         return view
     }
@@ -57,6 +61,14 @@ struct SmileyThumbnailView: UIViewRepresentable {
     final class Coordinator {
         private var current: URL?
         private var task: Task<Void, Never>?
+        /// Numbers the loads: one that was replaced or cancelled may end after its successor started, and must not touch its state.
+        private var load = 0
+        /// The view shown, for `release` and `restore`.
+        weak var view: UIImageView?
+        /// What the last update asked for, loaded again by `restore`.
+        private var wanted: (url: URL, hasImage: Binding<Bool>)?
+        /// The image was taken back: nothing loads until `restore`.
+        private var isReleased = false
         /// The picker's shared loader for this source (#1256): a cell builds none of its own.
         let loader: SmileyImageLoader
 
@@ -65,10 +77,11 @@ struct SmileyThumbnailView: UIViewRepresentable {
         }
 
         func update(_ view: UIImageView, url: URL, hasImage: Binding<Bool>) {
-            guard current != url else { return }
+            wanted = (url, hasImage)
+            guard !isReleased, current != url else { return }
+            cancel()
             current = url
-            task?.cancel()
-            view.image = SmileyImageLoader.cached(url)
+            view.image = loader.cached(url)
             if view.image != nil {
                 view.startAnimating()
                 // Not during the view update: SwiftUI forbids writing state from it.
@@ -76,29 +89,64 @@ struct SmileyThumbnailView: UIViewRepresentable {
                 return
             }
             Task { hasImage.wrappedValue = false }
-            task = Task { [weak view, loader] in
-                guard let image = await loader.image(at: url), !Task.isCancelled else {
+            task = Task { [weak view, loader, load] in
+                let image = await loader.image(at: url)
+                guard load == self.load else { return }
+                guard let image else {
                     // Not remembered as shown: the next update (scroll, reopen) tries again.
-                    if self.current == url { self.current = nil }
+                    self.current = nil
                     return
                 }
-                guard let view, self.current == url else { return }
+                guard let view else { return }
                 view.image = image
                 view.startAnimating()
                 hasImage.wrappedValue = true
             }
         }
 
+        /// Takes the image back and stops its download, until `restore`.
+        func release() {
+            isReleased = true
+            cancel()
+            view?.image = nil
+            // Not during a view update, as in `update`.
+            if let hasImage = wanted?.hasImage { Task { hasImage.wrappedValue = false } }
+        }
+
+        /// Loads again what `release` took; nothing to do otherwise.
+        func restore() {
+            guard isReleased else { return }
+            isReleased = false
+            if let view, let wanted { update(view, url: wanted.url, hasImage: wanted.hasImage) }
+        }
+
+        /// Stops the load in flight; the URL is forgotten with it, so a view used again loads it instead of staying blank.
         func cancel() {
             task?.cancel()
             task = nil
+            load += 1
+            current = nil
         }
     }
 }
 
+/// The hold a lazy grid's tile keeps on its thumbnail (#1132): SwiftUI no longer updates a tile that scrolled away, though it keeps its
+/// view, so taking the image back cannot go through the view's properties.
+@MainActor
+final class ThumbnailSlot {
+    fileprivate(set) weak var coordinator: SmileyThumbnailView.Coordinator?
+
+    /// The tile left the screen: its image and its download go.
+    func release() { coordinator?.release() }
+
+    /// The tile is on screen: it loads again if it was released.
+    func restore() { coordinator?.restore() }
+}
+
 /// The image loaders of the smiley and GIF pickers: one per source, shared by every thumbnail cell (#1256), so a grid of N cells
 /// builds no loader, fetcher or transport of its own and all of them go through the app-wide cookie-less transport (#1397).
-/// The host rules stay per source: smileys on the forum image host only, the GIF panel on Giphy's CDN only (`GifMediaPolicy`).
+/// The host rules stay per source: smileys on the forum image host only, the GIF panel on Giphy's CDN only (`GifMediaPolicy`) and
+/// without the shared cache (#1132).
 struct SmileyThumbnailLoaders: Sendable {
     let smiley: SmileyImageLoader
     let gif: SmileyImageLoader
