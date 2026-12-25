@@ -99,21 +99,21 @@ struct EditPrefillTests {
         #expect(EditTarget(link: url(link), post: post, topic: Self.topic) == nil, "\(why)")
     }
 
-    /// #1174: on a topic without a sub-category the link is rewritten (the shape of the capture report on the issue, neutral numbers): it
+    /// #1174: on a topic without a sub-category the link is rewritten (decoded shape, Mac capture; made-up values): it
     /// gives a target only for the page's own forum and topic, and for that message.
     @Test func aRewrittenLinkNamesItsMessageOnThePageItWasServedOn() throws {
-        let topic = TopicID(category: .forum(25), topic: 9_900_003)
-        let page = url("https://forum.hardware.fr/hfr/apple/titre-sujet_9900003_12.htm")
-        let link = url("https://forum.hardware.fr/hfr/apple/editer-9900003-9910000022-12.htm#formulaire")
-        let target = try #require(EditTarget(link: link, post: 9_910_000_022, topic: topic, servedAt: page))
-        #expect(target.formURL == link && target.topic == topic && target.post == 9_910_000_022)
-        #expect(EditTarget(link: link, post: 9_910_000_023, topic: topic, servedAt: page) == nil, "another message")
-        #expect(EditTarget(link: link, post: 9_910_000_022, topic: Self.topic, servedAt: page) == nil, "another topic")
-        #expect(EditTarget(link: link, post: 9_910_000_022, topic: topic) == nil, "no page to read the forum from")
+        let topic = TopicID(category: .forum(10), topic: 9_900_003)
+        let page = url("https://forum.hardware.fr/hfr/Programmation/titre-sujet_9900003_12.htm")
+        let link = url("https://forum.hardware.fr/hfr/Programmation/editer-9900003-9910000001-12.htm#formulaire")
+        let target = try #require(EditTarget(link: link, post: 9_910_000_001, topic: topic, servedAt: page))
+        #expect(target.formURL == link && target.topic == topic && target.post == 9_910_000_001)
+        #expect(EditTarget(link: link, post: 9_910_000_002, topic: topic, servedAt: page) == nil, "another message")
+        #expect(EditTarget(link: link, post: 9_910_000_001, topic: Self.topic, servedAt: page) == nil, "another topic")
+        #expect(EditTarget(link: link, post: 9_910_000_001, topic: topic) == nil, "no page to read the forum from")
         let otherForum = url("https://forum.hardware.fr/hfr/Discussions/titre-sujet_9900003_12.htm")
-        #expect(EditTarget(link: link, post: 9_910_000_022, topic: topic, servedAt: otherForum) == nil, "another forum")
-        let otherHost = url("https://other.example/hfr/apple/editer-9900003-9910000022-12.htm")
-        #expect(EditTarget(link: otherHost, post: 9_910_000_022, topic: topic, servedAt: page) == nil, "another host")
+        #expect(EditTarget(link: link, post: 9_910_000_001, topic: topic, servedAt: otherForum) == nil, "another forum")
+        let otherHost = url("https://other.example/hfr/Programmation/editer-9900003-9910000001-12.htm")
+        #expect(EditTarget(link: otherHost, post: 9_910_000_001, topic: topic, servedAt: page) == nil, "another host")
     }
 
     @Test func noLinkOrNoTopicGivesNoTarget() {

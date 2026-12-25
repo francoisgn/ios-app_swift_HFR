@@ -56,7 +56,7 @@ extension HFRURL {
     ///
     /// HFR writes it in two shapes: `/message.php?…&cat=<cat>&post=<post>&numreponse=<n>…` on a topic with a sub-category or a
     /// private conversation (`R61d`, `RA4`), and the rewritten `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm` on a topic
-    /// with none (#1174, capture report of 2026-12-25). The rewritten link has no `cat`: its forum slug must be the one of the
+    /// with none (#1174, decoded shape of a Mac capture). The rewritten link has no `cat`: its forum slug must be the one of the
     /// canonical path the page was served at, of the same topic, and it names no category by itself. The category is `topic`'s,
     /// and the edit form HFR serves is checked against it (`PostingFlow.loadEditForm`). A rewritten link with a query, and any
     /// other path, names no message. The origin is the caller's check.

@@ -8,22 +8,22 @@ import Testing
 @testable import HFRClient
 
 /// #1174: the edit form behind the rewritten edit link of a topic without a sub-category, and the check that a form is the one of
-/// the message to write to. The page is written from the capture report on the issue (2026-12-25), it is **not** a capture: the
+/// the message to write to. The page is written from the decoded shape of the Mac capture (#1174), it is **not** a capture: the
 /// differential test on the real fixtures is owed.
 @Suite("Edit form of the message to write to")
 struct RewrittenEditFormTests {
-    private static let topic = TopicID(category: .forum(25), topic: 9_900_003)
-    private static let post = 9_910_000_022
-    private static let link = PostingCapture.url("https://forum.hardware.fr/hfr/apple/editer-9900003-9910000022-12.htm")
+    private static let topic = TopicID(category: .forum(10), topic: 9_900_003)
+    private static let post = 9_910_000_001
+    private static let link = PostingCapture.url("https://forum.hardware.fr/hfr/Programmation/editer-9900003-9910000001-12.htm")
 
-    /// The report's hidden fields, in its order; `hash_check`, `parents`, `page` and `sujet` hold made-up values.
+    /// The hidden fields of the decoded shape, in order, with made-up values; forum and category are `R83`'s (`Programmation`, 10).
     private static let hidden: [(String, String)] = [
-        ("hash_check", "abc123"), ("subcat", "0"), ("parents", "9910000021"), ("post", "9900003"), ("stickold", "0"), ("new", "0"),
-        ("cat", "25"), ("numreponse", "9910000022"), ("numrep", ""), ("page", "12"), ("verifrequet", "1100"), ("p", "1"),
+        ("hash_check", "abc123"), ("subcat", "0"), ("parents", "9910000003"), ("post", "9900003"), ("stickold", "0"), ("new", "0"),
+        ("cat", "10"), ("numreponse", "9910000001"), ("numrep", ""), ("page", "12"), ("verifrequet", "1100"), ("p", "1"),
         ("sondage", "0"), ("sond", "0"), ("cache", "cache"), ("owntopic", "0"), ("config", "hfr.inc"), ("sujet", "Titre")
     ]
 
-    /// The report's form, with `changes` to its hidden values and `extra` markup inside it.
+    /// The form, with `changes` to its hidden values and `extra` markup inside it.
     private static func page(_ changes: [String: String] = [:], extra: String = "") -> Result<HTTPResponse, NetworkError> {
         let fields = hidden.map { "<input type=\"hidden\" name=\"\($0.0)\" value=\"\(changes[$0.0] ?? $0.1)\" />" }.joined()
         let html = """
@@ -75,7 +75,7 @@ struct RewrittenEditFormTests {
     }
 
     @Test("A form that names another message, topic or category is refused", arguments: [
-        ("numreponse", "9910000023", "edit form of another message"),
+        ("numreponse", "9910000002", "edit form of another message"),
         ("post", "9900004", "edit form of another topic"),
         ("cat", "13", "edit form of another topic")
     ])

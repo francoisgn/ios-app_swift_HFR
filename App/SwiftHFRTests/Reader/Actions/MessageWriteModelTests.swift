@@ -74,28 +74,28 @@ struct MessageWriteModelTests {
         #expect(MessageActionRegistry(writes.handlers).entries(for: context, source: .message).isEmpty)
     }
 
-    /// #1174: an own message of a topic without a sub-category, its edit link rewritten (the shape of the capture report on the issue,
-    /// not a fixture). The page's own URL is what the link is read against.
+    /// #1174: an own message of a topic without a sub-category, its edit link rewritten (decoded shape, Mac capture; made-up
+    /// values, not a fixture). The page's own URL is what the link is read against.
     @Test func theMenuOffersEditAndDeleteFromARewrittenEditLink() async throws {
-        let canonical = "https://forum.hardware.fr/hfr/apple/titre-sujet_9900003_12.htm"
+        let canonical = "https://forum.hardware.fr/hfr/Programmation/titre-sujet_9900003_12.htm"
         let cases: [(String?, [MessageMenuAction])] = [
             (canonical, [.edit, .delete]),
             ("https://forum.hardware.fr/hfr/Discussions/titre-sujet_9900003_12.htm", []),
             (nil, [])
         ]
-        let own = 9_910_000_022
+        let own = 9_910_000_001
         let message = ReaderMessage(
             numreponse: own, author: "auteur", isDeleted: false, isContinuation: false, avatarURL: nil,
-            dateText: "25-12-2026 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>x</p>"),
-            actions: MessageActions(editURL: url("https://forum.hardware.fr/hfr/apple/editer-9900003-9910000022-12.htm#formulaire"))
+            dateText: "01-01-2020 10:00:00", editNote: nil, quotedByCount: nil, content: MessageContent(html: "<p>x</p>"),
+            actions: MessageActions(editURL: url("https://forum.hardware.fr/hfr/Programmation/editer-9900003-9910000001-12.htm#formulaire"))
         )
         for (served, expected) in cases {
             let page = ReaderPage(
-                topicID: TopicID(category: .forum(25), topic: 9_900_003), title: "Sujet", currentPage: 12, maxPage: 12,
+                topicID: TopicID(category: .forum(10), topic: 9_900_003), title: "Sujet", currentPage: 12, maxPage: 12,
                 messages: [message], pageURL: served.map { url($0) }
             )
             let reader = TopicReaderModel(
-                target: ReaderTarget(source: .topic(TopicID(category: .forum(25), topic: 9_900_003)), page: 12),
+                target: ReaderTarget(source: .topic(TopicID(category: .forum(10), topic: 9_900_003)), page: 12),
                 source: FakeTopicPages { _ in page }
             )
             let writes = MessageWriteModel(reader: reader, services: ComposerFixture.services(poster: ScriptedPoster([])))

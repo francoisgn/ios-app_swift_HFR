@@ -101,12 +101,12 @@ struct HFRURLAnswerLinkTests {
 
     // MARK: - Edit link (#1174)
 
-    /// The canonical URL and the edit link of the capture report on #1174 (2026-12-25), not a fixture: the title slug is made up and
-    /// the page number, which the report leaves out, is 12.
-    private static let ownTopic = TopicID(category: .forum(25), topic: 9_900_003)
-    private static let ownPost = 9_910_000_022
-    private static let ownPage = "https://forum.hardware.fr/hfr/apple/titre-sujet_9900003_12.htm"
-    private static let editLink = "https://forum.hardware.fr/hfr/apple/editer-9900003-9910000022-12.htm#formulaire"
+    /// The decoded shape of the edit link, Mac capture (#1174), with made-up values, not a fixture; the forum and its category are
+    /// `R83`'s (`Programmation`, 10), the other forum is `R21`'s (`Discussions`, 13).
+    private static let ownTopic = TopicID(category: .forum(10), topic: 9_900_003)
+    private static let ownPost = 9_910_000_001
+    private static let ownPage = "https://forum.hardware.fr/hfr/Programmation/titre-sujet_9900003_12.htm"
+    private static let editLink = "https://forum.hardware.fr/hfr/Programmation/editer-9900003-9910000001-12.htm#formulaire"
 
     @Test("the rewritten edit link names its own message, topic and forum only")
     func rewrittenEditLink() {
@@ -115,30 +115,30 @@ struct HFRURLAnswerLinkTests {
         }
         #expect(names(Self.ownTopic, Self.ownPost, Self.ownPage))
         #expect(!names(Self.ownTopic, Self.ownPost + 1, Self.ownPage), "another message")
-        #expect(!names(TopicID(category: .forum(25), topic: 9_900_004), Self.ownPost, Self.ownPage), "another topic")
+        #expect(!names(TopicID(category: .forum(10), topic: 9_900_004), Self.ownPost, Self.ownPage), "another topic")
         #expect(!names(Self.ownTopic, Self.ownPost, nil), "no page to read the forum from")
         for page in [
             "https://forum.hardware.fr/hfr/Discussions/titre-sujet_9900003_12.htm", // another forum
-            "https://forum.hardware.fr/hfr/apple/titre-sujet_9900004_12.htm", // another topic
-            "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=25&post=9900003&page=12" // no canonical path
+            "https://forum.hardware.fr/hfr/Programmation/titre-sujet_9900004_12.htm", // another topic
+            "https://forum.hardware.fr/forum2.php?config=hfr.inc&cat=10&post=9900003&page=12" // no canonical path
         ] {
             #expect(!names(Self.ownTopic, Self.ownPost, page), "\(page)")
         }
     }
 
     @Test("an edit link of another shape names no message", arguments: [
-        "/hfr/apple/editer-9900004-9910000022-12.htm",
-        "/hfr/apple/editer-9900003-9910000023-12.htm",
-        "/hfr/Discussions/editer-9900003-9910000022-12.htm",
-        "/hfr/apple/editer-9900003-9910000022-12-0.htm",
-        "/hfr/apple/editer-9900003-9910000022.htm",
-        "/hfr/apple/editer-09900003-9910000022-12.htm",
-        "/hfr/apple/x/editer-9900003-9910000022-12.htm",
-        "/hfr/apple/citer-9900003-9910000022-12-0.htm",
+        "/hfr/Programmation/editer-9900004-9910000001-12.htm",
+        "/hfr/Programmation/editer-9900003-9910000002-12.htm",
+        "/hfr/Discussions/editer-9900003-9910000001-12.htm",
+        "/hfr/Programmation/editer-9900003-9910000001-12-0.htm",
+        "/hfr/Programmation/editer-9900003-9910000001.htm",
+        "/hfr/Programmation/editer-09900003-9910000001-12.htm",
+        "/hfr/Programmation/x/editer-9900003-9910000001-12.htm",
+        "/hfr/Programmation/citer-9900003-9910000001-12-0.htm",
         // A query cannot vouch for a path that names another message, nor be half read beside one that names this one.
-        "/hfr/apple/editer-9900003-9910000023-12.htm?cat=25&post=9900003&numreponse=9910000022",
-        "/hfr/apple/editer-9900003-9910000022-12.htm?cat=13",
-        "/forum2.php?cat=25&post=9900003&numreponse=9910000022"
+        "/hfr/Programmation/editer-9900003-9910000002-12.htm?cat=10&post=9900003&numreponse=9910000001",
+        "/hfr/Programmation/editer-9900003-9910000001-12.htm?cat=13",
+        "/forum2.php?cat=10&post=9900003&numreponse=9910000001"
     ])
     func refusedEditLink(_ path: String) {
         let link = "https://forum.hardware.fr" + path
@@ -153,6 +153,6 @@ struct HFRURLAnswerLinkTests {
         #expect(HFRURL.editLink(link, names: topic, post: 75_493_617, servedAt: nil))
         #expect(!HFRURL.editLink(link, names: topic, post: 75_493_618, servedAt: nil))
         #expect(!HFRURL.editLink(link, names: TopicID(category: .forum(13), topic: 6511), post: 75_493_617, servedAt: nil))
-        #expect(!HFRURL.editLink(link, names: TopicID(category: .forum(25), topic: 6510), post: 75_493_617, servedAt: nil))
+        #expect(!HFRURL.editLink(link, names: TopicID(category: .forum(10), topic: 6510), post: 75_493_617, servedAt: nil))
     }
 }
