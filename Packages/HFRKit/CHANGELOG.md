@@ -7,6 +7,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-25
+
 ### Changed
 
 - `AQWriteLimit` counts on a `ContinuousClock` instead of the system's uptime, an API that Apple wants declared in the
