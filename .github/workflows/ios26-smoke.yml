@@ -116,3 +116,6 @@ jobs:
           -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
           -only-testing:SwiftHFRTests/TabSplitWidthTests
           -only-testing:SwiftHFRTests/ListLookHostedTests
+          -only-testing:SwiftHFRTests/LargeTitleScrollHostedTests
+          -only-testing:SwiftHFRTests/FavorisScrollHostedTests
+          -only-testing:SwiftHFRTests/TabReselectHostedTests
