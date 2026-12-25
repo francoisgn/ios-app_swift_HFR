@@ -25,8 +25,12 @@ extension MessageActionHandler {
 struct MessageActionRegistry {
     private var handlers: [MessageMenuAction.Kind: any MessageActionHandler] = [:]
 
-    /// A registry holding `handlers`; the last one wins for a kind.
-    init(_ handlers: [any MessageActionHandler] = []) {
+    /// Whether a page's author is the current account (`PseudoListManager.isOwn`); never when signed out.
+    let isOwnAuthor: @MainActor (String) -> Bool
+
+    /// A registry holding `handlers`; the last one wins for a kind. `isOwnAuthor` tells the account's own pseudo.
+    init(_ handlers: [any MessageActionHandler] = [], isOwnAuthor: @escaping @MainActor (String) -> Bool = { _ in false }) {
+        self.isOwnAuthor = isOwnAuthor
         for handler in handlers { self.handlers[handler.kind] = handler }
     }
 
