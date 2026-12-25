@@ -6,7 +6,7 @@ extension ComposerPlacementTests {
     static func barTop(in window: UIWindow, above textView: UITextView) -> CGFloat {
         let x = window.bounds.midX
         var top = textView.convert(textView.bounds, to: window).minY
-        while top > 0, !isInScrollView(window.hitTest(CGPoint(x: x, y: top - 1), with: nil)) { top -= 1 }
+        while top > 0, !isInScrollView(TouchDelivery.view(in: window, at: CGPoint(x: x, y: top - 1))) { top -= 1 }
         return top
     }
 

@@ -105,17 +105,27 @@ jobs:
         timeout-minutes: 30
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
-        run: >-
-          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
-          -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
-          -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests
-          -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests
-          -only-testing:SwiftHFRTests/ComposerCardGrowthTests
-          -only-testing:SwiftHFRTests/ThemedListTests
-          -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests
-          -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
-          -only-testing:SwiftHFRTests/TabSplitWidthTests
-          -only-testing:SwiftHFRTests/ListLookHostedTests
-          -only-testing:SwiftHFRTests/LargeTitleScrollHostedTests
-          -only-testing:SwiftHFRTests/FavorisScrollHostedTests
-          -only-testing:SwiftHFRTests/TabReselectHostedTests
+        shell: bash
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped as in the App job of ci.yml.
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests \
+            -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests \
+            -only-testing:SwiftHFRTests/ComposerCardGrowthTests \
+            -only-testing:SwiftHFRTests/ThemedListTests \
+            -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests \
+            -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests \
+            -only-testing:SwiftHFRTests/TabSplitWidthTests \
+            -only-testing:SwiftHFRTests/ListLookHostedTests \
+            -only-testing:SwiftHFRTests/LargeTitleScrollHostedTests \
+            -only-testing:SwiftHFRTests/FavorisScrollHostedTests \
+            -only-testing:SwiftHFRTests/TabReselectHostedTests \
+            -only-testing:SwiftHFRTests/AppThemeTests \
+            -only-testing:SwiftHFRTests/ThemeEngineWindowTests \
+            -only-testing:SwiftHFRTests/ComposerPlacementTests \
+            -only-testing:SwiftHFRTests/TouchDeliveryTests

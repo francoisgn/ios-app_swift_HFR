@@ -170,7 +170,7 @@ extension ReaderDuoDockedComposerHostedTests {
     }
 
     private func hit(_ hosted: DuoComposerHost, _ point: CGPoint) -> String? {
-        hosted.window.hitTest(point, with: nil).map { "\(type(of: $0))" }
+        TouchDelivery.view(in: hosted.window, at: point).map { "\(type(of: $0))" }
     }
 
     /// The bar's visible controls (the split's sidebar button, the back button, the trailing items).
@@ -185,7 +185,8 @@ extension ReaderDuoDockedComposerHostedTests {
 
     /// The control a touch at `point` reaches, if any.
     private static func control(_ hosted: DuoComposerHost, at point: CGPoint) -> UIView? {
-        hosted.window.hitTest(point, with: nil).flatMap { hit in sequence(first: hit, next: \.superview).first { $0 is UIControl } }
+        guard let hit = TouchDelivery.view(in: hosted.window, at: point) else { return nil }
+        return sequence(first: hit, next: \.superview).first { $0 is UIControl }
     }
 
     /// Whether each of the stack's back swipes would start, by name: the edge's and, since iOS 26, the content's
