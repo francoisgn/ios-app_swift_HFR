@@ -54,6 +54,8 @@ jobs:
       - run: xcodebuild -version && swift --version
       - id: tests
         name: Test on macOS
+        # The cap of ci.yml's macOS job (#1140).
+        env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
         # `exec`, here and below: the wrapper itself gets the runner's stop signal, not a shell in front of it.
         run: exec python3 scripts/nightly_ios27.py run swift test --package-path Packages/HFRKit --parallel
       - id: build

@@ -46,7 +46,7 @@ final class ReaderSlot<ID: Hashable> {
         guard let opening else { return nil }
         let model = TopicReaderModel(
             target: opening.target, title: title, source: topicPages, opensAtLastMessage: opening.atLastMessage,
-            renderOptions: renderOptions
+            opensAtMessage: opening.atMessage, renderOptions: renderOptions
         )
         current = (id, model)
         return model

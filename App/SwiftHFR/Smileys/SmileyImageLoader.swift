@@ -3,7 +3,8 @@ import UIKit
 
 // Port of HFRswift/Swift/AnswerView.swift (SmileyThumbnailView.Coordinator image loading) @ 2440d79. Differences: policy-C
 // cookie-less fetch instead of URLSession.shared, no bundled GIFs, ImageIO only (GAP-087).
-/// Loads and caches smiley images for the picker (LOT-104; absorbs the Phase 4 item "image/GIF decoding (E-8)").
+/// Loads smiley images for the picker and keeps them in memory (LOT-104; absorbs the Phase 4 item "image/GIF decoding (E-8)"). The
+/// GIF panel's loader keeps nothing (`keepsImages`).
 ///
 /// Images come through `ReaderImageFetcher`, i.e. the cookie-less client and policy C: no forum cookie leaves the app
 /// and a host the policy does not allow is never contacted (`allowsThirdParty: false`: smileys live on the forum image
@@ -34,19 +35,24 @@ struct SmileyImageLoader: Sendable {
     let allowsThirdParty: Bool
     /// Asked about the URL and each redirect hop when set (the GIF panel: Giphy's CDN only).
     let hostFilter: (@Sendable (URL) -> Bool)?
+    /// Whether decoded images go to, and come from, the cache all loaders share. Giphy forbids to « cache or store copies of GIPHY's
+    /// media assets » (#1132), so the GIF panel's loader does neither: each view downloads its GIF and holds the only copy.
+    let keepsImages: Bool
 
     /// A loader over `fetcher`, the cookie-less one by default.
     init(
-        fetcher: ReaderImageFetcher = ReaderImageFetcher(), allowsThirdParty: Bool = false, hostFilter: (@Sendable (URL) -> Bool)? = nil
+        fetcher: ReaderImageFetcher = ReaderImageFetcher(), allowsThirdParty: Bool = false,
+        hostFilter: (@Sendable (URL) -> Bool)? = nil, keepsImages: Bool = true
     ) {
         self.fetcher = fetcher
         self.allowsThirdParty = allowsThirdParty
         self.hostFilter = hostFilter
+        self.keepsImages = keepsImages
     }
 
-    /// The loader of the GIF panel: third parties allowed, but only Giphy's CDN, at every hop.
+    /// The loader of the GIF panel: third parties allowed, but only Giphy's CDN, at every hop, and no copy kept.
     static func gif(fetcher: ReaderImageFetcher = ReaderImageFetcher()) -> SmileyImageLoader {
-        SmileyImageLoader(fetcher: fetcher, allowsThirdParty: true, hostFilter: GifMediaPolicy.isAllowed)
+        SmileyImageLoader(fetcher: fetcher, allowsThirdParty: true, hostFilter: GifMediaPolicy.isAllowed, keepsImages: false)
     }
 
     /// The loader of the image panel's thumbnails (#1193): third parties allowed, but only `host`, the configured rehost host
@@ -66,17 +72,18 @@ struct SmileyImageLoader: Sendable {
         }
     }
 
-    /// The image already decoded for `url`, if any (no work, no request).
-    static func cached(_ url: URL) -> UIImage? {
-        shared.storage.object(forKey: url as NSURL)
+    /// The image already decoded for `url`, if any (no work, no request); always nil for a loader that keeps none.
+    func cached(_ url: URL) -> UIImage? {
+        guard keepsImages else { return nil }
+        return Self.shared.storage.object(forKey: url as NSURL)
     }
 
-    /// The image at `url`: from the cache, else downloaded and decoded; nil when it cannot be had.
+    /// The image at `url`: from the cache (`keepsImages`), else downloaded and decoded; nil when it cannot be had.
     func image(at url: URL) async -> UIImage? {
-        if let cached = Self.cached(url) { return cached }
+        if let cached = cached(url) { return cached }
         guard let (data, _) = try? await fetcher.image(at: url, allowsThirdParty: allowsThirdParty, hostFilter: hostFilter),
               !Task.isCancelled, let image = Self.decode(data) else { return nil }
-        Self.shared.storage.setObject(image, forKey: url as NSURL, cost: Self.cost(of: image))
+        if keepsImages { Self.shared.storage.setObject(image, forKey: url as NSURL, cost: Self.cost(of: image)) }
         return image
     }
 

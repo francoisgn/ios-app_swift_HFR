@@ -18,7 +18,7 @@ struct RemoteThumbnail: View {
             }
         }
         .task(id: url) {
-            image = SmileyImageLoader.cached(url)
+            image = loader.cached(url)
             guard image == nil else { return }
             let loaded = await loader.image(at: url)
             guard !Task.isCancelled else { return }
