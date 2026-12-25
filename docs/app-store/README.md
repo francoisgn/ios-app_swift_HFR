@@ -3,29 +3,31 @@
 What App Store Connect holds, or must be given, for « HFR β » (`com.francois-g.hfrbeta`). Images are in
 [assets/appstore](../assets/appstore/README.md), the delivery chain in [DELIVERY](../DELIVERY.md), the compliance checklist
 of guideline 1.2 in [LOT-159](../lots/LOT-159-app-review-ugc.md). Every answer below was read in the code of `dev-swift` @
-`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Sending, submitting and releasing are the operator's (AGENTS
+`fd4e08a9` (2026-12-23), plus the changes listed below; read it again before each submission. Build 3 also carries #1131 (GIF panel), which
+touches `GifPickerModel`, cited as evidence: read again at `b759ec1a` on 2026-12-25, the rating ceiling and
+the first-use notice are unchanged. Sending, submitting and releasing are the operator's (AGENTS
 §0). No contact detail, key or account goes in this file.
 
 ## State on 2026-12-25
 
 HFR β 1.0.0 was submitted by the operator on 2026-12-24 (18:35 UTC). Everything in this section was read through the App Store
 Connect API on 2026-12-25 (16:40 UTC, GET requests only), unless a line says otherwise. While the version is `WAITING_FOR_REVIEW` or in
-review, nothing is changed there.
+review, nothing is changed on it.
 
 | Part | Where in App Store Connect | State |
 |---|---|---|
 | Submission | App Review | `WAITING_FOR_REVIEW`; release type **manual**: after approval the operator releases it by hand; no phased release |
-| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165) |
+| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165). On 2026-12-25 [DELIVERY](../DELIVERY.md) §3 is behind: it still says that `master` has no Xcode Cloud workflow, but a push on `master` starts this one (#1023) |
 | [`fiche.json`](fiche.json) | version page and App Information, fr-FR | all nine texts and URLs identical to the file; « Nouveautés » empty, as for any first version |
 | [Review notes](#app-review-notes) | version page › App Review Information | identical to the text below; sign-in not required, no demo account |
 | App Review contact | same place | filled in: name, phone and e-mail (the details stay out of this file) |
 | Screenshots | version page | 33, all processed: `iphone-large` 8, `iphone-medium` 8, `ipad-13` 9, `duo-outer` 8; no inner-screen image for the iPhone Duo |
 | Creative assets | version page | product page header and search results asset present |
-| [App Privacy](#app-privacy) | App Privacy | **not readable by the API** |
+| [App Privacy](#app-privacy) | App Privacy | **not found in the API**: see [what is left](#left-for-the-operator-to-confirm) |
 | [Age rating](#age-rating) | App Information › Age Ratings | answered, every answer as below |
-| [Other fields](#other-fields) | App Information, version page, Pricing and Availability | filled in, as below |
+| [Other fields](#other-fields) | App Information, version page, Pricing and Availability | filled in, as below; read the per-country statuses there |
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
-| [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | empty on builds 1, 2 and 3: never pasted |
+| [« What to Test »](#testflight-notes) | TestFlight › build › Test Details | no record on builds 1, 2 and 3: owed for the next build, see [what is left](#left-for-the-operator-to-confirm) |
 
 The review notes describe four changes that build 1.0.0 (1) lacked. Their commits are ancestors of `b759ec1a` (git), so build 3 has them:
 
@@ -36,11 +38,19 @@ The review notes describe four changes that build 1.0.0 (1) lacked. Their commit
 
 ### Left for the operator to confirm
 
-The API does not show these; the questions are on #622.
+The questions on App Privacy, trader status, content rights and the inner screen are on #622.
 
-- **App Privacy**: that the published answer is the one [below](#app-privacy).
-- **Trader status** (EU Digital Services Act): which status is declared. The API has no field for it. It has per-country statuses for a
-  missing or failed trader status, and reports none of them for the 175 countries and regions; that says nothing of the status chosen.
+- **Before the release by hand**: look at Pricing and Availability, and at Business › Agreements, in the web interface. The API returns
+  `CANNOT_SELL` for every country ([Other fields](#other-fields)), and what it means here is not established.
+- **App Privacy**: that the published answer is the one [below](#app-privacy). None found in the API on 2026-12-25: `dataUsages`,
+  `appDataUsages` and `appPrivacy` under the app answer 404, and Apple's OpenAPI specification (4.6.1) has only the privacy policy fields.
+- **Trader status** (EU Digital Services Act): which status is declared. None found in the API on 2026-12-25: `traderStatus`,
+  `traderStatuses`, `digitalServicesAct` and `appCompliance` under the app answer 404. The same specification names traders only in three
+  per-country statuses (`TRADER_STATUS_NOT_PROVIDED`, `TRADER_STATUS_VERIFICATION_FAILED`, `TRADER_STATUS_VERIFICATION_STATUS_MISSING`). None
+  of the three is returned for the 175 countries and regions; that says nothing of the status chosen.
+- **Age rating**: the rating the web interface shows, expected to be 16+ ([Age rating](#age-rating)).
+- **« What to Test »**: for the next TestFlight build, from the [text below](#testflight-notes), brought up to date. No build has a record,
+  so it is created, not edited. It is not part of the version in review.
 - **Content rights**: the declaration is made, but App Store Connect does not show what the right to display the forum's content rests on
   (guideline 5.2.2).
 - **iPhone Duo inner screen**: no screenshot (2007 × 2853), on the listing or in the repository. Apple's
@@ -98,7 +108,7 @@ Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
 5. Used for tracking: **No**.
 6. Check the preview (« Data Not Linked to You: Search History »), then **Publish**: an unpublished answer blocks the submission.
 
-The API gives no access to these answers (2026-12-25): that the submission went through suggests they are published, not what they say.
+These answers were not found in the API (2026-12-25). That the submission went through suggests they are published, not what they say.
 
 Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
@@ -113,8 +123,8 @@ Definitions read on 2026-12-23 on
 [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions).
 Expected result: **16+**, from unrestricted web access. The code settles the first table; how often a theme appears in a
 forum's messages cannot be read in the code, so the second table was confirmed by the operator (2026-12-23).
-The API still returns the scale used before iOS 26 (17+, and 18+ in France, for these answers); the app needs iOS 26.
-Read again on 2026-12-25: every answer in App Store Connect is the one below.
+Read on 2026-12-25: every answer in App Store Connect is the one below, and the API returns the ratings `SEVENTEEN_PLUS`, and `EIGHTEEN` for
+France and Brazil. The 16+ was not seen anywhere. A possible reason, not confirmed: the API returns the scale used before iOS 26.
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -157,7 +167,8 @@ Read in App Store Connect on 2026-12-25.
 | Copyright | filled in, in the form `2026 <name of the rights holder>` (no © sign: Apple adds it) |
 | Content rights | declared: the app uses third-party content (`USES_THIRD_PARTY_CONTENT`). The right to show it (guideline 5.2.2) is the operator's to confirm |
 | Price | free (base region: United States) |
-| Countries and regions | all 175, and new ones added automatically; no pre-order |
+| Countries and regions | all 175 selected (`available` true), and new ones added automatically; no pre-order |
+| Per-country status | the same two for all 175: `CANNOT_SELL` and `AVAILABLE_FOR_SALE_UNRELEASED_APP` (read again at 17:08 UTC). Apple's reference lists `CANNOT_SELL` without saying what it means. It may be normal before a first release, but nothing confirms it: a released app of the same account returns `AVAILABLE` alone, and no other unreleased app was there to compare |
 | Export compliance | nothing to answer: `ITSAppUsesNonExemptEncryption` is NO in the build, and App Store Connect reads it so (`usesNonExemptEncryption` false on build 3) |
 
 ## Release notes template
@@ -182,7 +193,7 @@ Une remarque, un bug ? La page d'assistance est dans Plus › Crédits › Assis
 
 ## TestFlight notes
 
-Field « What to Test », written for build 1.0.0 (1) and not pasted (empty on the three builds on 2026-12-25). French, at most 4000 characters. It starts from the draft of #1093.
+Field « What to Test », written for build 1.0.0 (1) and never pasted (no record on the three builds on 2026-12-25): the base for the next build. French, at most 4000 characters. It starts from the draft of #1093.
 
 ```text
 HFR β 1.0.0 : première version TestFlight
