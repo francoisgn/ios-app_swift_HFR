@@ -20,12 +20,9 @@ extension HFRURL {
         guard
             let linkURL = URL(string: decodingAmpersands(link)), linkURL.query(percentEncoded: true) == nil,
             let rewritten = linkURL.path(percentEncoded: true).wholeMatch(of: rewrittenAnswerPattern),
-            positiveInteger(rewritten.output.2) == topic.topic,
-            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
-            CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
-            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
+            positiveInteger(rewritten.output.2) == topic.topic
         else { return false }
-        return pageForum.output.1 == rewritten.output.1
+        return forumSlug(ofTopic: topic.topic, servedAt: pageURL) == rewritten.output.1
     }
 
     /// Whether the quote link of one message of the page served at `pageURL` is the rewritten
@@ -35,13 +32,8 @@ extension HFRURL {
     /// is known, its message number is the token's. A `message.php` link is read by `QuoteFlow`, not here. Legacy follows the
     /// link without any check (`ObjCMessageActionsBuilder.m:31` @ `87fe0d1c`).
     public static func rewrittenQuoteLink(_ link: String, numreponse: Int?, servedAt pageURL: String?) -> Bool {
-        guard
-            let rewritten = rewrittenQuote(link, numreponse: numreponse),
-            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
-            CanonicalTopicPath(path: pagePath)?.topic == rewritten.topic,
-            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
-        else { return false }
-        return pageForum.output.1 == rewritten.forum
+        guard let rewritten = rewrittenQuote(link, numreponse: numreponse) else { return false }
+        return forumSlug(ofTopic: rewritten.topic, servedAt: pageURL) == rewritten.forum
     }
 
     /// Whether `link` has the rewritten quote shape of one message, whatever page it is read on: no query, positive numbers,
@@ -71,13 +63,8 @@ extension HFRURL {
     public static func editLink(_ link: String, names topic: TopicID, post: Int, servedAt pageURL: String?) -> Bool {
         guard let path = URL(string: decodingAmpersands(link))?.path(percentEncoded: true) else { return false }
         if path == "/message.php" { return topicID(in: link) == topic && numreponse(in: link) == post }
-        guard
-            let rewritten = rewrittenEdit(link, numreponse: post), rewritten.topic == topic.topic,
-            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
-            CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
-            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
-        else { return false }
-        return pageForum.output.1 == rewritten.forum
+        guard let rewritten = rewrittenEdit(link, numreponse: post), rewritten.topic == topic.topic else { return false }
+        return forumSlug(ofTopic: topic.topic, servedAt: pageURL) == rewritten.forum
     }
 
     /// Whether `link` has the rewritten edit shape of message `numreponse`, whatever page it is read on (the parser's check, which
@@ -93,6 +80,16 @@ extension HFRURL {
             let topic = positiveInteger(match.output.2), positiveInteger(match.output.3) == numreponse
         else { return nil }
         return (match.output.1, topic)
+    }
+
+    /// The forum slug of the canonical path (`/hfr/<forum>/…-sujet_<topic>_<page>.htm`) a page of `topic` was served at; nil for no
+    /// URL, a path that is not canonical, or another topic's.
+    private static func forumSlug(ofTopic topic: Int, servedAt pageURL: String?) -> Substring? {
+        guard
+            let pageURL, let path = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
+            CanonicalTopicPath(path: path)?.topic == topic
+        else { return nil }
+        return path.firstMatch(of: forumSegmentPattern)?.output.1
     }
 
     // `Regex` is not `Sendable`; these literals capture only `Substring`s and are compiled once by the runtime.

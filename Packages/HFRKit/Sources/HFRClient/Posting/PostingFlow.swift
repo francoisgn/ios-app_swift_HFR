@@ -182,10 +182,11 @@ public struct PostingFlow: Sendable {
         async throws(PostingError) -> PostingForm {
         let form = try await loadForm(at: url, through: session)
         try require(form, is: .edit)
-        // Every field of the name: a second one would be sent too, and HFR's choice between them is unknown.
-        func values(_ name: String) -> [String] { form.form.fields.filter { $0.name == name }.map(\.value) }
-        guard values("numreponse") == [String(post)] else { throw .unsupportedForm(reason: "edit form of another message") }
-        guard values("cat") == [topic.category.queryValue], values("post") == [String(topic.topic)] else {
+        guard form.soleHiddenValue(of: "numreponse") == String(post) else {
+            throw .unsupportedForm(reason: "edit form of another message")
+        }
+        guard form.soleHiddenValue(of: "cat") == topic.category.queryValue, form.soleHiddenValue(of: "post") == String(topic.topic)
+        else {
             throw .unsupportedForm(reason: "edit form of another topic")
         }
         return form

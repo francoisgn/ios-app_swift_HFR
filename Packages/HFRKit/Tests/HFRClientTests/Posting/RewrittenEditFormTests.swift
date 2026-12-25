@@ -86,6 +86,34 @@ struct RewrittenEditFormTests {
         #expect(await Self.load(Self.page(extra: second)).error == .unsupportedForm(reason: reason))
     }
 
+    /// #1176 review, finding 1: `PostingBody` walks every control, not the inputs alone.
+    @Test("A control of the same name beside the right hidden input is refused", arguments: ["cat", "post", "numreponse"], [
+        "<select name=\"NAME\"><option value=\"1\" selected=\"selected\">x</option></select>",
+        "<textarea name=\"NAME\">1</textarea>",
+        "<input type=\"checkbox\" name=\"NAME\" value=\"1\" checked=\"checked\" />",
+        "<input type=\"radio\" name=\"NAME\" value=\"1\" checked=\"checked\" />",
+        "<input type=\"submit\" name=\"NAME\" value=\"1\" />"
+    ])
+    func refusesASecondControl(field: String, markup: String) async {
+        let extra = markup.replacing("NAME", with: field)
+        #expect(await Self.load(Self.page(extra: extra)).error == .unsupportedForm(reason: Self.reason(field)))
+    }
+
+    @Test("An input a browser would not send, disabled or an unchecked box, does not vouch for the message",
+          arguments: ["cat", "post", "numreponse"], ["disabled=\"disabled\" type=\"hidden\"", "type=\"checkbox\""])
+    func refusesAnUnsentField(field: String, attributes: String) async throws {
+        let served = try Self.page().get()
+        let html = try #require(String(bytes: served.body, encoding: .utf8))
+        let edited = html.replacing("<input type=\"hidden\" name=\"\(field)\"", with: "<input \(attributes) name=\"\(field)\"")
+        try #require(edited != html)
+        let page = HTTPResponse(statusCode: 200, headers: served.headers, url: Self.link, body: Data(edited.utf8))
+        #expect(await Self.load(.success(page)).error == .unsupportedForm(reason: Self.reason(field)))
+    }
+
+    private static func reason(_ field: String) -> String {
+        field == "numreponse" ? "edit form of another message" : "edit form of another topic"
+    }
+
     @Test("A form without the message's number is not an edit form")
     func refusesAnotherComposer() async {
         #expect(await Self.load(Self.page(["numreponse": ""])).error == .formMismatch(expected: .edit, actual: .reply))
