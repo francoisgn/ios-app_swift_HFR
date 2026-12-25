@@ -28,6 +28,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _ui  # noqa: E402
 import mpstorage_doc  # noqa: E402
+import own_message  # noqa: E402
 
 REDACTED = "REDACTED"
 PRIVATE_PLACEHOLDER = "Private message content removed."
@@ -261,6 +262,8 @@ PROFILE_TRANSACTIONS_RE = re.compile(r"(>\s*Transactions\s*\()(\d+)(\)\s*<)", re
 # open the topic and read its author). On a page of such a topic all of them are replaced; the structure,
 # field names and line breaks stay. Ids keep a fixed range, so the verifier knows an own-topic page.
 OWN_TOPIC_FIRST = 9900001
+# Topics started by someone else that hold an operator account's message (own_message.py): cut to a fixed shape too.
+OWN_MESSAGE_TOPIC_FIRST = 9900101
 OWN_MESSAGE_FIRST = 9910000001
 OWN_ALERT_FIRST = 9920001
 OWN_ALERT_TITLE = "Alert title"
@@ -1449,10 +1452,15 @@ def markup_signature(text):
 class Config:
     """Operator-local settings: real pseudos (→ user1…), e-mails and profile ids to hide."""
 
-    def __init__(self, pseudos=(), emails=(), profile_ids=(), extra_pseudos=(), own_topics=()):
+    def __init__(self, pseudos=(), emails=(), profile_ids=(), extra_pseudos=(), own_topics=(),
+                 own_message_topics=()):
         self.pseudos = [p for p in pseudos if p]
         # Public topics the operator's accounts started (`own_topics`): their pages are unlinked (OWN_*).
         self.own_topics = [str(t) for t in own_topics if t]
+        # Public topics of other members that hold a message of these accounts: same aliases, and cut (own_message.py).
+        self.own_message_topics = [str(t) for t in own_message_topics if t]
+        if set(self.own_topics) & set(self.own_message_topics):
+            raise ValueError("a topic is either in own_topics or in own_message_topics")
         # Other members' names the operator listed by hand (seen in public prose or titles): replaced
         # in free text of every file like corpus-wide names, without the length/common-word filter.
         self.extra_pseudos = [p for p in extra_pseudos if p and p.strip()]
@@ -1465,11 +1473,12 @@ class Config:
         """Load and validate a JSON config file."""
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-        for key in ("pseudos", "emails", "profile_ids", "extra_pseudos", "own_topics"):
+        for key in ("pseudos", "emails", "profile_ids", "extra_pseudos", "own_topics", "own_message_topics"):
             if key in data and not isinstance(data[key], list):
                 raise ValueError("config key %r must be a list" % key)
         return cls(data.get("pseudos", []), data.get("emails", []), data.get("profile_ids", []),
-                   data.get("extra_pseudos", []), data.get("own_topics", []))
+                   data.get("extra_pseudos", []), data.get("own_topics", []),
+                   data.get("own_message_topics", []))
 
 
 class Anonymizer:
@@ -1501,6 +1510,7 @@ class Anonymizer:
         self.stats = {"tokens": 0, "undecoded_tokens": 0, "others": 0, "private_blocks": 0}
         self._free_rx = None
         self.own_ids = {}       # real id (topic or message) -> fake id, only on an own-topic page
+        self.cuts = []          # own_message.Cut of the current page's own-message topics
         self.own_subjects = []  # subjects read from the page's `sujet` inputs
         self.rest_cats = {}     # real category id -> alias, of a REST flag bucket (the capture's URL follows)
 
@@ -1770,6 +1780,19 @@ class Anonymizer:
 
     def _own_start(self, text, context=""):
         """On a page of an operator-owned topic: build its id table and replace subject, texts and title."""
+        cut = own_topics_in(text + "\n" + context, self.config.own_message_topics)
+        if len(cut) > 1 or (cut and own_topics_in(text + "\n" + context, self.config.own_topics)):
+            raise AnonymizeError("own message page: several own topics on one page")
+        for t in cut:
+            rank = self.config.own_message_topics.index(t)
+            maker = own_message.Cut(t, str(OWN_MESSAGE_TOPIC_FIRST + rank), rank, self._is_operator)
+            try:
+                text = maker.page(text)
+            except own_message.OwnMessageError as e:
+                raise AnonymizeError(str(e)) from e
+            self.cuts = [maker]
+            self.own_ids[t] = maker.fake_topic
+            return self._own_texts(text, [maker.fake_topic])
         # `context` (a capture's URL and request body) can name the topic when the page does not (an AQ list).
         topics = own_topics_in(text + "\n" + context, self.config.own_topics)
         if not topics:
@@ -1781,6 +1804,15 @@ class Anonymizer:
             msgs.update(rx.findall(text))
         for i, mid in enumerate(sorted(msgs, key=int)):
             self.own_ids.setdefault(mid, str(OWN_MESSAGE_FIRST + i))
+        return self._own_texts(text, topics)
+
+    def _is_operator(self, name):
+        """Whether an author printed on a page is one of the operator's accounts (HFR inserts U+200B in long pseudos)."""
+        key = name_key(html.unescape(name).replace("\u200b", ""))
+        return any(key == name_key(p) for p in self.config.pseudos)
+
+    def _own_texts(self, text, topics):
+        """Subject, texts, related topics and title of a page of these topics, replaced."""
         subjects = {html.unescape(m.group(2)) for m in OWN_SUBJECT_INPUT_RE.finditer(text)}
         self.own_subjects = sorted(subjects - {""}, key=len, reverse=True)
         # A list (forum list, favourites, search results) prints the title in the title cell's `a.cCatTopic`; it is
@@ -1812,6 +1844,11 @@ class Anonymizer:
         """Own-topic ids, slugs, subjects and dates (pages, decoded links, URLs and metas of that page)."""
         if not self.own_ids:
             return s
+        for cut in self.cuts:  # decoded links and metas: the page itself is already cut
+            try:
+                s = cut.urls(s)
+            except own_message.OwnMessageError as e:
+                raise AnonymizeError(str(e)) from e
         for t in self.config.own_topics:
             if t in self.own_ids:
                 s = re.sub(r"(/)[^/\"'<>\s?#]*?-sujet_%s(?=_)" % t, r"\g<1>%s-sujet_%s" % (OWN_SLUG, t), s)
@@ -2047,7 +2084,7 @@ class Anonymizer:
                 if len(pid) >= MIN_BARE_ID_DIGITS:
                     for m in re.finditer(r"(?<!\d)%s(?!\d)" % pid, chunk):
                         add(m.start(), "operator profile id (bare number)")
-            for t in self.config.own_topics:
+            for t in self.config.own_topics + self.config.own_message_topics:
                 for m in re.finditer(r"(?<!\d)%s(?!\d)" % t, chunk):
                     add(m.start(), "operator-owned topic id")
             for m in PERSONAL_SELECT_RE.finditer(chunk):
@@ -2072,6 +2109,7 @@ class Anonymizer:
                     res.append((line_of(text, start), column_of(text, start), "known member name in a list link text"))
         res += verify_structure(text, private=private)
         res += verify_own_topic(text)
+        res += verify_own_message(text)
         res += verify_followed_lists(text)
         res += verify_rest_buckets(text, url)
         res += verify_rest_meta(text)
@@ -2786,10 +2824,10 @@ def _verify_json(text):
 
 # Own-topic pages, checked apart from the OWN_* rewriting: a page (or meta) naming a fake own topic id must
 # carry no real message id, date, subject, slug or text. Patterns are written again on purpose.
-_V_OWN_PAGE = re.compile(r"(?:post=|sujet_|name=.post.\s*value=.)99000\d\d(?!\d)")
+_V_OWN_PAGE = re.compile(r"(?:post=|sujet_|name=.post.\s*value=.)9900[01]\d\d(?!\d)")
 _V_OWN_RULES = (
     ("own-topic message id", re.compile(r"(?:numreponse=|para|name=.t|#t|n°|numrep=|quotemsg=)(\d{5,})"),
-     lambda v: (v.startswith("991") and len(v) == 10) or re.fullmatch(r"99000\d\d", v) is not None),
+     lambda v: (v.startswith("991") and len(v) == 10) or re.fullmatch(r"9900[01]\d\d", v) is not None),
     ("own-topic posted text", re.compile(r"(?:^|&)content_form=([^&\"<>\s]*)"),
      lambda v: all(x in ("", "Text removed.") for x in re.split(r"\r\n|\n|\r", urllib.parse.unquote_plus(v)))),
     ("own-topic posted subject", re.compile(r"(?:^|&)sujet=([^&\"<>\s]*)"),
@@ -2800,12 +2838,12 @@ _V_OWN_RULES = (
     ("own-topic time", re.compile(r"à(?:&nbsp;|\s)*(\d\d:\d\d(?::\d\d)?)"), lambda v: set(v) <= set("0:")),
     ("own-topic HTTP date", re.compile(r"(\w{3}, \d\d \w{3} \d{4} [\d:]{8} GMT)"),
      lambda v: v == "Sat, 01 Jan 2000 00:00:00 GMT"),
-    ("own-topic slug", re.compile(r"/([^/\"'<>\s?#]*)sujet_99000\d\d_"), lambda v: v in ("", "own-topic-subject-")),
+    ("own-topic slug", re.compile(r"/([^/\"'<>\s?#]*)sujet_9900[01]\d\d_"), lambda v: v in ("", "own-topic-subject-")),
     ("own-topic subject", re.compile(r"name=.sujet.[^>]*?value=\"([^\"]*)\""), lambda v: v == "Own topic subject"),
     ("own-topic description", re.compile(r"name=.Description.\s+content=\"([^\"]*)\""),
      lambda v: v == "Own topic text removed."),
     ("own-topic list title", re.compile(
-        r"sujetCase3[^>]*>(?:(?!</td>).)*?<a\b(?=[^>]*cCatTopic)(?=[^>]*(?:post=|sujet_|n°)99000\d\d\D)[^>]*>(.*?)</a>",
+        r"sujetCase3[^>]*>(?:(?!</td>).)*?<a\b(?=[^>]*cCatTopic)(?=[^>]*(?:post=|sujet_|n°)9900[01]\d\d\D)[^>]*>(.*?)</a>",
         re.S),
      lambda v: v.strip() == "Own topic subject"),
     ("own-topic title", re.compile(r"<title>([^<]*)</title>"),
@@ -2827,7 +2865,7 @@ def verify_own_topic(text):
             res.append((line_of(text, m.start()), column_of(text, m.start()), "own-topic check: message text not replaced"))
     for m in re.finditer(r"sujetCase3[^>]*>((?:(?!</td>).)*)</td>", text, re.S):
         cell = m.group(1)
-        if re.search(r"(?:post=|sujet_|n°)99000\d\d\D", m.group(0)) and any(
+        if re.search(r"(?:post=|sujet_|n°)9900[01]\d\d\D", m.group(0)) and any(
                 x.strip() not in ("", "Own topic text removed.")
                 for x in re.findall(r">([^<>]*)<", cell[cell.find("</a>") + 4:] + "<")):
             res.append((line_of(text, m.start()), column_of(text, m.start()), "own-topic check: search excerpt not replaced"))
@@ -2842,6 +2880,112 @@ def verify_own_topic(text):
     for m in re.finditer(r"<textarea[^>]*content_form[^>]*>(.*?)</textarea>", text, re.S):
         if any(line not in ("", "Text removed.") for line in re.split(r"\r\n|\n|\r", m.group(1))):
             res.append((line_of(text, m.start()), column_of(text, m.start()), "own-topic check: text area not replaced"))
+    return res
+
+# Pages holding an operator account's message, checked apart from own_message.py: a page of the cut range (99001NN) must
+# have exactly the fixed shape, and a public page with an own message or its edit form must be of that range, unless the
+# account started the topic (99000NN, page 1). Patterns and values are written again on purpose.
+_V_OM_TOPIC = re.compile(r"(?:post=|sujet_|name=.post.\s*value=.|(?:citer|editer|repondre)-)(99001\d\d)(?!\d)")
+# A page that names no topic (a bare author cell) leads nowhere; every topic page and form HFR serves names one.
+_V_OM_NAMED = re.compile(r"post=\d|sujet_\d|(?:citer|editer|repondre)-\d|name=.(?:post|page).\s*value=.\d")
+_V_OM_STARTED = re.compile(r"name=.post.\s*value=.99000\d\d(?!\d)")
+# The capture test topic: the messages posted there were deleted in the same run (MANIFEST, Run 4).
+_V_OM_TEST_TOPIC = re.compile(r"name=.post.\s*value=.6510\D")
+_V_OM_AUTHOR = re.compile(r"class=.messCase1.(?:(?!messCase2).)*?<b class=.s2.>([^<]*)</b>", re.S)
+_V_OM_FORM = re.compile(r"<form\b[^>]*\baction=.(?:https?://[^/\"']*)?/bdd\.php\b")
+_V_OM_LINKS = (
+    ("page of a topic link", re.compile(r"sujet_99001\d\d_(\d+)"), {"1", "2", "3"}),
+    ("page of an action link", re.compile(r"(?:editer|citer)-99001\d\d-\d+-(\d+)"), {"3"}),
+    ("index of a quote link", re.compile(r"citer-99001\d\d-\d+-\d+-(\d+)"), {"0", "1"}),
+    ("page of the answer link", re.compile(r"repondre-99001\d\d-(\d+)"), {"3"}),
+    ("message of an action link", re.compile(r"(?:editer|citer)-99001\d\d-\d{7}(\d+)"), {"001", "002", "011", "012", "021", "022"}),
+)
+_V_OM_ALTS = {"", "profil", "Voir le bbcode", "answer", "answer +", "answer -", "MP", "Favoris", "edit", "Edition rapide",
+              "Prévenir les modérateurs en cas d'abus"}
+
+
+def _v_om_operator(name):
+    return re.sub("[^0-9a-z]", "", html.unescape(name).lower()) in _VF_OPERATOR_ALIASES
+
+
+def verify_own_message(text):
+    """[(line, column, reason)] for a page (or meta) with an operator account's message that is not cut."""
+    res = []
+
+    def bad(reason, pos=0):
+        res.append((line_of(text, pos), column_of(text, pos), "own-message check: " + reason))
+    authors = _V_OM_AUTHOR.findall(text)
+    form = _V_OM_FORM.search(text)
+    if not _V_OM_TOPIC.search(text):
+        if looks_json(text) or page_is_private(text) or re.search(r"name=.cat.[^>]*value=.prive", text):
+            return res
+        if not _V_OM_NAMED.search(text):
+            return res
+        if (any(_v_om_operator(a) for a in authors) or form) and not _V_OM_TEST_TOPIC.search(text):
+            page = re.search(r"name=.page.\s*value=.(\d+)", text)
+            if not _V_OM_STARTED.search(text) or not page or page.group(1) != "1":
+                bad("own message in a topic that is not in own_message_topics", form.start() if form else 0)
+        return res
+    chunks = [(0, text)] + [(pos, dec) for pos, _p, _pl, dec, _m in iter_tokens(text) if dec is not None]
+    for base, chunk in chunks:
+        for label, rx, allowed in _V_OM_LINKS:
+            for m in rx.finditer(chunk):
+                if m.group(1) not in allowed:
+                    bad(label + " not fixed", base if base else m.start())
+        for m in re.finditer(r"\?[^\"'<>\s]*\bpost=99001\d\d[^\"'<>\s]*", chunk):
+            q = dict(_VF_PARAM.findall(html.unescape(m.group(0))))
+            if q.get("page", "3") != "3" or q.get("ref", "0") not in ("0", "1"):
+                bad("page or index of a query not fixed", base if base else m.start())
+    for m in re.finditer(r"(?<!\d)99[1-9]\d{7}(?!\d)", text):
+        if not re.fullmatch(r"9919000\d\d[012]", m.group(0)):
+            bad("message id not fixed", m.start())
+    if looks_json(text):
+        return res
+    # Every long number of the body is an alias (a real message id can sit in a field no other rule reads).
+    body = re.sub(r"<script\b.*?</script>|<link\b[^>]*>|<style\b.*?</style>", lambda m: re.sub(r"[^\n]", " ", m.group(0)),
+                  text, flags=re.S)
+    for m in re.finditer(r"(?<![\w#])\d{5,}(?!\w)", body):
+        if not re.fullmatch(r"99001\d\d|9919000\d\d[012]|9[01]00\d\d", m.group(0)):
+            bad("number that is not an alias", m.start())
+    if re.findall(r"name=.page.\s*value=.(\d*)", text) != ["3"]:
+        bad("page field not fixed")
+    if form:
+        if authors:
+            bad("messages on an edit form")
+        reviewed = re.findall(r"messCase1bis[^>]*>([^<]*)<", text)
+        if len(reviewed) != 2 or len(set(reviewed)) != 1 or _v_om_operator(reviewed[0]):
+            bad("reviewed replies not cut")
+        if not re.search(r"name=.parents.\s*value=.9919000\d\d0\D", text):
+            bad("parents not fixed")
+        if re.findall(r"<textarea[^>]*content_form[^>]*>(.*?)</textarea>", text, re.S) != ["Text removed."]:
+            bad("text area not one line")
+        return res
+    if len(authors) != 2 or text.count('class="messagetable"') != 2 or _v_om_operator(authors[0]) or not _v_om_operator(authors[1]):
+        bad("messages not cut to another member's and the own one")
+        return res
+    if not re.search(r"<title>Own topic subject - Page : 3 - [^<]* - FORUM HardWare\.fr</title>", text):
+        bad("page of the title not fixed")
+    rows = text[text.index('class="messagetable"'):text.index("fondForum2PagesBas")]
+    if re.search(r"MoodStatus|avatar_center|TransactionsReports|configuration\.php|signature", rows):
+        bad("optional block of a message not removed")
+    if re.findall(r"class=.message (\w+)", rows) != ["cBackCouleurTab2", "cBackCouleurTab1"]:
+        bad("row classes not fixed")
+    if rows.count('name="bas"') != 1 or 'name="bas"' in rows[:rows.index('class="messagetable"', 10)]:
+        bad("end anchor not on the last message")
+    if set(re.findall(r"message/(icon\d+)\.gif", rows)) != {"icon1"}:
+        bad("message icon not the default")
+    if any(a not in _V_OM_ALTS and not re.fullmatch(r"n°9919000\d\d[12]|Ajouter  ?user\d+[^<]{0,3} à votre liste de contacts", a)
+           for a in re.findall(r"\balt=\"([^\"]*)\"", rows)):
+        bad("unknown action in a message toolbar")
+    pagers = [re.sub(r"<[^>]*>|&nbsp;|\s", "", p) for p in re.findall(r"Page&nbsp;: </b>(.*?)</div>", text, re.S)]
+    if pagers != ["123", "123"] or len(re.findall(r'<span class="cFondu">Page Suivante</span>', text)) != 2:
+        bad("pager not fixed")
+    listed = re.search(r"listenumreponse=new Array\(([^)]*)\)", text)
+    if not listed or not re.fullmatch(r'"9919000\d\d1","9919000\d\d2"', listed.group(1)):
+        bad("message list not cut")
+    related = re.search(r"id=.sujetrelatif.(.*?)</table>", text, re.S)
+    if not related or related.group(1).count("<td>") != 2 or related.group(1).count("<tr") != 2:
+        bad("related topics not cut")
     return res
 
 
@@ -3121,7 +3265,7 @@ def verify_operator_members(text, account):
                 continue
             ids = re.findall(r"(?:^|[?&;])post=(\d+)", s) + re.findall(r"sujet_(\d+)_", s)
             for raw_id in ids:
-                if int(raw_id) not in _VF_TOPIC_RANGE and not re.fullmatch(r"99000\d\d", raw_id):
+                if int(raw_id) not in _VF_TOPIC_RANGE and not re.fullmatch(r"9900[01]\d\d", raw_id):
                     real = True
         if real:
             for value, pos in row["members"]:

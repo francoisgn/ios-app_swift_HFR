@@ -7,6 +7,11 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ## [Unreleased]
 
+### Added
+
+- Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
+  (`R1174a`, `R1174b`), no parser change (#1174, upstream).
+
 ## [1.0.1] - 2026-12-25
 
 ### Changed
