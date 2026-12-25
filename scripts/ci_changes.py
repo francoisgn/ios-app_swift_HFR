@@ -18,12 +18,19 @@ It fails open: a workflow it is not given, cannot read or does not understand co
 Paths must be unquoted (`git -c core.quotePath=false diff`); one that git still quotes (a quote, a backslash or a control
 character in its name) counts as a change of both jobs.
 
+A Swift file that only gains the licence header at its very top (in a package manifest, after its first line, the tools
+version) starts neither job (#1173): the compiler sees the same code, and the Linux jobs still build and test the engine
+and lint every file. No other comment counts as one, since some app tests read comments. That is read from the diff with `origin/$BASE_REF`; without a base, or when git
+fails or prints anything unexpected, the file counts as changed.
+
   git show origin/dev-swift:.github/workflows/ci.yml > /tmp/base-ci.yml
-  git -c core.quotePath=false diff --no-renames --name-only origin/dev-swift...HEAD | python3 scripts/ci_changes.py \\
-    --base-workflow /tmp/base-ci.yml --head-workflow .github/workflows/ci.yml
+  git -c core.quotePath=false diff --no-renames --name-only origin/dev-swift...HEAD | BASE_REF=dev-swift \\
+    python3 scripts/ci_changes.py --base-workflow /tmp/base-ci.yml --head-workflow .github/workflows/ci.yml
 """
 import argparse
+import os
 import re
+import subprocess
 import sys
 
 WORKFLOW = ".github/workflows/ci.yml"
@@ -35,6 +42,11 @@ DOCS_UNDER_PACKAGES = re.compile(r"^Packages/.*\.md$", re.IGNORECASE)
 BUNDLED = re.compile(r"/Resources/")
 CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"
 ENGINE_ONLY = re.compile(r"^Packages/HFRKit/(Tests/.*|engine\.json|VERSION)$")
+# A pure insertion before line 1, or after it in a package manifest.
+TOP_HUNK = re.compile(r"^@@ -0,0 \+1(,\d+)? @@")
+MANIFEST = re.compile(r"(^|/)Package(@swift-[^/]+)?\.swift$")
+HEADER_LINE = re.compile(r"\+(// SPDX-License-Identifier: [\w.+-]+|// Copyright © \d{4} [\w ./-]+|// swiftlint:disable file_length|)")
+MANIFEST_HUNK = re.compile(r"^@@ -1,0 \+2(,\d+)? @@")
 
 # The workflow-level keys that change what a job does; `name`, `on` and `concurrency` do not.
 INHERITED = ("env", "defaults", "permissions")
@@ -165,11 +177,42 @@ def needs(path):
     return False, False
 
 
-def classify(paths, base_workflow=None, head_workflow=None):
-    """Return (app, engine) for a whole change: a job runs if any path needs it."""
+def header_only(diff):
+    """The Swift files of a `git diff --unified=0` whose only change is the licence header added at the top."""
+    found = set()
+    for section in re.split(r"^diff --git ", diff, flags=re.MULTILINE)[1:]:
+        lines = section.split("\n")
+        if lines[-1] == "":
+            lines.pop()
+        # Exactly: the names, `index`, `---`, `+++`, one hunk. A mode change, a new, deleted or binary file has other lines.
+        if len(lines) < 6 or not lines[1].startswith("index ") or not lines[2].startswith("--- a/"):
+            continue
+        path = lines[2][len("--- a/"):].removesuffix("\t")  # git ends a name that holds a space with a tab
+        if lines[3].removesuffix("\t") != f"+++ b/{path}" or not path.endswith(".swift"):
+            continue
+        hunk = MANIFEST_HUNK if MANIFEST.search(path) else TOP_HUNK
+        if hunk.match(lines[4]) and all(HEADER_LINE.fullmatch(line) for line in lines[5:]):
+            found.add(path)
+    return found
+
+
+def header_only_since(base):
+    """`header_only` of this checkout against `origin/<base>`; empty without a base or when git fails."""
+    if not base:
+        return set()
+    command = ["git", "-c", "core.quotePath=false", "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "diff",
+               "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--unified=0", f"origin/{base}...HEAD"]
+    result = subprocess.run(command, capture_output=True, check=False)
+    if result.returncode != 0:
+        return set()
+    return header_only(result.stdout.decode("utf-8", errors="replace"))
+
+
+def classify(paths, base_workflow=None, head_workflow=None, *, unchanged=frozenset()):
+    """Return (app, engine) for a whole change: a job runs if any path needs it. `unchanged`: paths that need none."""
     app = engine = False
     for path in paths:
-        if not path:  # a blank line; a space may belong to a file name, so nothing is trimmed
+        if not path or path in unchanged:  # a blank line; a space may belong to a file name, so nothing is trimmed
             continue
         a, e = workflow_needs(base_workflow, head_workflow) if path == WORKFLOW else needs(path)
         app, engine = app or a, engine or e
@@ -181,7 +224,8 @@ def main(argv=None, stdin=sys.stdin):
     parser.add_argument("--base-workflow", help="ci.yml of the base branch")
     parser.add_argument("--head-workflow", help="ci.yml of the change")
     args = parser.parse_args(argv)
-    app, engine = classify(stdin.read().splitlines(), args.base_workflow, args.head_workflow)
+    app, engine = classify(stdin.read().splitlines(), args.base_workflow, args.head_workflow,
+                           unchanged=header_only_since(os.environ.get("BASE_REF")))
     print(f"app={'true' if app else 'false'}")
     print(f"engine={'true' if engine else 'false'}")
     return 0
