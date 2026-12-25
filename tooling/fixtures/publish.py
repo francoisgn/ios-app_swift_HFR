@@ -144,7 +144,8 @@ def publish_one(anon, raw_dir, dest, entry):
         meta["file"] = name
     meta["private"] = private
     mtext = json.dumps(meta, indent=2, ensure_ascii=False) + "\n"
-    leaks = [(entry["id"] + ".meta.json",) + f for f in anon.findings(mtext)]
+    leaks = [(entry["id"] + ".meta.json",) + f
+             for f in sorted(set(anon.findings(mtext) + A.verify_own_message_meta(mtext, page)))]
     if page is not None:
         leaks += [(name,) + f for f in anon.findings(page, private=private, account=raw_meta.get("account"),
                                                                 url=raw_meta.get("final_url") or raw_meta.get("url"))]

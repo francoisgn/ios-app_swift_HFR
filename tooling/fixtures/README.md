@@ -54,10 +54,14 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   aliases as `own_topics` (topic id `9900101`…), and the page is cut to one shape whatever the real one (`own_message.py`,
   #1174): page 3 of 3 in every link, field, title, pager and meta; two messages, another member's then the own one, with
   nothing optional in the author cell; quote index 0 and 1; message ids `9919000001` and `9919000002` (`parents` always
-  `9919000000`); one row of related topics; on the edit form, one reviewed reply by another member and a one-line text.
+  `9919000000`); one row of related topics; on the edit form, one reviewed reply by another member, a one-line text,
+  the default icon and options, and two fixed personal smileys.
   **These values say nothing about the real page.** A shape the cut does not know, page 1 included, stops the anonymizer.
   `verify_own_message` (in `check`, config-free) checks each of these positions, and refuses a public page with an own
-  message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic.
+  message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic in
+  its own category. The edit toolbar tells an own message (image, quick edit call, edit link, encoded or not), whatever
+  the author's alias. A meta is checked with the page it names (`verify_own_message_meta`): an edit link is refused by
+  itself, and so is the topic URL of a logged-in capture without its page.
 
 ## What is replaced
 

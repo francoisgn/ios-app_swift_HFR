@@ -170,6 +170,20 @@ class Cut:
             raise OwnMessageError("own message page: no related topics; extend own_message.py")
         return text
 
+    @staticmethod
+    def _options(text):
+        """The account's option boxes and personal smileys, the same for every form."""
+        for name in ("signature", "smiley", "emaill"):
+            def box(m, on=name == "signature"):
+                tag = m.group(0).replace(' checked="checked"', "")
+                return re.sub(r"( name=\"\w+\")", r'\1 checked="checked"', tag) if on else tag
+            text = _once(r"<input\b[^>]*\btype=\"checkbox\"[^>]*\bname=\"%s\"[^>]*>" % name, box, text, name + " box")
+        smileys = "".join('<img src="https://forum-images.hardware.fr/images/perso/%suser1.gif" alt="[:%s]" title="[:%s]" '
+                          'onclick="putSmiley(this.alt,this.src)" />' % (folder, code, code)
+                          for folder, code in (("", "user1"), ("1/", "user1:1")))
+        return _once(r"(<div id=\"dynamic_smilies\">)(?:\s*<img\b[^>]*/images/perso/[^>]*>)*", r"\g<1>" + smileys, text,
+                     "personal smileys")
+
     def _form(self, text):
         text = self._page_field(text)
         number = re.search(r"<input type=\"hidden\" name=\"numreponse\" value=\"(\d+)\" />", text)
@@ -177,6 +191,7 @@ class Cut:
             raise OwnMessageError("own message page: edit form without numreponse")
         self.index = {number.group(1): 1}
         text = _once(r"(<input type=\"hidden\" name=\"parents\" value=\")\d*(\" />)", r"\g<1>%d\2" % self.base, text, "parents")
+        text = self._options(text)
         if not re.search(r"value=\"1\" name=\"MsgIcon\" checked=\"checked\"", text):
             raise OwnMessageError("own message page: a message with its own icon; extend own_message.py")
         text = _once(r"(<textarea\b[^>]*\bname=\"content_form\"[^>]*>)(?:(?!</textarea>).)*", r"\1Text", text, "text area")

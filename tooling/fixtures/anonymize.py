@@ -2888,9 +2888,17 @@ def verify_own_topic(text):
 _V_OM_TOPIC = re.compile(r"(?:post=|sujet_|name=.post.\s*value=.|(?:citer|editer|repondre)-)(99001\d\d)(?!\d)")
 # A page that names no topic (a bare author cell) leads nowhere; every topic page and form HFR serves names one.
 _V_OM_NAMED = re.compile(r"post=\d|sujet_\d|(?:citer|editer|repondre)-\d|name=.(?:post|page).\s*value=.\d")
-_V_OM_STARTED = re.compile(r"name=.post.\s*value=.99000\d\d(?!\d)")
-# The capture test topic: the messages posted there were deleted in the same run (MANIFEST, Run 4).
-_V_OM_TEST_TOPIC = re.compile(r"name=.post.\s*value=.6510\D")
+# The capture test topic, in its own category only: the messages posted there were deleted in the same run (MANIFEST, Run 4).
+_V_OM_TEST_TOPIC = ("6510", {"13", "Discussions"})
+# An edit link is on the viewer's own messages only: rewritten, `message.php` with a message number, or the quick edit call.
+_V_OM_EDIT_PATH = re.compile(r"(?:/hfr/([^/\s\"'<>]+)/)?\bediter-(\d+)-(\d+)(?:-(\d+))?")
+_V_OM_EDIT_QUERY = re.compile(r"message\.php\?([^\s\"'<>]*)")
+_V_OM_EDIT_CALL = re.compile(r"edit_in\(\s*'[^']*'\s*,\s*'([^']*)'\s*,\s*'?(\d+)'?\s*,\s*'?(\d+)")
+_V_OM_EDIT_MARK = re.compile(r"\balt=.(?:edit|Edition rapide)[\"']|\bedit_in\(\s*'")
+_V_OM_TOPIC_URL = re.compile(r"/hfr/([^/\s\"'<>]+)/[^\s\"'<>]*?sujet_(\d+)_(\d+)")
+_V_OM_TOPIC_QUERY = re.compile(r"\bforum2\.php\?([^\s\"'<>]*)")
+# Metas without their page, with the topic they name: that page is committed (`R298b`, `R122d`) and holds no own message.
+_V_OM_META_ONLY = {"R298f": "1711", "R52a": "28563"}
 _V_OM_AUTHOR = re.compile(r"class=.messCase1.(?:(?!messCase2).)*?<b class=.s2.>([^<]*)</b>", re.S)
 _V_OM_FORM = re.compile(r"<form\b[^>]*\baction=.(?:https?://[^/\"']*)?/bdd\.php\b")
 _V_OM_LINKS = (
@@ -2908,6 +2916,107 @@ def _v_om_operator(name):
     return re.sub("[^0-9a-z]", "", html.unescape(name).lower()) in _VF_OPERATOR_ALIASES
 
 
+def _v_om_plain(chunk):
+    """The chunk with entities and %-escapes decoded, as a reader of the link would."""
+    return urllib.parse.unquote(html.unescape(chunk))
+
+
+def _v_om_edit_links(chunk):
+    """[(forum slug or category, topic, message, page or None)] of the public edit links of a text."""
+    plain = _v_om_plain(chunk)
+    links = [m.groups() for m in _V_OM_EDIT_PATH.finditer(plain)]
+    for m in _V_OM_EDIT_QUERY.finditer(plain):
+        q = dict(_VF_PARAM.findall("?" + m.group(1)))
+        if q.get("cat") != "prive" and q.get("post", "").isdigit() and re.fullmatch(r"[1-9]\d*", q.get("numreponse", "")):
+            links.append((q.get("cat"), q["post"], q["numreponse"], q.get("page")))
+    return links + [m.groups() + (None,) for m in _V_OM_EDIT_CALL.finditer(plain) if m.group(1) != "prive"]
+
+
+def _v_om_treated(place, topic, page):
+    """Whether a topic with an own message may be named: cut, started by the account (page 1), or the test topic."""
+    return bool(re.fullmatch(r"99001\d\d", topic) or (re.fullmatch(r"99000\d\d", topic) and page in (None, "1"))
+                or (topic == _V_OM_TEST_TOPIC[0] and place in _V_OM_TEST_TOPIC[1]))
+
+
+def _v_om_chunks(text):
+    return [(0, text)] + [(pos, dec) for pos, _p, _pl, dec, _m in iter_tokens(text) if dec is not None]
+
+
+def _v_om_is_private(text):
+    return page_is_private(text) or bool(re.search(r"name=.cat.[^>]*value=.prive", text))
+
+
+def _v_om_own(text):
+    """Whether a public page shows an operator account's message: the edit toolbar or form, an edit link, the author."""
+    links = any(_v_om_edit_links(chunk) for _pos, chunk in _v_om_chunks(text))
+    return links or (not _v_om_is_private(text) and bool(
+        _V_OM_EDIT_MARK.search(text) or _V_OM_FORM.search(text) or any(_v_om_operator(a) for a in _V_OM_AUTHOR.findall(text))))
+
+
+def verify_own_message_meta(text, page):
+    """[(line, column, reason)] for a meta whose URLs name the topic of an own message. page: the text of its file, or None.
+
+    An edit link or a message write is one by itself. For a topic URL the page tells; without it, a logged-in capture is
+    refused, since nothing shows that the page held no own message."""
+    try:
+        meta = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(meta, dict):
+        return []
+    values = [str(meta.get(k) or "") for k in ("url", "final_url", "url_template", "note", "request_body")]
+    values += [str(r.get("location") or "") for r in meta.get("redirects") or [] if isinstance(r, dict)]
+    reasons = []
+    if any(not _v_om_treated(place, topic, number) for v in values for place, topic, _message, number in _v_om_edit_links(v)):
+        reasons.append("edit link of an own message in a meta")
+    if meta_is_private(meta):  # an edit link with no `cat=prive` is public whatever the meta says
+        return [(1, 0, "own-message check: " + r) for r in reasons]
+    if re.search(r"/bdd(?:post)?\.php", _v_om_plain(values[0])) and meta.get("request_body"):
+        body = dict(urllib.parse.parse_qsl(str(meta["request_body"]), keep_blank_values=True))
+        # `post` is empty for a new topic: nothing is named yet.
+        if body.get("post") and not _v_om_treated(body.get("cat"), body["post"], body.get("page")):
+            reasons.append("message write of an own message in a meta")
+    named = [m.groups() for v in values for m in _V_OM_TOPIC_URL.finditer(_v_om_plain(v))]
+    for v in values:
+        for m in _V_OM_TOPIC_QUERY.finditer(_v_om_plain(v)):
+            q = dict(_VF_PARAM.findall("?" + m.group(1)))
+            if q.get("post", "").isdigit():
+                named.append((q.get("cat"), q["post"], q.get("page")))
+    if page is None:
+        own = meta.get("account") in _VF_OPERATOR_ALIASES
+        named = [n for n in named if n[1] != _V_OM_META_ONLY.get(meta.get("id"))]
+    else:
+        own = _v_om_own(page)
+    if own and any(not _v_om_treated(*n) for n in named):
+        reasons.append("topic URL of an own message in a meta" if page is not None else
+                       "topic URL of a logged-in capture without its page")
+    cut = _V_OM_TOPIC.search(page) if page is not None else None
+    if cut and {n[1] for n in named} | {e[1] for v in values for e in _v_om_edit_links(v)} != {cut.group(1)}:
+        reasons.append("topic of a meta is not the one of its page")
+    return [(1, 0, "own-message check: " + r) for r in reasons]
+
+
+def _v_om_same_topic(text, chunks):
+    """Reasons for a cut page (or meta) that names another topic or message than its own aliases, encoded links included."""
+    topic = _V_OM_TOPIC.search(text).group(1)
+    base = 9919000000 + 10 * (int(topic) - 9900101)
+    messages = {str(base + i) for i in range(3)}
+    reasons = []
+    for _pos, chunk in chunks:
+        plain = _v_om_plain(chunk)
+        topics = set(re.findall(r"sujet_(\d+)_\d|(?:citer|editer|repondre)-(\d+)-\d|[?&;](?:post|topic_id)=(\d+)|"
+                                r"(?:quoter|edit_in)\([^,()]*,[^,()]*,\s*'?(\d+)", plain))
+        if {t for group in topics for t in group if t} - {topic}:
+            reasons.append("link to another topic")
+        numbers = re.findall(r"(?:citer|editer)-\d+-(\d+)|\b(?:numreponse|numrep|post_id)=(\d+)|#t(\d+)|"
+                             r"(?:quoter|edit_in)\([^,()]*,[^,()]*,[^,()]*,\s*'?(\d+)", plain)
+        if {n for group in numbers for n in group if n.strip("0")} - messages:
+            reasons.append("link to another message")
+    if any(dec is None and len(payload) > 7 for _pos, _p, payload, dec, _m in iter_tokens(text)):
+        reasons.append("encoded link that does not decode")
+    return sorted(set(reasons))
+
+
 def verify_own_message(text):
     """[(line, column, reason)] for a page (or meta) with an operator account's message that is not cut."""
     res = []
@@ -2917,16 +3026,31 @@ def verify_own_message(text):
     authors = _V_OM_AUTHOR.findall(text)
     form = _V_OM_FORM.search(text)
     if not _V_OM_TOPIC.search(text):
-        if looks_json(text) or page_is_private(text) or re.search(r"name=.cat.[^>]*value=.prive", text):
+        if looks_json(text):
+            return verify_own_message_meta(text, "")  # its page is read by the callers that know the file
+        if any(not _v_om_treated(place, topic, page) for _pos, chunk in _v_om_chunks(text)
+               for place, topic, _message, page in _v_om_edit_links(chunk)):
+            bad("edit link of a topic that is not in own_message_topics")
+            return res
+        if _v_om_is_private(text):
             return res
         if not _V_OM_NAMED.search(text):
             return res
-        if (any(_v_om_operator(a) for a in authors) or form) and not _V_OM_TEST_TOPIC.search(text):
+        if _v_om_own(text):
             page = re.search(r"name=.page.\s*value=.(\d+)", text)
-            if not _V_OM_STARTED.search(text) or not page or page.group(1) != "1":
+            topic = re.search(r"name=.post.\s*value=.(\d+)", text)
+            cats = set(re.findall(r"name=.cat.[^>]*value=.(\w+)", text))
+            # Without a page field only the links tell the page of a topic the account started: they are read above.
+            if not topic or len(cats) > 1 or not _v_om_treated(min(cats, default=None), topic.group(1), page and page.group(1)):
                 bad("own message in a topic that is not in own_message_topics", form.start() if form else 0)
         return res
-    chunks = [(0, text)] + [(pos, dec) for pos, _p, _pl, dec, _m in iter_tokens(text) if dec is not None]
+    chunks = _v_om_chunks(text)
+    for reason in _v_om_same_topic(text, chunks):
+        bad(reason)
+    # Page 2 is in the pagers only: any other link names page 1 or the page itself.
+    unpaged = re.sub(r"<div class=.left.><b>&nbsp;Page&nbsp;: </b>.*?</div>|<a [^>]*>Page Précédente</a>", "", text, flags=re.S)
+    if any(re.search(r"sujet_99001\d\d_2\D", chunk) for chunk in [unpaged] + [c for _pos, c in chunks[1:]]):
+        bad("page of a topic link not fixed")
     for base, chunk in chunks:
         for label, rx, allowed in _V_OM_LINKS:
             for m in rx.finditer(chunk):
@@ -2959,6 +3083,12 @@ def verify_own_message(text):
             bad("parents not fixed")
         if re.findall(r"<textarea[^>]*content_form[^>]*>(.*?)</textarea>", text, re.S) != ["Text removed."]:
             bad("text area not one line")
+        checked = [re.sub(r".*?\bname=.(\w+).*", r"\1", t, flags=re.S) for t in re.findall(r"<input\b[^>]*\bchecked\b[^>]*>", text)]
+        icon = re.search(r"<input\b(?=[^>]*\bname=.MsgIcon.)(?=[^>]*\bchecked\b)[^>]*\bvalue=.(\d+)", text)
+        if sorted(checked) != ["MsgIcon", "signature"] or not icon or icon.group(1) != "1":
+            bad("checked options not fixed")
+        if re.findall(r"/images/perso/([^\"']*)", text) != ["user1.gif", "1/user1.gif"]:
+            bad("personal smileys not fixed")
         return res
     if len(authors) != 2 or text.count('class="messagetable"') != 2 or _v_om_operator(authors[0]) or not _v_om_operator(authors[1]):
         bad("messages not cut to another member's and the own one")
@@ -3890,6 +4020,15 @@ def meta_urls(folder, cache):
     return cache[folder]
 
 
+def _meta_page(path, text):
+    """The text of the file a meta names, read next to it; None when it names none or the file is missing."""
+    try:
+        name = json.loads(text).get("file")
+        return read_text(os.path.join(os.path.dirname(os.path.abspath(path)), os.path.basename(name)))[0] if name else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def cmd_check(args):
     """CLI: verify files (or a whole corpus); exit non-zero when any file leaks."""
     anon = Anonymizer(Config.load(args.config) if args.config else Config())
@@ -3910,6 +4049,8 @@ def cmd_check(args):
             continue
         url = meta_urls(os.path.dirname(os.path.abspath(path)), url_cache).get(os.path.basename(path))
         leaks = anon.findings(text, private=private, account=account, url=url)
+        if path.endswith(".meta.json"):
+            leaks = sorted(set(leaks + verify_own_message_meta(text, _meta_page(path, text))))
         if path in own_aq_lists:
             leaks += verify_aq_own(text, own_list=True)
         if path in local_aq:

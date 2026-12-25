@@ -3,8 +3,12 @@
 Synthetic pages (topic 123456, messages 7000001+). Two layers, each tested on its own: the cut gives the same bytes for
 different real pages, and `verify_own_message` reports a page where any single position is not fixed.
 """
+import contextlib
+import io
+import json
 import os
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -16,6 +20,9 @@ PSEUDOS = [OWN, "Secondoperator"]  # user1 and user2; other members start at use
 CONFIG = A.Config(pseudos=PSEUDOS, own_message_topics=[int(TOPIC)])
 AUTHOR_EXTRA = ('<span class="MoodStatus">Qzwx mood</span><div class="avatar_center" style="clear:both">'
                 '<img src="https://forum-images.hardware.fr/images/mesdiscussions-777777.jpg" alt="" /></div>')
+
+
+TOPIC_LINK = "/hfr/apple/own-topic-subject-sujet_9900101_%d.htm"
 
 
 def crypt(url):
@@ -55,18 +62,22 @@ def topic_page(page=5, authors=("Alice Qa", OWN, "Bob Qb"), last_page=14, relate
         '<input type="hidden" value="%d" name="firstnum" /><table><tr class="cBackHeader fondForum2PagesHaut">%s</tr></table>'
         '%s<table><tr class="cBackHeader fondForum2PagesBas">%s</tr></table>'
         '<script>var listenumreponse=new Array(%s)</script>'
-        '<a href="/hfr/apple/repondre-%s-%d.htm#formulaire">r</a><input type="hidden" name="post" value="%s" />'
+        '<a href="/hfr/apple/velo-qzwx-sujet_%s_%d.htm">t</a><span class="%s">t</span>'
+        '<a href="/hfr/apple/repondre-%s-%d.htm#formulaire">r</a><input type="hidden" name="cat" value="25" />'
+        '<input type="hidden" name="post" value="%s" />'
         '<input type="hidden" name="numrep" value="%d" /><input type="hidden" name="page" value="%d" />'
         '<input type="hidden" name="sujet" value="Velo Qzwx" />'
         '<table class="main" id="sujetrelatif"><tr class="cBackHeader"><th>Sujets relatifs</th></tr>%s</table></body></html>'
         % (page, ids[0], pager,
            "".join(message(n, a, page, i, n == ids[-1]) for i, (n, a) in enumerate(zip(ids, authors))), pager,
-           ",".join('"%d"' % n for n in ids), TOPIC, page, TOPIC, ids[-1], page,
+           ",".join('"%d"' % n for n in ids), TOPIC, page, crypt("/hfr/apple/velo-qzwx-sujet_%s_%d.htm" % (TOPIC, page)),
+           TOPIC, page, TOPIC, ids[-1], page,
            '<tr class="cBackTab1 s2"><td><a class="cLink" href="/hfr/apple/x-sujet_123450_1.htm">Velo</a></td>'
            '<td><a class="cLink" href="/hfr/apple/y-sujet_123451_1.htm">Velo</a></td></tr>' * related))
 
 
-def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", text="[quotemsg=6999990,3,4]a[/quotemsg]\r\n\r\nQzwx"):
+def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", text="[quotemsg=6999990,3,4]a[/quotemsg]\r\n\r\nQzwx",
+              smileys=("operatorname", "qzwx"), boxes=("signature",)):
     quick = "".join('<table width="100%%"><tr class="message" style="background-color:#%s"><td class="messCase1bis">%s</td>'
                     '<td>Qzwx <table class="citation"><tr><td>q</td></tr></table></td></tr></table>'
                     % (("BBBBBB", "aaaaaa")[i % 2], a) for i, a in enumerate(reviewed))
@@ -78,8 +89,13 @@ def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", t
         '<input type="hidden" name="cat" id="catid" value="25" /><input type="hidden" name="numreponse" value="7000002" />'
         '<input type="hidden" name="page" value="%d" /><input type="hidden" name="sujet" value="Velo Qzwx" />'
         '<input id="icone1" type="radio" value="1" name="MsgIcon" checked="checked" />'
-        '<textarea name="content_form">%s</textarea><input type="checkbox" value="1" name="delete" /></form>%s</body></html>'
-        % (reviewed[0], parents, TOPIC, page, text, quick))
+        '<div id="dynamic_smilies">%s</div><textarea name="content_form">%s</textarea>%s'
+        '<input type="checkbox" value="1" name="delete" /></form>%s</body></html>'
+        % (reviewed[0], parents, TOPIC, page,
+           "".join('<img src="https://forum-images.hardware.fr/images/perso/%s.gif" alt="[:%s]" title="[:%s]" />' % (s, s, s)
+                   for s in smileys), text,
+           "".join('<input class="checkbox opt" type="checkbox" value="1" name="%s"%s id="%s" />'
+                   % (b, ' checked="checked"' if b in boxes else "", b) for b in ("signature", "smiley", "emaill")), quick))
 
 
 def anonymize(raw):
@@ -109,6 +125,9 @@ class CutTests(unittest.TestCase):
             "own_message_first_reviewed": edit_form(reviewed=(OWN, "Bob Qb", "Alice Qa")),
             "own_message_not_reviewed": edit_form(reviewed=("Bob Qb", "Alice Qa")),
             "no_quote": edit_form(parents="", text="Qzwx"),
+            "personal_smileys": edit_form(smileys=("a", "b", "c", "d")),
+            "no_personal_smiley": edit_form(smileys=()),
+            "option_boxes": edit_form(boxes=("smiley", "emaill")),
         }
         for name, raw in others.items():
             with self.subTest(name):
@@ -131,6 +150,9 @@ class CutTests(unittest.TestCase):
         url = "https://forum.hardware.fr/hfr/apple/editer-%s-7000002-5.htm" % TOPIC
         meta = anon.anonymize_meta({"final_url": url})
         self.assertEqual(meta["final_url"], "https://forum.hardware.fr/hfr/apple/editer-9900101-9919000002-3.htm")
+        anon.anonymize(topic_page())
+        meta = anon.anonymize_meta({"final_url": "https://forum.hardware.fr/hfr/apple/velo-qzwx-sujet_%s_5.htm" % TOPIC})
+        self.assertEqual(meta["final_url"], "https://forum.hardware.fr/hfr/apple/own-topic-subject-sujet_9900101_3.htm")
 
     def test_unknown_shapes_stop(self):
         for name, raw in {
@@ -138,6 +160,7 @@ class CutTests(unittest.TestCase):
             "no_own_message": topic_page(authors=("Alice Qa", "Bob Qb")),
             "own_messages_only": topic_page(authors=(OWN,)),
             "message_icon": topic_page().replace("icon1.gif", "icon4.gif"),
+            "form_icon": edit_form().replace('value="1" name="MsgIcon"', 'value="4" name="MsgIcon"'),
             "no_pager": topic_page().replace("Page Suivante", "Suite"),
             "other_page": '<html><body><input type="hidden" name="post" value="%s" /></body></html>' % TOPIC,
         }.items():
@@ -168,6 +191,22 @@ class VerifierTests(unittest.TestCase):
             "title": ("title", "Page : 3", "Page : 12"),
             "page_field": ("page field", 'name="page" value="3"', 'name="page" value="12"'),
             "topic_link": ("topic link", "sujet_9900101_2", "sujet_9900101_11"),
+            "topic_link_page_2": ("topic link", 'sujet_9900101_3.htm">t', 'sujet_9900101_2.htm">t'),
+            "crypt_topic_link": ("topic link", crypt(TOPIC_LINK % 3), crypt(TOPIC_LINK % 12)),
+            "crypt_topic_link_page_2": ("topic link", crypt(TOPIC_LINK % 3), crypt(TOPIC_LINK % 2)),
+            # A real link in an encoded one: topic, message and page, under each of the shapes HFR writes.
+            "crypt_real_topic": ("another topic", crypt(TOPIC_LINK % 3), crypt("/hfr/apple/velo-sujet_4321_12.htm")),
+            "crypt_real_edit": ("another topic", crypt(TOPIC_LINK % 3), crypt("/hfr/apple/editer-4321-7001-12.htm")),
+            "crypt_real_quote": ("another topic", crypt(TOPIC_LINK % 3), crypt("/hfr/apple/citer-4321-7001-12-5.htm")),
+            "crypt_real_query": ("another topic", crypt(TOPIC_LINK % 3),
+                                 crypt("/message.php?config=hfr.inc&cat=25&post=4321&numreponse=7001&page=12")),
+            "crypt_real_query_escaped": ("another topic", crypt(TOPIC_LINK % 3),
+                                         crypt("/message.php?config=hfr.inc&amp;cat=25&amp;post=4321&amp;page=12")),
+            "crypt_real_topic_percent": ("another topic", crypt(TOPIC_LINK % 3), crypt("/x?u=%2Fhfr%2Fapple%2Fv-sujet%5F4321%5F12.htm")),
+            "crypt_real_message": ("another message", crypt("/hfr/apple/citer-9900101-9919000001-3-0.htm#formulaire"),
+                                   crypt("/hfr/apple/citer-9900101-7001-3-0.htm#formulaire")),
+            "crypt_not_decoded": ("does not decode", crypt(TOPIC_LINK % 3), crypt(TOPIC_LINK % 3)[:-1]),
+            "plain_real_topic": ("another topic", TOPIC_LINK % 3, "/hfr/apple/velo-sujet_4321_12.htm"),
             "pager": ("pager", "<b>3</b>", "<b>12</b>"),
             "pager_next": ("pager", '<span class="cFondu">Page Suivante</span>', "<a>Page Suivante</a>"),
             "edit_link": ("action link", "editer-9900101-9919000002-3", "editer-9900101-9919000002-12"),
@@ -197,12 +236,112 @@ class VerifierTests(unittest.TestCase):
             "parents": ("parents", "9919000000", ""),
             "text_lines": ("text area", ">Text removed.<", ">Text removed.\r\n\r\nText removed.<"),
             "last_reply": ("reviewed replies", '<td class="messCase1bis">user3', '<td class="messCase1bis">user1'),
+            "icon": ("checked options", 'value="1" name="MsgIcon" checked="checked"', 'value="4" name="MsgIcon" checked="checked"'),
+            "no_icon": ("checked options", 'name="MsgIcon" checked="checked"', 'name="MsgIcon"'),
+            "box": ("checked options", 'name="emaill"', 'name="emaill" checked="checked"'),
+            "smileys": ("personal smileys", '<div id="dynamic_smilies">',
+                        '<div id="dynamic_smilies"><img src="https://forum-images.hardware.fr/images/perso/user4.gif" />'),
             "third_reply": ("reviewed replies", "</body>", '<td class="messCase1bis">user4</td></body>'),
         })
 
     def test_meta(self):
         good = '{"url": "https://forum.hardware.fr/hfr/apple/editer-9900101-9919000002-3.htm"}'
         self.assert_refused(good, {"page": ("action link", "-3.htm", "-12.htm")})
+
+    def check_meta(self, meta, page=None):
+        """Reasons of the command itself (`check`), on a meta in a folder with its page or alone."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "X1.meta.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(meta, fh)
+            if page is not None:
+                with open(os.path.join(folder, "X1.html"), "w", encoding="utf-8") as fh:
+                    fh.write(page)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = A.main(["check", path])
+        self.assertEqual(code, 1 if "own-message check" in out.getvalue() else 0, out.getvalue())
+        return out.getvalue()
+
+    def test_meta_alone(self):
+        host = "https://forum.hardware.fr"
+        base = {"id": "X1", "account": "user1", "method": "GET", "private": False}
+        topic_url, reply = host + "/hfr/apple/velo-sujet_4321_12.htm", "config=hfr.inc&cat=25&post=4321"
+        refused = {
+            "edit_link": {"url": host + "/hfr/apple/editer-4321-7001-12.htm"},
+            "edit_link_anonymous": {"account": "anon", "url": host + "/hfr/apple/editer-4321-7001-12.htm"},
+            "edit_link_marked_private": {"private": True, "url": host + "/hfr/apple/editer-4321-7001-12.htm"},
+            "edit_query": {"url": host + "/message.php?" + reply + "&numreponse=7001&page=12"},
+            "edit_link_redirect": {"url": host + "/x", "redirects": [{"status": 301, "location": "/hfr/apple/editer-4321-7001-12.htm"}]},
+            "edit_link_note": {"url": host + "/x", "note": "from /hfr/apple/editer-4321-7001-12.htm"},
+            "topic": {"url": host + "/x", "final_url": topic_url},
+            "topic_query": {"url": host + "/forum2.php?" + reply + "&page=12"},
+            "topic_file_missing": {"url": topic_url, "file": "X1.html"},
+            "message_write": {"method": "POST", "url": host + "/bdd.php?config=hfr.inc", "request_body": "cat=25&post=4321&page=12"},
+        }
+        for name, fields in refused.items():
+            with self.subTest(name):
+                if "edit" in name or "write" in name:  # no page needed: the library's own check refuses it too
+                    self.assertNotEqual(A.Anonymizer(A.Config()).findings(json.dumps(dict(base, **fields))), [])
+                self.assertIn("own-message check", self.check_meta(dict(base, **fields)))
+        accepted = {
+            "anonymous_topic": {"account": "anon", "url": topic_url},
+            "cut_edit_link": {"url": host + "/hfr/apple/editer-9900101-9919000002-3.htm"},
+            "private_edit": {"private": True, "url": host + "/message.php?config=hfr.inc&cat=prive&post=4321&numreponse=7001"},
+            "quote_query": {"url": host + "/message.php?" + reply + "&numrep=7001&page=12"},
+        }
+        for name, fields in accepted.items():
+            with self.subTest(name):
+                self.assertNotIn("own-message check", self.check_meta(dict(base, **fields)))
+
+    def test_meta_with_its_page(self):
+        meta = {"id": "X1", "account": "user1", "method": "GET", "private": False, "file": "X1.html",
+                "url": "https://forum.hardware.fr/hfr/apple/own-topic-subject-sujet_9900101_3.htm"}
+        real = dict(meta, url="https://forum.hardware.fr/hfr/apple/velo-sujet_4321_12.htm")
+        cut = anonymize(topic_page())
+        nobody = '<td class="messCase1"><b class="s2">user3</b></td><td class="messCase2"></td><input name="post" value="4321" />'
+        self.assertNotIn("own-message check", self.check_meta(meta, cut))
+        self.assertIn("own-message check", self.check_meta(real, cut))
+        self.assertIn("not the one of its page", self.check_meta(dict(meta, url=meta["url"].replace("9900101", "9900102")), cut))
+        self.assertNotIn("own-message check", self.check_meta(real, nobody))
+        self.assertIn("own-message check", self.check_meta(real, nobody + '<img src="e.gif" alt="edit" />'))
+
+    def test_edit_toolbar_is_the_signal(self):
+        """The author may be printed under any name: the edit toolbar alone tells whose message it is."""
+        page = ('<input name="cat" value="25" /><input name="post" value="4321" /><input name="page" value="12" />'
+                '<td class="messCase1"><b class="s2">user7</b></td><td class="messCase2">%s</td>')
+        edit, query = "/hfr/apple/editer-4321-7001-12.htm", "/message.php?config=hfr.inc&cat=25&post=4321&numreponse=7001&page=12"
+        for name, toolbar in {
+            "image": '<img src="e.gif" alt="edit" />',
+            "quick_edit_image": '<img src="e.gif" alt="Edition rapide" />',
+            "call": "<a onclick=\"edit_in('hfr.inc','25',4321,7001,'')\">e</a>",
+            "link": '<a href="%s">e</a>' % edit,
+            "crypt_link": '<span class="%s">e</span>' % crypt(edit),
+            "query": '<a href="%s">e</a>' % query.replace("&", "&amp;"),
+            "crypt_query": '<span class="%s">e</span>' % crypt(query),
+        }.items():
+            with self.subTest(name):
+                self.assertNotEqual(A.verify_own_message(page % toolbar), [])
+                if "link" in name or "query" in name or name == "call":  # a link tells even without the page's fields
+                    self.assertNotEqual(A.verify_own_message(toolbar), [])
+        self.assertEqual(A.verify_own_message(page % '<img src="q.gif" alt="answer" />'), [])
+        private = page.replace('value="25"', 'value="prive"')
+        self.assertEqual(A.verify_own_message(private % '<img src="e.gif" alt="edit" />'), [])
+        self.assertNotEqual(A.verify_own_message(private % ('<a href="%s">e</a>' % edit)), [])
+
+    def test_test_topic_in_its_category_only(self):
+        page = ('<input name="cat" value="%s" /><input name="post" value="6510" /><input name="page" value="30" />'
+                '<img src="e.gif" alt="edit" /><span class="%s">e</span>')
+        query = "/message.php?config=hfr.inc&cat=%s&post=6510&numreponse=7001&page=30"
+        self.assertEqual(A.verify_own_message(page % ("13", crypt(query % "13"))), [])
+        self.assertNotEqual(A.verify_own_message(page % ("25", crypt(query % "13"))), [])
+        self.assertNotEqual(A.verify_own_message(page % ("13", crypt(query % "25"))), [])
+        self.assertNotEqual(A.verify_own_message(page % ("25", "")), [])
+        meta = {"id": "X1", "account": "user2", "private": False}
+        for cat, slug, ok in (("13", "Discussions/Sports", True), ("25", "apple", False)):
+            for url in (query % cat, "/hfr/%s/a-sujet_6510_30.htm" % slug):
+                with self.subTest(url):
+                    self.assertEqual("own-message check" not in self.check_meta(dict(meta, url="https://forum.hardware.fr" + url)), ok)
 
     def test_untreated_own_message_refused(self):
         """An own message on a page outside the cut range, with a real topic id or as an account's own topic past page 1."""
@@ -215,7 +354,7 @@ class VerifierTests(unittest.TestCase):
                     self.assertTrue(any("not in own_message_topics" in r for r in reasons), reasons)
 
     def test_other_pages_accepted(self):
-        first = topic_page().replace('name="page" value="5"', 'name="page" value="1"')
+        first = topic_page(page=1)
         started = A.Anonymizer(A.Config(pseudos=PSEUDOS, own_topics=[int(TOPIC)]))
         self.assertEqual(A.verify_own_message(started.anonymize(first)), [])
         nobody = A.Anonymizer(CONFIG).anonymize(topic_page(authors=("Alice Qa", "Bob Qb")).replace(TOPIC, "654321"))
