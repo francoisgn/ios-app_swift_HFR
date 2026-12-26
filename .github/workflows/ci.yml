@@ -358,7 +358,7 @@ jobs:
     runs-on: macos-26-intel
     permissions: { contents: read }
     # The sum of its steps' limits and the setup, so that the two steps that never block cannot get the job cancelled, which is red.
-    timeout-minutes: 145
+    timeout-minutes: 165
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -366,7 +366,7 @@ jobs:
         run: scripts/select_xcode26.sh
       - run: xcodebuild -version && xcrun simctl list runtimes
       - name: Build for a generic iOS device (Release, unsigned)
-        timeout-minutes: 70  # 12 here on 2026-12-25; 13 to 67 at ezzz/HFRnow, on a machine that had just run the tests
+        timeout-minutes: 90  # 12 and 15 here; 13 to 67 at ezzz/HFRnow, on a machine that had just run the tests
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
@@ -394,7 +394,7 @@ jobs:
         continue-on-error: true
         # 7 to 14 minutes on xcode-27, plus a slow launch. The 10-minute limit of one test (#1111) names a hang here only when it starts
         # in about the first 20 minutes: after that, this step's own limit comes first.
-        timeout-minutes: 30  # counted in the job's 145 minutes above
+        timeout-minutes: 30  # counted in the job's 165 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         shell: bash
@@ -479,7 +479,7 @@ jobs:
             echo "::error title=App tests::shards $SHARDS, Release build $RELEASE: see the « App tests » and « App Release build » jobs."
             exit 1
           fi
-          echo "This check ran Xcode 26 and iOS 26.5, whatever its name says; nothing here covers iOS 27 (CONTRIBUTING.md)." >> "$GITHUB_STEP_SUMMARY"
+          echo "This check ran Xcode 26 and iOS 26 (26.5, unless a shard warns of another simulator), whatever its name says; nothing here covers iOS 27 (CONTRIBUTING.md)." >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/app_test_shards.py total "$TESTS_1" "$TESTS_2" "$TESTS_3" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Secret scan of the PR's commits (moved from secrets.yml, #1010). GitHub secret scanning and push protection guard

@@ -133,7 +133,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_the_gate_step_fails_closed(self):
         self.assertEqual(self.gate(), 0)
-        self.assertIn("Xcode 26 and iOS 26.5", self.summary)
+        self.assertIn("Xcode 26 and iOS 26 (26.5, unless a shard warns", self.summary)
         self.assertIn("nothing here covers iOS 27", self.summary)
         self.assertIn(f"{shards.expected()} app tests ran", self.summary)
         for result in ("failure", "cancelled", "skipped", "abandoned", ""):

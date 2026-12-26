@@ -267,15 +267,12 @@ extension BackgroundListLoadHostedTests {
         return false
     }
 
-    /// Lays out until `condition` holds, 30 s at most.
+    /// Lays out until `condition` holds, 30 s at most, a main thread stall not counted (#1191).
     private func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(30)
-        while ContinuousClock.now < deadline {
+        await until(timeout: .seconds(30)) {
             window.layoutIfNeeded()
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
+            return condition()
         }
-        return false
     }
 
     /// A few frames, for what a change would start.

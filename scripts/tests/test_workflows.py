@@ -183,7 +183,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(len(steps), count, key)
             self.assertEqual(len(re.findall(r"xcodebuild (?:build|test)", block)), count, key)  # each long step has a limit
             self.assertGreaterEqual(job, sum(steps) + 5, key)  # the setup
-            self.assertLessEqual(job, 150, key)
+            self.assertLessEqual(job, 165, key)
 
     def test_the_release_build_counts(self):
         block = self.jobs("ci.yml")["app-release"]
