@@ -11,8 +11,6 @@ on:
     # Fires from the default branch (dev-swift) only. Four hours before the iOS 27 night (03:17 UTC), so the two seldom want machines
     # together. GitHub started that one 7 hours late on 2026-12-25 and 26: with the same delay this one still ends in the Paris morning.
     - cron: "17 23 * * *"
-  push:
-    branches: [chore/1172-nightly-ios26]
   workflow_dispatch:
     inputs:
       issue:
@@ -135,7 +133,7 @@ jobs:
       - name: Judge the run, tell the issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          TELL_ISSUE: "false"
+          TELL_ISSUE: ${{ inputs.issue }}  # empty on a scheduled night
           # Test names and compiler lines: untrusted text, read from the environment only.
           APP_RED: ${{ needs.app.outputs.red }}
           APP_FAILURES: ${{ needs.app.outputs.failures }}
