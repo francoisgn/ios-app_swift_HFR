@@ -128,4 +128,5 @@ jobs:
             -only-testing:SwiftHFRTests/AppThemeTests \
             -only-testing:SwiftHFRTests/ThemeEngineWindowTests \
             -only-testing:SwiftHFRTests/ComposerPlacementTests \
-            -only-testing:SwiftHFRTests/TouchDeliveryTests
+            -only-testing:SwiftHFRTests/TouchDeliveryTests \
+            -only-testing:SwiftHFRTests/ReaderDuoKeyboardColumnsHostedTests
