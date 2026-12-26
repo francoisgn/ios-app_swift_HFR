@@ -94,6 +94,41 @@ class ShardTests(unittest.TestCase):
             self.assertEqual(shards.count(log), 0)
 
 
+class StallTests(unittest.TestCase):
+    LOG = ("[main thread stall] theUnfoldedDuo(): 13s\n2026-12-26 14:01:02 Swi[main thread stall] aRow(tab:sendsEdit:): 25s\n"
+           "[main thread stall] aRow(tab:sendsEdit:): 6s\n[late wait] aRow(tab:sendsEdit:): 33s, 31s of it stalled\n")
+
+    def test_each_stalled_test_is_a_warning_and_the_stalls_are_counted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "tests.log"
+            for text, expected in ((self.LOG, ["::warning title=Main thread stall::theUnfoldedDuo(): 13 s (#1191)",
+                                               "::warning title=Main thread stall::aRow(tab:sendsEdit:): 25 s, 6 s (#1191)", "3"]),
+                                   ("Test run with 5 tests in 1 suite passed after 1 seconds.\n", ["0"]), ("", ["0"])):
+                log.write_text(text)
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(shards.main(["", "stalls", str(log)]), 0)
+                self.assertEqual(out.getvalue().splitlines(), expected)
+        self.assertEqual(shards.warnings({"a 100% name": [7]}), ["::warning title=Main thread stall::a 100%25 name: 7 s (#1191)"])
+
+    def test_the_summary_never_reads_a_missing_count_as_none(self):
+        self.assertIn("more than 5 s: 5 (#1191)", shards.stalled(["3", "0", "2"]))
+        self.assertIn("more than 5 s: 3; no count from 2 shard(s)", shards.stalled(["3", "", "x"]))
+
+    def test_the_lines_are_those_the_waits_print(self):
+        source = (ROOT / "App/SwiftHFRTests/Common/MainThreadStall.swift").read_text()
+        self.assertIn('"[\\(kind)] \\(Test.current?.name ?? "no test"): \\(text)"', source)
+        self.assertEqual(source.count('line("main thread stall", '), 2)
+        self.assertIn('"\\(components.seconds)s"', source)
+
+    def test_only_what_shows_a_split_view_forgives_a_stall(self):
+        # Every other wait counts every second. A new entry needs a stall seen there: #1191.
+        found = {path.stem: path.read_text().count(".forgivesMainThreadStalls") for path in (ROOT / "App/SwiftHFRTests").rglob("*.swift")}
+        found = {name: n for name, n in found.items() if n and not name.startswith("MainThreadStall") and name not in ("UntilDeadline", "ReaderWebTestSupport")}
+        self.assertEqual(found, {"DuoLayoutTests": 1, "SidebarDetailHostedTests": 1, "BackgroundListLoadHostedTests": 1, "RegularWidthListStyleTests": 1,
+                                 "TabSplitWidthTests": 1, "ReaderDuoDockedComposerHostedTests": 1, "ReaderDuoKeyboardColumnsHostedTests": 1,
+                                 "AppThemeTests": 1, "ThemeEngineWindowTests": 2})
+
+
 class WorkflowTests(unittest.TestCase):
     def test_the_matrix_and_the_outputs_are_those_of_the_script(self):
         numbers = list(ALL)
@@ -102,8 +137,23 @@ class WorkflowTests(unittest.TestCase):
         for n in numbers:
             self.assertIn(f"      tests_{n}: ${{{{ steps.tests.outputs.tests_{n} }}}}\n", job("app-tests"))
             self.assertIn(f"          TESTS_{n}: ${{{{ needs.app-tests.outputs.tests_{n} }}}}\n", job("app"))
+            self.assertIn(f"      stalls_{n}: ${{{{ steps.stalls.outputs.stalls_{n} }}}}\n", job("app-tests"))
+            self.assertIn(f"          STALLS_{n}: ${{{{ needs.app-tests.outputs.stalls_{n} }}}}\n", job("app"))
         self.assertIn(" ".join(f'"$TESTS_{n}"' for n in numbers) + " | tee", job("app"))
         self.assertIn("      fail-fast: false", job("app-tests"))
+
+    def test_the_stalls_are_told_after_a_red_test_step_and_never_block(self):
+        step = job("app-tests").split("- name: Main thread stalls (told, never blocking, #1191)\n")[1]
+        self.assertIn("        if: ${{ always() && steps.tests.outcome != 'skipped' }}\n        continue-on-error: true\n", step)
+        log = '"$RUNNER_TEMP/tests.log"'
+        self.assertIn(f"app_test_shards.py stalls {log} | tee", step)
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "tests.log").write_text(StallTests.LOG)
+            script = "\n".join(line[10:] for line in step.split("        run: |\n")[1].splitlines())
+            env = {**os.environ, "RUNNER_TEMP": folder, "SHARD": "2", "GITHUB_OUTPUT": f"{folder}/output"}
+            done = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(done.stdout.count("::warning title=Main thread stall::"), 2, done.stderr)
+            self.assertEqual((Path(folder) / "output").read_text(), "stalls_2=3\n")
 
     def test_a_failed_xcodebuild_fails_its_shard(self):
         # `shell: bash` is what GitHub runs with pipefail: without it the step takes the status of `tee`.
@@ -122,7 +172,7 @@ class WorkflowTests(unittest.TestCase):
         script = re.search(r"- name: Every shard and the Release build passed.*?        run: \|\n(.*)", job("app"), re.S)[1]
         script = "\n".join(line[10:] for line in script.splitlines())
         want = shards.expected()
-        values = {"SHARDS": "success", "RELEASE": "success", "TESTS_1": "10", "TESTS_2": "20", "TESTS_3": str(want - 30),
+        values = {"STALLS_1": "2", "STALLS_2": "0", "STALLS_3": "1", "SHARDS": "success", "RELEASE": "success", "TESTS_1": "10", "TESTS_2": "20", "TESTS_3": str(want - 30),
                   **env}
         with tempfile.NamedTemporaryFile("r") as summary:
             values["GITHUB_STEP_SUMMARY"] = summary.name
@@ -135,9 +185,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.gate(), 0)
         self.assertIn("Xcode 26 and iOS 26 (26.5, unless a shard warns", self.summary)
         self.assertIn("nothing here covers iOS 27", self.summary)
+        self.assertIn("Main thread stalls of more than 5 s: 3 (#1191)", self.summary)
         self.assertIn(f"{shards.expected()} app tests ran", self.summary)
         for result in ("failure", "cancelled", "skipped", "abandoned", ""):
             self.assertEqual(self.gate(SHARDS=result), 1, result)
+            self.assertIn("Main thread stalls of more than 5 s: 3", self.summary)  # said on a red run too
             self.assertEqual(self.gate(RELEASE=result), 1, result)
         for count in ("", "0", "21"):
             self.assertEqual(self.gate(TESTS_2=count), 1, count)

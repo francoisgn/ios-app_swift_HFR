@@ -55,7 +55,7 @@ private final class FrozenOnce: @unchecked Sendable {
 }
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .forgivesMainThreadStalls)
 struct BackgroundListLoadHostedTests {
     private struct HostedRoot {
         let window: UIWindow
@@ -267,7 +267,7 @@ extension BackgroundListLoadHostedTests {
         return false
     }
 
-    /// Lays out until `condition` holds, 30 s at most, a main thread stall not counted (#1191).
+    /// Lays out until `condition` holds, 30 s at most.
     private func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
         await until(timeout: .seconds(30)) {
             window.layoutIfNeeded()

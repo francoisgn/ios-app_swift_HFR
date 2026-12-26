@@ -10,7 +10,7 @@ import UIKit
 /// stack, so the reader is pushed over the list at full width, as legacy's tab root; an iPad and an iPhone regular in both
 /// dimensions keep their width.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .forgivesMainThreadStalls)
 struct TabSplitWidthTests {
     @Test func aPhoneInLandscapeGivesItsSplitsACompactWidth() {
         #expect(RootNavigationView.tabSplitSizeClass(idiom: .phone, horizontal: .regular, vertical: .compact) == .compact)

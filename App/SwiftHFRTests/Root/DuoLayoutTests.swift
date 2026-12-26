@@ -96,7 +96,7 @@ struct DuoLayoutTests {
 /// The real roots (`RootLayout`) over fakes in a window whose size classes a fold or an unfold changes: the iPhone Duo's inner
 /// screen (a portrait window regular in both dimensions) and its cover screen (compact width, 466 × 678 pt, #1083).
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .forgivesMainThreadStalls)
 struct DuoLayoutHostedTests: ReaderWebTesting {
     struct Hosted {
         let window: UIWindow

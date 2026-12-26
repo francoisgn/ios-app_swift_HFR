@@ -302,6 +302,9 @@ jobs:
       tests_1: ${{ steps.tests.outputs.tests_1 }}
       tests_2: ${{ steps.tests.outputs.tests_2 }}
       tests_3: ${{ steps.tests.outputs.tests_3 }}
+      stalls_1: ${{ steps.stalls.outputs.stalls_1 }}
+      stalls_2: ${{ steps.stalls.outputs.stalls_2 }}
+      stalls_3: ${{ steps.stalls.outputs.stalls_3 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -347,6 +350,17 @@ jobs:
           tests=$(python3 scripts/app_test_shards.py count "$RUNNER_TEMP/tests.log")
           echo "tests_$SHARD=$tests" >> "$GITHUB_OUTPUT"
           echo "Shard $SHARD: $tests app tests ran." >> "$GITHUB_STEP_SUMMARY"
+      - name: Main thread stalls (told, never blocking, #1191)
+        id: stalls
+        # After a red test step too: a stall may be why.
+        if: ${{ always() && steps.tests.outcome != 'skipped' }}
+        continue-on-error: true
+        env:
+          SHARD: ${{ matrix.shard }}
+        shell: bash
+        run: |
+          python3 scripts/app_test_shards.py stalls "$RUNNER_TEMP/tests.log" | tee "$RUNNER_TEMP/stalls.txt"
+          echo "stalls_$SHARD=$(tail -1 "$RUNNER_TEMP/stalls.txt")" >> "$GITHUB_OUTPUT"
 
   app-release:
     name: App Release build + quarantined tests
@@ -471,10 +485,14 @@ jobs:
           TESTS_1: ${{ needs.app-tests.outputs.tests_1 }}
           TESTS_2: ${{ needs.app-tests.outputs.tests_2 }}
           TESTS_3: ${{ needs.app-tests.outputs.tests_3 }}
+          STALLS_1: ${{ needs.app-tests.outputs.stalls_1 }}
+          STALLS_2: ${{ needs.app-tests.outputs.stalls_2 }}
+          STALLS_3: ${{ needs.app-tests.outputs.stalls_3 }}
         shell: bash
         # Fail closed: any result but success is red (failed, cancelled, skipped, no machine), and so is a missing count.
         run: |
           echo "Shards: $SHARDS. Release build: $RELEASE."
+          python3 scripts/app_test_shards.py stalled "$STALLS_1" "$STALLS_2" "$STALLS_3" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$SHARDS" != success ] || [ "$RELEASE" != success ]; then
             echo "::error title=App tests::shards $SHARDS, Release build $RELEASE: see the « App tests » and « App Release build » jobs."
             exit 1

@@ -13,7 +13,7 @@ import WebKit
 /// bottom, where the keyboard rises); landscape (800 × 700) checks nothing moves either. In 500 pt of height the composer on the
 /// keyboard covered the whole page, with no point of it left to touch (#954).
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .forgivesMainThreadStalls)
 struct ReaderDuoKeyboardColumnsHostedTests: ReaderWebTesting {
     @Test(.enabled { await TestDevice.isPhone }, arguments: [true, false], DuoComposerHost.Tab.allCases)
     func theColumnsStayAsTheyWereWhenTheKeyboardRises(portrait: Bool, tab: DuoComposerHost.Tab) async throws {

@@ -3,6 +3,8 @@
 
   app_test_shards.py select <shard>    -> the xcodebuild arguments of that shard, one per line; checks the list first
   app_test_shards.py count <log>       -> how many tests the xcodebuild output says it ran
+  app_test_shards.py stalls <log>      -> a warning per test whose main thread stalled (#1191), then how many stalls there were
+  app_test_shards.py stalled <n>...    -> the line of the summary that adds up these counts
   app_test_shards.py total <n> <n>...  -> fails unless there is one count per shard and they add up to every test that the
                                           sources declare, less the quarantined ones (.github/flaky-tests.txt)
 
@@ -23,6 +25,8 @@ SHARDS = 3
 # A declaration: `@Test` first on its line, after other attributes or not. In a comment or a string it is not first.
 DECLARED = re.compile(r"^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*@Test\b", re.M)
 RAN = re.compile(r"Test run with (\d+) tests? in \d+ suites? passed")
+# A line of App/SwiftHFRTests/Common/MainThreadStall.swift; the simulator's own log may stand before it on the same line.
+STALL = re.compile(r"\[main thread stall\] (.+): (\d+)s\s*$", re.M)
 
 
 def listed(path=LIST):
@@ -78,6 +82,27 @@ def count(log):
     return int(runs[0]) if len(runs) == 1 else 0
 
 
+def stalls(log):
+    """{test: the seconds of each stall of its main thread}, from the lines the waits print."""
+    found = {}
+    for name, seconds in STALL.findall(log):
+        found.setdefault(name, []).append(int(seconds))
+    return found
+
+
+def warnings(found):
+    """One annotation per stalled test. A name is text of the log: `%` starts an escape of a workflow command."""
+    return [f"::warning title=Main thread stall::{name.replace('%', '%25')}: {', '.join(f'{s} s' for s in seconds)} (#1191)"
+            for name, seconds in found.items()]
+
+
+def stalled(counts):
+    """The summary's line; a shard that gave no count is said so, never read as none."""
+    known = [int(n) for n in counts if re.fullmatch(r"\d+", n)]
+    missing = f"; no count from {len(counts) - len(known)} shard(s)" if len(known) < len(counts) else ""
+    return f"Main thread stalls of more than 5 s: {sum(known)}{missing} (#1191). The waits of the split view suites do not count them."
+
+
 def total(counts, want=None):
     want = expected() if want is None else want
     if len(counts) != SHARDS or not all(re.fullmatch(r"[1-9]\d*", n) for n in counts):
@@ -99,6 +124,13 @@ def main(argv):
         return 0
     if command == "count" and len(args) == 1:
         print(count(Path(args[0]).read_text(errors="replace")))
+        return 0
+    if command == "stalls" and len(args) == 1:
+        found = stalls(Path(args[0]).read_text(errors="replace"))
+        print("\n".join([*warnings(found), str(sum(map(len, found.values())))]))
+        return 0
+    if command == "stalled" and args:
+        print(stalled(args))
         return 0
     if command == "total":
         if error := total(args):

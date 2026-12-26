@@ -5,15 +5,16 @@ import Foundation
 /// than asked, so a 1-5 s count budget turned slow runs red, #1331). A passing test returns as soon as its condition holds,
 /// so only a real failure waits the whole deadline; the 60 s default is well above the slowest start seen on a loaded
 /// simulator for a view that is not WebKit (the web suites use `ReaderWebTesting.until`, 240 s). The condition is read once
-/// more at the deadline, so a state reached during the last sleep still counts. A main thread stall is not counted
-/// (`StallAwareDeadline`, #1191).
+/// more at the deadline, so a state reached during the last sleep still counts. A test that asks for
+/// `.forgivesMainThreadStalls` does not count a main thread stall (#1191).
 @MainActor @discardableResult
 func until(every interval: Duration = .milliseconds(20), timeout: Duration = .seconds(60), _ condition: () -> Bool) async -> Bool {
-    var deadline = StallAwareDeadline(timeout: timeout)
+    var deadline = WaitDeadline(timeout: timeout)
     while !condition() {
         if deadline.hasPassed() || Task.isCancelled { return condition() }
         try? await Task.sleep(for: interval)
     }
+    deadline.conditionHeld()
     return true
 }
 

@@ -127,7 +127,7 @@ struct ThemeEngineWindowTests {
         }
     }
 
-    @Test(arguments: [false, true])
+    @Test(.forgivesMainThreadStalls, arguments: [false, true])
     func everySplitColumnShowsTheTheme(dark: Bool) async throws {
         let model = try themedModel(dark: dark)
         let window = try show(SplitRoot(model: model), size: CGSize(width: 1100, height: 700), split: true)
@@ -199,7 +199,7 @@ struct ThemeEngineWindowTests {
     /// Dark, light, dark under a themed stack and under a split column: the counted view is made once, and each flip is seen
     /// (the window's style and the theme's background pixel). A flip never rebuilds (LOT-122's rule, kept by LOT-188), nor, since
     /// #1673, a change of theme (`AppThemeTests.changingTheStyleOrTheThemeKeepsTheStateBelowTheModifier`).
-    @Test(arguments: [false, true])
+    @Test(.forgivesMainThreadStalls, arguments: [false, true])
     func flippingTheAppearanceUnderAThemeRebuildsNothing(split: Bool) async throws {
         let model = try themedModel(dark: true)
         let counter = Counter()

@@ -185,7 +185,7 @@ struct AppThemeTests {
     }
 
     /// iPad: the sidebar, the content and the detail column of a split view all show the theme's dark background.
-    @Test func everySplitViewColumnShowsTheThemesDarkBackground() async throws {
+    @Test(.forgivesMainThreadStalls) func everySplitViewColumnShowsTheThemesDarkBackground() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let model = try Self.swiftModel(InMemorySettingsStore(["auto_theme": .int(0), "theme": .int(1)]))
         let window = UIWindow(windowScene: scene)

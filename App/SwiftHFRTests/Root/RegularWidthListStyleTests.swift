@@ -10,7 +10,7 @@ import UIKit
 /// the same column background. Left on the automatic style, the topic list was a plain list there (white column, no block)
 /// while the two others are inset-grouped (grey column, white block); on an iPhone the automatic style is that block already.
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .forgivesMainThreadStalls)
 struct RegularWidthListStyleTests {
     private func rootModel(
         favorites topics: [TopicSummary] = [topicSummary(1)], messages: FakePrivateMessages = FakePrivateMessages()
