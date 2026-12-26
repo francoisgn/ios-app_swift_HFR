@@ -188,8 +188,11 @@ jobs:
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
-    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # (scripts/mac_validation_gate.py). A failed flag job reads as off, never as on.
+    # Flag off or absent: an Intel machine, since GitHub is short of arm64 ones, `xcode-27` included (operator, 2026-12-26, #954). Xcode 27
+    # runs on Apple silicon only, so this job uses Xcode 26, its SDK and its Swift; nightly-ios27.yml runs the same commands with Xcode 27.
+    # The name still says iOS 27 because the ruleset requires it by name.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'macos-26-intel' }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # A stop, not an estimate: the engine tests and the iOS build take a fraction of it.
@@ -222,6 +225,9 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+      - name: Select the newest Xcode 26 of the image
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        run: scripts/select_xcode26.sh
       - run: xcodebuild -version && swift --version
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
@@ -229,7 +235,7 @@ jobs:
         # At most 8 tests at once, about twice a hosted macOS runner's cores (#1140; swift-testing 6.3, `Serializer.swift`).
         env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
         run: swift test --package-path Packages/HFRKit --parallel
-      - name: Build for iOS 27 (simulator SDK)
+      - name: Build for iOS (simulator SDK)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-

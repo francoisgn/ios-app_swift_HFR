@@ -24,6 +24,8 @@ def old(path):
         return True, True
     if path in (".github/flaky-tests.txt", "scripts/flaky_tests.py"):
         return True, False
+    if path == "scripts/select_xcode26.sh":  # the HFRKit job alone uses it (#954)
+        return False, True
     if path.startswith("Packages/"):
         docs = path.lower().endswith(".md") and "/Resources/" not in path
         return (False, False) if docs else (True, True)
@@ -123,7 +125,7 @@ class ClassifyTests(unittest.TestCase):
 
     def test_every_other_path_keeps_its_old_outcome(self):
         paths = ["App/SwiftHFR/X.swift", "App/README.md", "Packages/HFRKit/Package.swift", "docs/a.md",
-                 ".github/workflows/ci-scope.yml", ".github/flaky-tests.txt", "scripts/flaky_tests.py",
+                 ".github/workflows/ci-scope.yml", ".github/flaky-tests.txt", "scripts/flaky_tests.py", "scripts/select_xcode26.sh",
                  ".github/workflows/codeql.yml", CAPTURES + "x.html", CAPTURES + "MANIFEST.md", "scripts/mac-ci.sh",
                  "Packages/HFRKit/Tests/README.md", "Packages/HFRKit/Sources/HFRModels/Resources/a.md"]
         tracked = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files"], cwd=ROOT, capture_output=True, text=True)
