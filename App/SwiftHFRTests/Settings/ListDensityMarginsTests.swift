@@ -154,14 +154,15 @@ struct ListDensityMarginsTests {
         #expect(box.tokens.count == before, "tokens after the toggle \(box.tokens.count)")
     }
 
-    /// Offsets from the card's left edge of the header and a row, in a window of the given size class.
+    /// Offsets from the card's left edge of the header and a row, in a host of the given size and size class.
+    ///
+    /// #1110: the host is a child of the window's root, with a frame of its own, because the window does not always keep the size
+    /// asked for (iOS 27.3 gives a 402 x 874 iPhone's 874 x 402 window back in portrait). Its size is required before measuring.
     private func offsets(
         _ density: ListDensity, regularClass: Bool, leading: CGFloat = 0,
         size: CGSize = CGSize(width: 402, height: 874), safeArea: UIEdgeInsets = .zero
-    ) async -> [String: CGFloat] {
-        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else {
-            return [:]
-        }
+    ) async throws -> [String: CGFloat] {
+        let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let box = DensityBox()
         box.density = density
         let window = UIWindow(windowScene: scene)
@@ -169,25 +170,34 @@ struct ListDensityMarginsTests {
         let host = UIHostingController(rootView: SectionProbe(box: box, leading: leading))
         host.additionalSafeAreaInsets = safeArea
         host.traitOverrides.horizontalSizeClass = regularClass ? .regular : .compact
-        window.rootViewController = host
+        let container = UIViewController()
+        container.addChild(host)
+        host.view.autoresizingMask = []
+        host.view.frame = CGRect(origin: .zero, size: size)
+        container.view.addSubview(host.view)
+        host.didMove(toParent: container)
+        window.rootViewController = container
         window.isHidden = false
         defer { window.isHidden = true }
         await until(every: .milliseconds(50)) {
             window.layoutIfNeeded()
             return box.minXs.count == 2
         }
+        try #require(host.view.convert(host.view.bounds, to: nil) == CGRect(origin: .zero, size: size))
+        let insets = host.view.safeAreaInsets
+        try #require(insets.left == safeArea.left && insets.right == safeArea.right, "\(insets), window \(window.bounds.size)")
         // In window coordinates, as the reported x: the list may not start at the window's edge.
         let card = Self.collectionView(in: window)?.visibleCells.map { $0.convert($0.bounds, to: nil).minX }.min() ?? 0
         var found = box.minXs.mapValues { $0 - card }
-        // Space between the card's right edge and the window's: the card must stay out of a right-side inset too (#832).
+        // Space between the card's right edge and the host's: the card must stay out of a right-side inset too (#832).
         let cardMaxX = Self.collectionView(in: window)?.visibleCells.map { $0.convert($0.bounds, to: nil).maxX }.max() ?? 0
         found["rightGap"] = size.width - cardMaxX
         return found
     }
 
     @Test("In compact, headers and rows sit 7 pt from the card, in both size classes", arguments: [false, true])
-    func compactTextSitsOnTheInnerMargin(regularClass: Bool) async {
-        let found = await offsets(.compact, regularClass: regularClass)
+    func compactTextSitsOnTheInnerMargin(regularClass: Bool) async throws {
+        let found = try await offsets(.compact, regularClass: regularClass)
         #expect(found["header"] == 7, "\(found)")
         #expect(found["row"] == 7, "\(found)")
     }
@@ -195,8 +205,8 @@ struct ListDensityMarginsTests {
     /// #979: a section header is hosted apart from its list, so it can only place itself in window coordinates; a list that
     /// does not start at the window's edge (an iPad column, a list under a pushed screen) must still get its header on the rows'.
     @Test("In compact, a list away from the window's edge keeps its header on the rows' margin")
-    func compactHeaderFollowsAListAwayFromTheEdge() async {
-        let found = await offsets(.compact, regularClass: false, leading: 100)
+    func compactHeaderFollowsAListAwayFromTheEdge() async throws {
+        let found = try await offsets(.compact, regularClass: false, leading: 100)
         #expect(found["header"] == 7, "\(found)")
         #expect(found["row"] == 7, "\(found)")
     }
@@ -214,16 +224,16 @@ struct ListDensityMarginsTests {
             (CGSize(width: 874, height: 402), false, UIEdgeInsets(top: 0, left: 0, bottom: 21, right: 84))
         ]
     )
-    func compactHeadersAlignInLandscape(size: CGSize, regularClass: Bool, safeArea: UIEdgeInsets) async {
-        let found = await offsets(.compact, regularClass: regularClass, size: size, safeArea: safeArea)
+    func compactHeadersAlignInLandscape(size: CGSize, regularClass: Bool, safeArea: UIEdgeInsets) async throws {
+        let found = try await offsets(.compact, regularClass: regularClass, size: size, safeArea: safeArea)
         #expect(found["header"] == 7, "\(size) \(safeArea): \(found)")
         #expect(found["row"] == 7, "\(size) \(safeArea): \(found)")
         #expect(found["rightGap"] == 10 + safeArea.right, "\(size) \(safeArea): \(found)")
     }
 
     @Test("In regular, headers and rows keep the system layout, aligned with each other", arguments: [false, true])
-    func regularHeadersAlignWithRows(regularClass: Bool) async {
-        let found = await offsets(.regular, regularClass: regularClass)
+    func regularHeadersAlignWithRows(regularClass: Bool) async throws {
+        let found = try await offsets(.regular, regularClass: regularClass)
         #expect(found["header"] != nil && found["header"] == found["row"], "\(found)")
     }
 
