@@ -101,6 +101,7 @@ class WorkflowTests(unittest.TestCase):
         jobs = self.jobs("ci.yml")
         for key in ("app-tests", "app-release"):
             self.assertIn("simctl list devices available --json | python3 scripts/ios26_simulator.py)", jobs[key])
+            self.assertNotIn("simctl boot", jobs[key])  # it slows the build more than it saves
 
     def test_a_pr_runs_on_the_ios_26_5_simulator(self):
         # #954. The image's runtimes on 2026-12-25: 26.2, 26.4 and 26.5.
