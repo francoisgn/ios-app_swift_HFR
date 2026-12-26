@@ -88,6 +88,8 @@ class ShardTests(unittest.TestCase):
     def test_the_count_of_a_log(self):
         line = "2026-12-25T19:16:24.62Z \u2714 Test run with 3490 tests in 497 suites passed after 2193.712 seconds.\n"  # job 160234639029
         self.assertEqual(shards.count("x\n" + line), 3490)
+        known = "\u2501 Test run with 80 tests in 16 suites passed after 495.845 seconds with 1 known issue.\n"  # job 160469210486, #1189
+        self.assertEqual(shards.count(known), 80)
         for log in ("", line + line, line.replace("passed", "failed")):
             self.assertEqual(shards.count(log), 0)
 

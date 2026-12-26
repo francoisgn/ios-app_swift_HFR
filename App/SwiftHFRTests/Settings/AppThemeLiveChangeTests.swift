@@ -130,6 +130,24 @@ extension AppThemeTests {
         return samples(of: window)
     }
 
+    /// Whether `window`, sampled as `after`, is pixel for pixel the `control`, but for what the system's bars draw themselves: the
+    /// samples in the frame of a navigation or tab bar where the control shows something else than the screen's fill. That is the
+    /// tab bar's glass and the shadows round it and round the back button. The glass fades in its own time (#1169): on iOS 26.5 it
+    /// took up to 1 s after a flip to dark, its last step 1/255, and on a loaded machine it stood still on its way, 12 s in one
+    /// case, so no moment is right to compare it. The bars' other samples show the fill, and are compared like the screen's.
+    private func expectSame(_ window: UIWindow, _ after: [[Int]], as control: [[Int]], kind: String, _ what: String) throws {
+        try #require(after.count == 48 && control.count == 48, "\(what): no picture")
+        let bars = DuoComposerHost.views(in: window).filter { ($0 is UITabBar || $0 is UINavigationBar) && !$0.isHidden }
+            .map { $0.convert($0.bounds, to: window) }
+        let inBars = control.indices.filter { index in bars.contains { $0.contains(samplePoint(index, in: window.bounds.size)) } }
+        // Only « plus-tab » has bars over samples, a row of six under each; the bars drew over 2 to 6 of the 12.
+        #expect(inBars.count == (kind == "plus-tab" ? 12 : 0), "\(what): \(inBars.count) samples in the bars \(bars)")
+        let drawn = inBars.filter { control[$0] != control[30] }
+        #expect(drawn.count <= 6, "\(what): the bars draw over \(drawn)")
+        let compared = control.indices.filter { !drawn.contains($0) }
+        #expect(compared.map { after[$0] } == compared.map { control[$0] }, "\(what): \(report(after, control)), bars \(drawn)")
+    }
+
     private func report(_ after: [[Int]], _ control: [[Int]]) -> String {
         let differing = zip(after, control).enumerated().filter { $0.element.0 != $0.element.1 }
         return "\(differing.count) of 48, \(differing.prefix(3).map { "\($0.offset): \($0.element.0) vs \($0.element.1)" })"
@@ -154,7 +172,7 @@ extension AppThemeTests {
         path.screens = []
         let after = await settled(window, scheme)
         let control = try await control(kind, mode: mode, scheme: scheme)
-        #expect(after == control, "\(kind), \(from) → Swift, mode \(mode): \(report(after, control))")
+        try expectSame(window, after, as: control, kind: kind, "\(kind), \(from) → Swift, mode \(mode)")
         // The check can fail: the screen showed the first theme before the change (the cover has no container to paint, so it
         // shows the system's cover on every theme).
         if kind != "cover" {
@@ -181,6 +199,9 @@ extension AppThemeTests {
         model.mode = mode == 1 ? .light : .dark
         let after = await settled(window, flipped)
         let control = try await control(kind, mode: 1 - mode, scheme: flipped)
-        #expect(after == control, "\(kind), mode \(mode) then flipped: \(report(after, control))")
+        // The theme's own colour, not only the control's: the same defect would make both wrong (review of #1188).
+        let red = flipped == .dark ? Self.swiftDarkRed : Self.swiftLightRed
+        #expect(after.count == 48 && Self.near(after[30][0], red), "\(kind), mode \(mode) then flipped: not the theme's fill")
+        try expectSame(window, after, as: control, kind: kind, "\(kind), mode \(mode) then flipped")
     }
 }
