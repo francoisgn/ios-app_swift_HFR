@@ -98,15 +98,14 @@ extension ReaderWebTesting {
     /// Polls `condition` until it holds or `timeout` passes. The deadline counts from the call, and the first web test of
     /// a suite starts while the rest of the app suite runs in parallel: on the CI simulator that start alone has taken
     /// 70-100 s (dev-swift 0e0f61a), so 90 s failed the first test of each web suite. A passing test returns as soon as
-    /// its condition holds, so only a real failure waits the whole deadline. A test that asks for
-    /// `.forgivesMainThreadStalls` does not count a main thread stall (#1191).
+    /// its condition holds, so only a real failure waits the whole deadline.
     func until(_ condition: () -> Bool, timeout: Duration = .seconds(240)) async -> Bool {
-        var deadline = WaitDeadline(timeout: timeout)
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
         while !condition() {
-            if deadline.hasPassed() { return false }
+            if clock.now > deadline { return false }
             try? await Task.sleep(for: .milliseconds(20))
         }
-        deadline.conditionHeld()
         return true
     }
 

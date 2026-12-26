@@ -11,7 +11,7 @@ import UIKit
 /// composer was a sheet: a card, the page behind it inert, the list column brought back (#1568). The window's bottom safe area
 /// stands for the keyboard's top edge: the docked bar rides on both the same way (`safeAreaInset`).
 @MainActor
-@Suite(.serialized, .forgivesMainThreadStalls)
+@Suite(.serialized)
 struct ReaderDuoDockedComposerHostedTests: ReaderWebTesting {
     nonisolated static var isAFoldable: Bool { PhoneDisplayPolicy.isFoldableModel(PhoneDisplayPolicy.currentModelIdentifier) }
 

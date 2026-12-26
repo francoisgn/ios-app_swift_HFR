@@ -55,7 +55,7 @@ private final class FrozenOnce: @unchecked Sendable {
 }
 
 @MainActor
-@Suite(.serialized, .forgivesMainThreadStalls)
+@Suite(.serialized)
 struct BackgroundListLoadHostedTests {
     private struct HostedRoot {
         let window: UIWindow
@@ -269,10 +269,13 @@ extension BackgroundListLoadHostedTests {
 
     /// Lays out until `condition` holds, 30 s at most.
     private func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
-        await until(timeout: .seconds(30)) {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while ContinuousClock.now < deadline {
             window.layoutIfNeeded()
-            return condition()
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(20))
         }
+        return false
     }
 
     /// A few frames, for what a change would start.

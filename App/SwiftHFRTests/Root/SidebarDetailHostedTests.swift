@@ -8,7 +8,7 @@ import UIKit
 
 /// The real regular-width iPad root (`RootSidebarView`) in an iPad-sized window, over fakes: what the detail column shows.
 @MainActor
-@Suite(.serialized, .forgivesMainThreadStalls)
+@Suite(.serialized)
 struct SidebarDetailHostedTests: ReaderWebTesting {
     /// #512 (legacy on iPad, video of 2026-11-07): after a link pushed a reader in the detail column and an edit was sent from it,
     /// tapping other Favoris rows left the pushed reader on screen while the rows turned read. On SwiftHFR the reader column's
@@ -281,7 +281,7 @@ extension SidebarDetailHostedTests {
         host.traitOverrides.horizontalSizeClass = .regular
         window.rootViewController = host
         window.isHidden = false
-        layOut(window)
+        window.layoutIfNeeded()
         return Hosted(window: window, root: root, pages: pages, environment: environment)
     }
 
@@ -305,7 +305,6 @@ extension SidebarDetailHostedTests {
         stacks(in: window).first { $0.last == title }
     }
 
-    /// 30 s: these waits are for a push or a pop, which must not come late. A longer one would hide a pushed reader that stays (#1193).
     func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
         await until({
             window.layoutIfNeeded()
