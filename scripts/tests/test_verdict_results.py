@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VERDICTS = {
     "ci.yml": ("Every CI job verified, or a promotion",
                ["scope", "lint", "docs", "pre-commit", "fixture-tooling", "engine-linux", "mac-ci-flag", "engine-apple",
-                "app-changes", "app", "gitleaks", "dependency-review"]),
+                "app-changes", "app-tests", "app-release", "app", "gitleaks", "dependency-review"]),
     "codeql.yml": ("Both analyses verified, or a promotion", None),
 }
 

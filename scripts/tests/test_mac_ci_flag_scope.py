@@ -74,12 +74,19 @@ class WorkflowWiringTests(unittest.TestCase):
 
     def test_both_macos_jobs_run_and_fail_on_a_failed_scope(self):
         failed = "needs.mac-ci-flag.outputs.scope == 'failure'"
-        for key, nxt in (("engine-apple", "app-changes"), ("app", "")):
-            job = self.macos_job(key, nxt) if nxt else self.workflow[self.workflow.index(f"\n  {key}:"):]
+        for key, nxt in (("engine-apple", "app-changes"), ("app", "gitleaks")):
+            job = self.macos_job(key, nxt)
             head = job[:job.index("steps:")]
             self.assertIn(failed, head[head.index("if:"):head.index("runs-on")], key + " if")  # runs when change detection skips
-            self.assertIn(failed, head[head.index("runs-on"):], key + " runs-on")
+            runner = head[head.index("runs-on"):]  # a Linux one: `app` always, the engine job on a failed scope
+            self.assertTrue("runs-on: ubuntu-latest\n" in runner or failed in runner, key + " runs-on")
             self.assertIn(failed, job[job.index("steps:"):], key + " failing step")
+
+    def test_the_flag_or_a_failed_scope_keeps_the_app_off_macos(self):
+        for key, nxt in (("app-tests", "app-release"), ("app-release", "app")):  # `app` alone then decides (#954)
+            head = self.macos_job(key, nxt).split("    steps:\n")[0]
+            self.assertIn("&& needs.mac-ci-flag.outputs.workaround != 'on' && needs.mac-ci-flag.outputs.scope != 'failure' }}", head, key)
+        self.assertIn("if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}\n        env:\n          SHARDS:", self.macos_job("app", "gitleaks"))
 
     def test_scripts_run_from_the_base_branch_on_a_pull_request(self):
         self.assertIn('git show "origin/$BASE_REF:$script"', self.job)  # flag parser

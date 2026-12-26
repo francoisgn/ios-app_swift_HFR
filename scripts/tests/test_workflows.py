@@ -1,9 +1,11 @@
 """Workflow hardening (#1010): the repository requires every action to be pinned to a full commit SHA
 (scripts/configure-repo.sh --repo-wide sets `sha_pinning_required`), so an unpinned `uses:` would fail at startup."""
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import textwrap
 import unittest
 from pathlib import Path
@@ -77,22 +79,51 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIn(f".github/workflows/{wf.name}", allowed, wf.name)
         self.assertEqual(allowed, {".github/workflows/pr-issue.yml", ".github/workflows/coderabbit-trigger.yml"})
 
-    def picked_simulator(self, runtimes):
-        """What the App job's simulator step prints for `runtimes` (runtime id -> device names), as `<runtime> <device>`, and
-        whether it warns."""
-        script = re.search(r"simctl list devices available --json \| python3 -c '\n(.*?)\n\s*'\)", self.jobs("ci.yml")["app"], re.S)
+    def picked_simulator(self, workflow, runtimes):
+        """What a PR (scripts/ios26_simulator.py) or the night (its own step) picks among `runtimes` (runtime id -> device
+        names), as `<runtime> <device>`, and whether it warns."""
+        command = [str(ROOT / "scripts/ios26_simulator.py")]
+        if workflow != "ci.yml":
+            script = re.search(r"simctl list devices available --json \| python3 -c '\n(.*?)\n\s*'\)", self.jobs(workflow)["app"], re.S)
+            command = ["-c", textwrap.dedent(script.group(1))]
         devices = {f"com.apple.CoreSimulator.SimRuntime.{runtime}": [{"name": n, "udid": f"{runtime} {n}"} for n in names]
                    for runtime, names in runtimes.items()}
-        result = subprocess.run([sys.executable, "-c", textwrap.dedent(script.group(1))], capture_output=True, text=True,
+        result = subprocess.run([sys.executable, *command], capture_output=True, text=True,
                                 input=json.dumps({"devices": devices}))
-        return result.stdout.strip() or f"exit {result.returncode}", "\n::warning " in result.stderr
+        return result.stdout.strip() or f"exit {result.returncode}", "::warning " in result.stderr
 
-    def test_the_app_job_runs_on_the_ios_27_2_simulator(self):
+    def check_picks(self, workflow, cases):
+        for runtimes, pick, warns in cases:
+            with self.subTest(workflow=workflow, runtimes=runtimes):
+                self.assertEqual(self.picked_simulator(workflow, runtimes), (pick, warns))
+
+    def test_the_app_jobs_of_a_pr_use_the_ios_26_pick(self):
+        jobs = self.jobs("ci.yml")
+        for key in ("app-tests", "app-release"):
+            self.assertIn("simctl list devices available --json | python3 scripts/ios26_simulator.py)", jobs[key])
+            self.assertNotIn("simctl boot", jobs[key])  # it slows the build more than it saves
+
+    def test_a_pr_runs_on_the_ios_26_5_simulator(self):
+        # #954. The image's runtimes on 2026-12-25: 26.2, 26.4 and 26.5.
+        phones = ["iPad mini (A17 Pro)", "iPhone 17", "iPhone 17 Pro", "iPhone 17 Pro Max"]
+        image = {"iOS-26-2": phones, "iOS-26-4": phones, "iOS-26-5": phones}
+        self.check_picks("ci.yml", (
+            (image, "iOS-26-5 iPhone 17 Pro", False),
+            (image | {"iOS-26-6": phones}, "iOS-26-5 iPhone 17 Pro", False),
+            # Every fallback is named on the run: another device, then the newest other iOS 26, compared as numbers.
+            (image | {"iOS-26-5": ["iPad mini (A17 Pro)", "iPhone 17e"]}, "iOS-26-5 iPhone 17e", True),
+            ({"iOS-26-2": phones, "iOS-26-10": phones, "iOS-26-9": phones}, "iOS-26-10 iPhone 17 Pro", True),
+            (image | {"iOS-26-5": ["iPad mini (A17 Pro)"]}, "iOS-26-4 iPhone 17 Pro", True),
+            # Never iOS 27, which is the night's, nor a device-specific runtime.
+            ({"iOS-27-2": phones, "iOS-26-5-iPhone18-1": phones, "watchOS-26-5": phones}, "exit 1", False),
+        ))
+
+    def test_the_night_runs_on_the_ios_27_2_simulator(self):
         # #1147: a booted iOS 27.0 simulator overloads the runner of image 20261216 (actions/runner-images#15553).
         phones = ["iPad mini", "iPhone 17", "iPhone 18 Pro"]
         image = {"iOS-27-0": phones, "iOS-27-1": ["iPhone Duo"], "iOS-27-2-iPhone19-4": ["iPhone Duo"], "iOS-27-2": phones}
         duo = {"iOS-27-2-iPhone19-4": ["iPhone Duo"]}
-        for runtimes, pick, warns in (
+        self.check_picks("nightly-ios27.yml", (
             (image, "iOS-27-2 iPhone 18 Pro", False),
             # Never the device-specific runtime while a plain one has an iPhone, as in scripts/mac-ci.sh.
             ({"iOS-27-0": phones} | duo, "iOS-27-0 iPhone 18 Pro", True),
@@ -103,9 +134,63 @@ class WorkflowTests(unittest.TestCase):
             ({"iOS-27-0": phones, "iOS-27-2": ["iPhone 17e"]}, "iOS-27-2 iPhone 17e", True),
             ({"iOS-27-0": phones, "iOS-27-3": phones}, "iOS-27-0 iPhone 18 Pro", True),
             ({"iOS-26-5": phones, "iOS-27-3": ["iPad mini"]}, "exit 1", False),
+        ))
+
+    def test_a_pr_runs_on_intel_and_only_the_night_on_xcode_27(self):
+        # #954: Xcode 27 needs Apple silicon, and GitHub is short of those machines, so no PR waits for one.
+        runners = {(wf.name, key): match[1] for wf in WORKFLOWS for key, block in self.jobs(wf.name).items()
+                   if (match := re.search(r"^    runs-on: (.+)$", block, re.M))}
+        self.assertEqual({job for job, runner in runners.items() if "xcode-27" in runner},
+                         {("nightly-ios27.yml", "engine"), ("nightly-ios27.yml", "app")})
+        self.assertRegex(runners["ci.yml", "engine-apple"], r"&& 'ubuntu-latest' \|\| 'macos-26-intel' \}\}$")
+        for job in (("ci.yml", "app-tests"), ("ci.yml", "app-release"), ("compile-check.yml", "compile"), ("codeql.yml", "analyze-swift")):
+            self.assertEqual(runners[job], "macos-26-intel", job)
+        self.assertEqual([job for job, runner in runners.items() if re.search(r"macos-(?!26-intel)", runner)], [])
+
+    def selected_xcode(self, apps):
+        """What scripts/select_xcode26.sh writes to $GITHUB_ENV when the applications are `apps`, or its exit status."""
+        with tempfile.TemporaryDirectory() as folder:
+            for app in apps:
+                (Path(folder) / app).mkdir()
+            env = Path(folder) / "env"
+            result = subprocess.run(["bash", str(ROOT / "scripts/select_xcode26.sh")], capture_output=True, text=True,
+                                    env={**os.environ, "GITHUB_ENV": str(env), "APPLICATIONS_DIR": folder})
+            self.annotation = result.stdout.split(" title=")[0]
+            return env.read_text().replace(folder, "") if env.exists() else f"exit {result.returncode}"
+
+    def test_the_newest_xcode_26_of_the_image_is_selected_before_it_is_used(self):
+        for name, key in (("ci.yml", "engine-apple"), ("ci.yml", "app-tests"), ("ci.yml", "app-release"), ("compile-check.yml", "compile")):
+            block = self.jobs(name)[key]
+            self.assertLess(block.index("        run: scripts/select_xcode26.sh\n"), block.index("- run: xcodebuild -version"), key)
+        for apps, expected, annotation in (
+            (["Xcode_26.0.1.app", "Xcode_26.5.app", "Xcode_26.6.app", "Xcode_26.4.1.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.9.app", "Xcode_26.10.app"], "Xcode_26.10.app", "::warning"),
+            (["Xcode_26.6.app", "Xcode_26.7_beta.app", "Xcode_27.2.app", "Xcode.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.6.app", "Xcode_26.6.1.app"], "Xcode_26.6.1.app", "::notice"),
+            (["Xcode_26.5.app"], "Xcode_26.5.app", "::warning"),
         ):
-            with self.subTest(runtimes=runtimes):
-                self.assertEqual(self.picked_simulator(runtimes), (pick, warns))
+            self.assertEqual(self.selected_xcode(apps), f"DEVELOPER_DIR=/{expected}/Contents/Developer\n")
+            self.assertEqual(self.annotation, annotation, apps)
+        self.assertEqual(self.selected_xcode(["Xcode_27.2.app"]), "exit 1")
+
+    def test_the_app_jobs_outlast_their_steps(self):
+        # A job limit under the sum of its steps' would cut a slow run that no step limit had stopped.
+        # In the Release job that includes the steps that never block: a cancelled job is red.
+        for key, count in (("app-tests", 1), ("app-release", 3)):
+            block = self.jobs("ci.yml")[key]
+            job = int(re.search(r"^    timeout-minutes: (\d+)", block, re.M)[1])
+            steps = [int(m) for m in re.findall(r"^        timeout-minutes: (\d+)", block, re.M)]
+            self.assertEqual(len(steps), count, key)
+            self.assertEqual(len(re.findall(r"xcodebuild (?:build|test)", block)), count, key)  # each long step has a limit
+            self.assertGreaterEqual(job, sum(steps) + 5, key)  # the setup
+            self.assertLessEqual(job, 165, key)
+
+    def test_the_release_build_counts(self):
+        block = self.jobs("ci.yml")["app-release"]
+        steps = dict(re.findall(r"\n      - name: ([^\n]+)\n(.*?)(?=\n      - |\Z)", block, re.S))
+        self.assertEqual({name for name, text in steps.items() if "continue-on-error: true" in text},
+                         {"Build the app and its tests for the quarantined ones (unsigned)", "Quarantined tests (reported, never blocking, #1571)"})
+        self.assertNotIn("continue-on-error", block.split("    steps:\n")[0])
 
 
 if __name__ == "__main__":

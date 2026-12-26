@@ -281,7 +281,7 @@ extension SidebarDetailHostedTests {
         host.traitOverrides.horizontalSizeClass = .regular
         window.rootViewController = host
         window.isHidden = false
-        window.layoutIfNeeded()
+        layOut(window)
         return Hosted(window: window, root: root, pages: pages, environment: environment)
     }
 
@@ -305,11 +305,12 @@ extension SidebarDetailHostedTests {
         stacks(in: window).first { $0.last == title }
     }
 
+    /// The web suites' own deadline, a reader being on screen: 30 s failed on a slow CI machine (job 160543413629, #1191).
     func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
-        await until({
+        await until {
             window.layoutIfNeeded()
             return condition()
-        }, timeout: .seconds(30))
+        }
     }
 
     /// The split views on screen and their styles.

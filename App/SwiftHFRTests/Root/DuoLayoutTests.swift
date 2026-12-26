@@ -168,7 +168,7 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
         window.rootViewController = host
         unfold(window, host: host)
         window.isHidden = false
-        window.layoutIfNeeded()
+        layOut(window)
         return Hosted(window: window, host: host, root: root, messages: messages, listLoadsEnded: listLoadsEnded, environment: environment)
     }
 
@@ -240,11 +240,12 @@ struct DuoLayoutHostedTests: ReaderWebTesting {
         return !shown()
     }
 
+    /// The web suites' own deadline, a reader being on screen: 30 s failed on a slow CI machine (job 160514148687, #1191).
     func settle(_ window: UIWindow, until condition: () -> Bool) async -> Bool {
-        await until({
+        await until {
             window.layoutIfNeeded()
             return condition()
-        }, timeout: .seconds(30))
+        }
     }
 
     /// Unfolded in portrait, the Favoris split shows its list until a topic opens, then the topic alone (legacy

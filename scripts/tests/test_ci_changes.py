@@ -15,6 +15,8 @@ import ci_changes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CI = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+APP_LIMIT = re.search(r"\n  app:\n(?:.*\n)*?(    timeout-minutes: \d+\n)", CI)[1]  # a line only the app job has
+SHARDING = (".github/app-test-shards.txt", "scripts/app_test_shards.py", "scripts/ios26_simulator.py")  # #954
 CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"
 
 
@@ -22,7 +24,9 @@ def old(path):
     """The rule before #1111, kept to show where the new one differs and where it must not."""
     if path in (".github/workflows/ci.yml", ".github/workflows/ci-scope.yml", "scripts/ci_scope.py", "scripts/ci_changes.py"):
         return True, True
-    if path in (".github/flaky-tests.txt", "scripts/flaky_tests.py"):
+    if path == "scripts/select_xcode26.sh":
+        return True, True
+    if path in (".github/flaky-tests.txt", "scripts/flaky_tests.py", *SHARDING):
         return True, False
     if path.startswith("Packages/"):
         docs = path.lower().endswith(".md") and "/Resources/" not in path
@@ -123,7 +127,7 @@ class ClassifyTests(unittest.TestCase):
 
     def test_every_other_path_keeps_its_old_outcome(self):
         paths = ["App/SwiftHFR/X.swift", "App/README.md", "Packages/HFRKit/Package.swift", "docs/a.md",
-                 ".github/workflows/ci-scope.yml", ".github/flaky-tests.txt", "scripts/flaky_tests.py",
+                 ".github/workflows/ci-scope.yml", ".github/flaky-tests.txt", "scripts/flaky_tests.py", "scripts/select_xcode26.sh", *SHARDING,
                  ".github/workflows/codeql.yml", CAPTURES + "x.html", CAPTURES + "MANIFEST.md", "scripts/mac-ci.sh",
                  "Packages/HFRKit/Tests/README.md", "Packages/HFRKit/Sources/HFRModels/Resources/a.md"]
         tracked = subprocess.run(["git", "-c", "core.quotePath=false", "ls-files"], cwd=ROOT, capture_output=True, text=True)
@@ -156,14 +160,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.err.getvalue(), "")
 
     def test_each_job_of_ci_yml(self):
-        both = {"scope", "app-changes", "mac-ci-flag"}  # needed by the two macOS jobs
+        both = {"scope", "app-changes", "mac-ci-flag"}  # needed by the macOS jobs
+        app = {"app", "app-tests", "app-release"}  # the check and the jobs it gathers (#954)
         jobs = ci_changes.job_blocks(CI)
-        self.assertLessEqual(both | {"app", "engine-apple", "verdict", "lint", "gitleaks"}, set(jobs))
+        self.assertLessEqual(both | app | {"engine-apple", "verdict", "lint", "gitleaks"}, set(jobs))
         for job in jobs:
             if job == ci_changes.WORKFLOW_LEVEL:
                 continue
             with self.subTest(job=job):
-                self.assertEqual(self.outcome(self.edit(job)), (job in both or job == "app", job in both or job == "engine-apple"))
+                self.assertEqual(self.outcome(self.edit(job)), (job in both | app, job in both or job == "engine-apple"))
                 self.assertEqual(self.outcome(CI, base=self.edit(job)), self.outcome(self.edit(job)))
 
     def test_text_outside_the_jobs_starts_nothing(self):
@@ -207,7 +212,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(self.outcome(listed.replace("c1", "c2"), base=listed), (True, False))
 
     def test_what_cannot_be_compared_runs_both(self):
-        renamed = CI.replace("\n  app:\n", "\n  app-tests:\n")
+        renamed = CI.replace("\n  app:\n", "\n  another-app:\n")
         cases = {"missing": None, "empty": "", "not utf-8": b"\xff\xfe", "no jobs": "name: CI\n", "renamed job": renamed,
                  "inline job": CI.replace("\n  app:\n", "\n  z: {}\n  app:\n"),
                  "quoted needs": CI.replace("\n    needs: [scope, app-changes, mac-ci-flag]", '\n    "needs": [scope]'),
@@ -215,13 +220,13 @@ class WorkflowTests(unittest.TestCase):
                  "needs on several lines": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs: [scope,\n      app-changes]"),
                  "text in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]",
                                                       "needs:\n      - scope\n      app-changes"),
-                 "alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *common\n"),
+                 "alias": CI.replace(APP_LIMIT, APP_LIMIT + "    env: *common\n"),
                  "anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &common\n      A: b\n"),
-                 "numeric alias": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env: *1\n"),
+                 "numeric alias": CI.replace(APP_LIMIT, APP_LIMIT + "    env: *1\n"),
                  "numeric anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &1\n      A: b\n"),
                  "odd anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: &.é\n      A: b\n"),
                  "tagged anchor": CI.replace("    name: SwiftLint\n", "    name: SwiftLint\n    env: !!map &x\n      A: b\n"),
-                 "kept blank lines": CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 115\n    env:\n      A: |+\n        b\n"),
+                 "kept blank lines": CI.replace(APP_LIMIT, APP_LIMIT + "    env:\n      A: |+\n        b\n"),
                  "a mapping in the needs list": CI.replace("needs: [scope, app-changes, mac-ci-flag]", "needs:\n    - scope\n    - c: d"),
                  "other indentation": "jobs:\n  app:\n      needs: b\n  engine-apple:\n      needs: b\n"}
         for name, text in cases.items():
@@ -245,7 +250,7 @@ class WorkflowTests(unittest.TestCase):
 
 class StepTests(unittest.TestCase):
     def step(self):
-        job = CI.split("\n  app-changes:\n", 1)[1].split("\n  app:\n", 1)[0]
+        job = CI.split("\n  app-changes:\n", 1)[1].split("\n  # The app tests in three shards", 1)[0]
         lines = job.split("        run: |\n", 1)[1].splitlines()
         return "\n".join(line[10:] for line in lines) + "\n"
 
@@ -294,7 +299,7 @@ class StepTests(unittest.TestCase):
         ci = ".github/workflows/ci.yml"
         for name, edit, expected in (
                 ("a job no macOS job needs", self.write(ci, lambda t: t.replace("    name: SwiftLint\n", "    name: Lint\n")), none),
-                ("the app job", self.write(ci, lambda t: t.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n")), app),
+                ("the app job", self.write(ci, lambda t: t.replace(APP_LIMIT, "    timeout-minutes: 90\n")), app),
                 ("the app", self.write("App/A.swift", lambda t: "b\n"), app),
                 ("the engine", self.write("Packages/HFRKit/Sources/Café.swift", lambda t: "b\n"), both),
                 ("docs", self.write("docs/a.md", lambda t: "b\n"), none)):
@@ -308,7 +313,7 @@ class StepTests(unittest.TestCase):
         status, output = self.run_step("no base", self.write("docs/a.md", lambda t: "b\n"), base_ref="gone")
         self.assertNotEqual(status, 0)
         self.assertEqual(output, "")
-        self.assertEqual(CI.count("needs.app-changes.result != 'success' ||"), 2)
+        self.assertEqual(CI.count("needs.app-changes.result != 'success' ||"), 4)  # engine-apple, app-tests, app-release, app
 
 
 class MainTests(unittest.TestCase):
@@ -327,7 +332,7 @@ class MainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, redirect_stderr(io.StringIO()):
             same, other = Path(folder) / "same.yml", Path(folder) / "other.yml"
             same.write_text(CI, encoding="utf-8")
-            other.write_text(CI.replace("    timeout-minutes: 115\n", "    timeout-minutes: 90\n"), encoding="utf-8")
+            other.write_text(CI.replace(APP_LIMIT, "    timeout-minutes: 90\n"), encoding="utf-8")
             for paths, head, found, expected in (
                     ([test], same, {test}, (False, False)),
                     ([test], same, set(), (False, True)),

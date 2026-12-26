@@ -26,17 +26,21 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile check (iOS 27 simulator, build-for-testing)
+    name: Compile check (iOS simulator, build-for-testing)
     # Draft only: a ready PR already gets the full app job. The label is re-read from the event payload.
     if: >-
       ${{ github.event.pull_request.draft
       && contains(github.event.pull_request.labels.*.name, 'compile-check')
       && (github.event.action != 'labeled' || github.event.label.name == 'compile-check') }}
-    runs-on: xcode-27
-    timeout-minutes: 30
+    # The machine and the Xcode of the App job of ci.yml (#954): code under `#if IOS27_SDK` is not compiled here.
+    runs-on: macos-26-intel
+    # The build alone took 33 minutes on a slow machine of this image (ezzz/HFRnow job 159540335174).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Select the newest Xcode 26 of the image
+        run: scripts/select_xcode26.sh
       - run: xcodebuild -version
       - name: Compile the app and its tests, run nothing (unsigned)
         run: >-

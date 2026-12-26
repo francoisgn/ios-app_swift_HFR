@@ -102,9 +102,11 @@ jobs:
       ${{ !cancelled() && needs.scope.outputs.run != 'false'
       && github.repository == 'francoisgn/ios-app_swift_HFR'
       && (needs.changes.result != 'success' || needs.changes.outputs.swift == 'true') }}
-    # CodeQL's Swift extractor lags behind preview toolchains: analyze with the stable Xcode on macos-26.
-    runs-on: macos-26
-    timeout-minutes: 45
+    # CodeQL's Swift extractor lags behind preview toolchains: analyze with the image's default Xcode 26. Intel, as in
+    # ci.yml: this job was often cancelled without an arm64 machine (#954), and CodeQL's support of arm64 is a beta that needs Rosetta
+    # to trace a build (codeql.github.com, « System requirements »).
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write

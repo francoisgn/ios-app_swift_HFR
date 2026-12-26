@@ -105,6 +105,7 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 3. Claim each one (`/claim mac/verify-merges` + label `status: claimed`).
 
 ## 2. Run the checks (the app on the iOS 27 simulator, and on an iOS 26 one since the minimum is 26, #1688; then a device if one is connected)
+- The PR checks run on iOS 26.5 only (Xcode 26, Intel, #954): the iOS 27 simulator here, the iPhone Duo included, sees what no PR check did. Do not skip it because CI is green.
 - Build once from the current dev-swift head (Debug, simulator), install, then run every check that uses this build in a row; that is what will ship. Group checks by screen to save launches. Record the build SHA and, for each check, the merge commit it covers.
 - A check that fails on the head is reproduced on a build at the SHA of the merge it covers before anything is blamed or reverted: if it passes there, a later merge broke it, so find that merge (`git bisect` between the two) and name it instead.
 - For each check: the steps from the issue, what you saw, and a screenshot saved under `docs/assets/checks/<issue>-<n>.png` (light mode; dark mode and Dynamic Type XL too when the issue asks). Never commit a screenshot that shows a real pseudo, a private message or a cookie. Use the operator's fixture accounts and fixture MP threads only.

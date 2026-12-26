@@ -51,7 +51,11 @@ class QuarantineListTests(unittest.TestCase):
             self.assertTrue(all(line.startswith(f"-{mode}-testing:SwiftHFRTests/") for line in lines))
 
     def test_ci_skips_in_the_required_step_and_runs_the_list_without_blocking(self):
-        self.assertIn('flaky_tests.py skip', CI)
+        import app_test_shards  # the shards of the required check skip them (#954)
+        self.assertIn('app_test_shards.py select "$SHARD"', CI)
+        skipped = app_test_shards.select(app_test_shards.SHARDS)
+        for test_id, _ in flaky_tests.entries():
+            self.assertIn(f"-skip-testing:{test_id}", skipped)
         self.assertIn('flaky_tests.py only', CI)
         self.assertIn("test-without-building", CI)
         quarantine = CI[CI.index("- name: Quarantined tests"):]

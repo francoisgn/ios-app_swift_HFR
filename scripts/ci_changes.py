@@ -36,8 +36,9 @@ import sys
 WORKFLOW = ".github/workflows/ci.yml"
 APP_JOB, ENGINE_JOB = "app", "engine-apple"
 # The files that change what the macOS jobs run, so a change to one is verified by running them.
-DRIVERS = (".github/workflows/ci-scope.yml",)
-APP_ONLY_DRIVERS = (".github/flaky-tests.txt", "scripts/flaky_tests.py")
+DRIVERS = (".github/workflows/ci-scope.yml", "scripts/select_xcode26.sh")
+APP_ONLY_DRIVERS = (".github/flaky-tests.txt", "scripts/flaky_tests.py", ".github/app-test-shards.txt", "scripts/app_test_shards.py",
+                    "scripts/ios26_simulator.py")
 DOCS_UNDER_PACKAGES = re.compile(r"^Packages/.*\.md$", re.IGNORECASE)
 BUNDLED = re.compile(r"/Resources/")
 CAPTURES = "Packages/HFRKit/Tests/HFRParsingTests/Fixtures/captures/"

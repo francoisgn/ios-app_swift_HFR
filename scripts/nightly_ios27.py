@@ -2,7 +2,6 @@
 """The nightly iOS 27 run of dev-swift (.github/workflows/nightly-ios27.yml, #1149): what a night is worth, and who is told.
 
   nightly_ios27.py plan             -> `run=true|false` for $GITHUB_OUTPUT: false when a scheduled night finds its commit already judged
-  nightly_ios27.py simulator        -> the simulator the App job of ci.yml picks (`simctl list devices --json` on stdin)
   nightly_ios27.py run <command...> -> runs a build or test command; writes `red=true` to $GITHUB_OUTPUT when it fails by itself, and
                                        `failures=[...]`, what its output names, also when it is stopped before its end
   nightly_ios27.py report           -> judges the finished run, writes the job summary and, when it is due, the one issue
@@ -21,14 +20,12 @@ import re
 import signal
 import subprocess
 import sys
-import textwrap
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from issue_claims import all_comments, api  # noqa: E402  (GitHub REST through GITHUB_TOKEN)
 
-ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = "nightly-ios27.yml"
 BRANCH = "dev-swift"
 # Names the workflow uses (scripts/tests/test_nightly_ios27.py holds the two together).
@@ -89,10 +86,10 @@ def run(command):
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, stop)
     for raw in child.stdout:
+        if name := failure_in(raw.decode(errors="replace")):
+            found[name] = True  # before the line is shown, so a stop right after it still knows the name
         sys.stdout.buffer.write(raw)
         sys.stdout.buffer.flush()
-        if name := failure_in(raw.decode(errors="replace")):
-            found[name] = True
     status = child.wait()
     if stopped or status < 0:
         if not stopped:
@@ -102,15 +99,6 @@ def run(command):
     if status:
         write(red="true")
     return status
-
-
-def simulator(devices, workflow=None):
-    """Runs the App job's own simulator pick, read from ci.yml, so the night follows the runtime that job settles on (#1147)."""
-    workflow = workflow or (ROOT / ".github/workflows/ci.yml").read_text()
-    pick = re.search(r"simctl list devices available --json \| python3 -c '\n(.*?)\n\s*'\)", workflow, re.S)
-    if not pick:
-        sys.exit("no simulator pick found in ci.yml: update nightly_ios27.py with it")
-    return subprocess.run([sys.executable, "-c", textwrap.dedent(pick.group(1))], input=devices, text=True).returncode
 
 
 # ---- what a run is worth
@@ -231,8 +219,8 @@ def tell(state, text):
         api(f"issues/{issue['number']}/comments", "POST", {"body": text})
         print(f"commented on #{issue['number']}")
     elif state != "green":
-        summary = ("### Summary\n\nThe nightly iOS 27 run needs someone to look at it: no required PR check replaces it once the PR checks "
-                   "leave Xcode 27 (#954). Who reads this issue, and by when: docs/agents/ORCHESTRATION.md, « Nightly iOS 27 run ». Later "
+        summary = ("### Summary\n\nThe nightly iOS 27 run needs someone to look at it: no PR check covers iOS 27, they run on Xcode 26 "
+                   "(#954). Who reads this issue, and by when: docs/agents/ORCHESTRATION.md, « Nightly iOS 27 run ». Later "
                    "nights comment here; close it when the cause is fixed.\n\n"
                    "A red night can also come from the machine (a lost network, a simulator or test runner that hangs at launch): the "
                    "names and the end of the log tell. Such a night is not tried again by itself: re-run the scheduled run, which "
@@ -273,7 +261,9 @@ def report():
     with open(env.get("GITHUB_STEP_SUMMARY") or os.devnull, "a", encoding="utf-8") as handle:
         handle.write(text + "\n")
     print(text)
-    if state == "red" or (state == "green" and ref == BRANCH):
+    if state == "red" and ref != BRANCH and env.get("TELL_ISSUE") == "false":
+        print("::warning title=iOS 27::red; the nightly issue is not told (a run on demand for a PR).")
+    elif state == "red" or (state == "green" and ref == BRANCH):
         tell(state, text)
     elif state in ("lost", "unknown"):
         print(f"::warning title=Nightly iOS 27::no result: {'lost to the infrastructure' if state == 'lost' else 'the run cannot be judged'}.")
@@ -287,8 +277,6 @@ def main(argv):
     command = argv[1] if len(argv) > 1 else ""
     if command == "run" and len(argv) > 2:
         return run(argv[2:])
-    if command == "simulator":
-        return simulator(sys.stdin.read())
     if command in ("plan", "report"):
         return {"plan": plan, "report": report}[command]()
     print(__doc__, file=sys.stderr)
