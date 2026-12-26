@@ -295,9 +295,9 @@ jobs:
     # Intel machines, so Xcode 26: see engine-apple.
     runs-on: macos-26-intel
     permissions: { contents: read }
-    # The test step's 100 minutes and the setup; a stalled runner that never trips the step limit is stopped only by this one (#801, #1556,
+    # The test step's 120 minutes and the setup; a stalled runner that never trips the step limit is stopped only by this one (#801, #1556,
     # #851), and this image has such stalls (actions/runner-images#15596).
-    timeout-minutes: 110
+    timeout-minutes: 130
     outputs:
       tests_1: ${{ steps.tests.outputs.tests_1 }}
       tests_2: ${{ steps.tests.outputs.tests_2 }}
@@ -318,16 +318,17 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: Build and test on the simulator (unsigned)
         id: tests
-        # Measured on 2026-12-25: 23 minutes before the first test, then 16 to 22 of tests a shard, 28 on a slower machine.
-        # Machines of this image differ a lot: at ezzz/HFRnow one spent 62 minutes before its first test (#1933 there). A hung test once held a runner for the 6-hour default,
-        # twice (#801, PR #810), hence a limit.
+        # Four runs on 2026-12-25: 23 minutes before the first test (35 to 51 in the three that booted the simulator early), 16 to 28 of
+        # tests for a third of the suite, up to 8 to close after a failure. Machines of this image differ a lot: at ezzz/HFRnow one spent
+        # 62 minutes before its first test (#1933 there), so 98 with the slowest of the rest, and 120 leaves a margin. A hung test once
+        # held a runner for the 6-hour default, twice (#801, PR #810).
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
         # A hung test fails by name after 10 minutes, a blocked main thread included, then xcodebuild restarts the app and runs the
         # rest if this step's time allows (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test
         # that asks for more. The limit counts per argument of a Swift Testing test. Slowest one: 274 s in 25 green runs on xcode-27
         # (2026-12-11 to 12-17), 372 s on this image (job 160269920282).
-        timeout-minutes: 100
+        timeout-minutes: 120
         env:
           SHARD: ${{ matrix.shard }}
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
@@ -356,9 +357,8 @@ jobs:
       && needs.mac-ci-flag.outputs.workaround != 'on' && needs.mac-ci-flag.outputs.scope != 'failure' }}
     runs-on: macos-26-intel
     permissions: { contents: read }
-    # The Release build (13 to 67 minutes at ezzz/HFRnow, after the tests on the same machine), a test build (14), the quarantine
-    # step's 30 and the setup.
-    timeout-minutes: 120
+    # The sum of its steps' limits and the setup, so that the two steps that never block cannot get the job cancelled, which is red.
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -366,6 +366,7 @@ jobs:
         run: scripts/select_xcode26.sh
       - run: xcodebuild -version && xcrun simctl list runtimes
       - name: Build for a generic iOS device (Release, unsigned)
+        timeout-minutes: 70  # 12 here on 2026-12-25; 13 to 67 at ezzz/HFRnow, on a machine that had just run the tests
         run: >-
           xcodebuild build -project App/SwiftHFR.xcodeproj -scheme SwiftHFR -configuration Release
           -destination 'generic/platform=iOS'
@@ -379,6 +380,7 @@ jobs:
       - name: Build the app and its tests for the quarantined ones (unsigned)
         id: build
         continue-on-error: true  # a build that fails is red in the shards
+        timeout-minutes: 40  # 33 with a simulator booting beside it, 14 without
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         run: >-
@@ -392,7 +394,7 @@ jobs:
         continue-on-error: true
         # 7 to 14 minutes on xcode-27, plus a slow launch. The 10-minute limit of one test (#1111) names a hang here only when it starts
         # in about the first 20 minutes: after that, this step's own limit comes first.
-        timeout-minutes: 30  # counted in the job's 120 minutes above
+        timeout-minutes: 30  # counted in the job's 145 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
         shell: bash
@@ -461,7 +463,7 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
-      - name: Every shard and the Release build passed, and every test ran once
+      - name: Every shard and the Release build passed, and the total of tests is right
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         env:
           SHARDS: ${{ needs.app-tests.result }}
@@ -477,6 +479,7 @@ jobs:
             echo "::error title=App tests::shards $SHARDS, Release build $RELEASE: see the « App tests » and « App Release build » jobs."
             exit 1
           fi
+          echo "This check ran Xcode 26 and iOS 26.5, whatever its name says; nothing here covers iOS 27 (CONTRIBUTING.md)." >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/app_test_shards.py total "$TESTS_1" "$TESTS_2" "$TESTS_3" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Secret scan of the PR's commits (moved from secrets.yml, #1010). GitHub secret scanning and push protection guard

@@ -7,7 +7,7 @@
                                           sources declare, less the quarantined ones (.github/flaky-tests.txt)
 
 The last shard is « everything but the listed suites », so together the shards hold each test once, a new suite included. `total` checks
-it on what really ran: a suite named wrong, a filter xcodebuild did not apply, or a test run twice changes the sum.
+the sum of what really ran, not the names: one test lost and another run twice would cancel out.
 """
 import re
 import sys
@@ -84,7 +84,9 @@ def total(counts, want=None):
         return f"a shard gave no count: {counts}"
     ran = sum(map(int, counts))
     print(f"{ran} app tests ran ({' + '.join(counts)}); the sources declare {want}, quarantined ones left out.")
-    return None if ran == want else f"{ran} tests ran, {want} expected: a test ran in no shard, or in two"
+    return None if ran == want else (
+        f"{ran} tests ran, the sources declare {want}. Either a shard did not run what {LIST.name} gives it, or a `@Test` is written in a "
+        "way this script miscounts: under `#if`, first on a line inside a string, or after an attribute with nested parentheses")
 
 
 def main(argv):

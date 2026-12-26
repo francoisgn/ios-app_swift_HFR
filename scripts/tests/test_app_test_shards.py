@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -63,6 +64,12 @@ class ShardTests(unittest.TestCase):
                               (good + "1 ListLookHostedTests/a()\n", "expected"), ("1 AppThemeTests\n", "no suite for shard 2"), ("", "no suite")):
             self.assertIn(problem, shards.problems(self.listing(text))[0])
 
+    def test_a_shard_does_not_start_on_a_wrong_list(self):
+        with mock.patch.object(shards, "problems", return_value=["X: listed twice"]), contextlib.redirect_stdout(io.StringIO()) as out, \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(shards.main(["", "select", "1"]), 1)
+        self.assertEqual(out.getvalue(), "")
+
     def test_the_expected_total_is_what_the_sources_declare(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "ATests.swift").write_text(
@@ -96,6 +103,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn(" ".join(f'"$TESTS_{n}"' for n in numbers) + " | tee", job("app"))
         self.assertIn("      fail-fast: false", job("app-tests"))
 
+    def test_a_failed_xcodebuild_fails_its_shard(self):
+        # `shell: bash` is what GitHub runs with pipefail: without it the step takes the status of `tee`.
+        step = job("app-tests").split("- name: Build and test on the simulator (unsigned)\n")[1]
+        self.assertRegex(step, r"\n        shell: bash\n(?:        #.*\n)*        run: \|\n")
+        self.assertIn('2>&1 | tee "$RUNNER_TEMP/tests.log"\n', step)
+
     def test_the_required_check_is_never_skipped_for_a_failed_or_cancelled_shard(self):
         text = job("app")
         self.assertTrue(text.startswith("    name: App build + tests (iOS 27 simulator)\n"))
@@ -108,12 +121,19 @@ class WorkflowTests(unittest.TestCase):
         script = "\n".join(line[10:] for line in script.splitlines())
         want = shards.expected()
         values = {"SHARDS": "success", "RELEASE": "success", "TESTS_1": "10", "TESTS_2": "20", "TESTS_3": str(want - 30),
-                  "GITHUB_STEP_SUMMARY": os.devnull, **env}
-        return subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=ROOT, env={**os.environ, **values}, capture_output=True,
-                              text=True).returncode
+                  **env}
+        with tempfile.NamedTemporaryFile("r") as summary:
+            values["GITHUB_STEP_SUMMARY"] = summary.name
+            status = subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=ROOT, env={**os.environ, **values}, capture_output=True,
+                                    text=True).returncode
+            self.summary = summary.read()
+        return status
 
     def test_the_gate_step_fails_closed(self):
         self.assertEqual(self.gate(), 0)
+        self.assertIn("Xcode 26 and iOS 26.5", self.summary)
+        self.assertIn("nothing here covers iOS 27", self.summary)
+        self.assertIn(f"{shards.expected()} app tests ran", self.summary)
         for result in ("failure", "cancelled", "skipped", "abandoned", ""):
             self.assertEqual(self.gate(SHARDS=result), 1, result)
             self.assertEqual(self.gate(RELEASE=result), 1, result)

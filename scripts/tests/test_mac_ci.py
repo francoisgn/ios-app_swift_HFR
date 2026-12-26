@@ -314,7 +314,7 @@ class MacCITests(unittest.TestCase):
         default, maximum = map(int, found.pop())
         self.assertLessEqual(default, maximum)
         steps = [int(minutes) * 60 for minutes in re.findall(r"^        timeout-minutes: (\d+)", ci, re.M)]
-        self.assertEqual(len(steps), 2)  # the test step and the quarantine step
+        self.assertEqual(len(steps), 4)  # the tests, the Release build, the quarantine build and its tests
         self.assertLess(default, min(steps))
         self.assertLess(maximum, max(steps) // 2)
 

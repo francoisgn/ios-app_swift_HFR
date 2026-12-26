@@ -14,6 +14,7 @@ LOT-
 - [ ] Module boundaries respected (no sibling imports in HFRKit, no UI framework in HFRKit)
 - [ ] Tests added/updated — differential tests for ported logic
 - [ ] No secrets; fixtures anonymized
+- [ ] Touches `#if IOS27_SDK`, `#available(iOS 27, *)` or the iPhone Duo suites? A green iOS 27 run on this head is linked here: no PR check covers iOS 27 ([how](docs/agents/ORCHESTRATION.md#nightly-ios-27-run))
 - [ ] Docs updated (lot spec, HFR-PROTOCOL.md §6c, ADR); if the PR says `Closes #N`, after the merge that issue is closed by hand with `Done in #PR (merged as <sha>)` and checked closed (ORCHESTRATION)
 - [ ] Author model: … / Reviewer model: … (must differ)
 - [ ] Fixes or changes a legacy-app behaviour, adds or changes a gap row? A `### Ledger` section in this body (see `tooling/docs/README.md`) (no label to set; no entry: no section). The PR never touches `docs/CHANGELOG-LEGACY.md`, `docs/migration/GAP-LEGACY-VS-SWIFT.md`, `docs/changelog-legacy.d/` or `docs/migration/gap.d/` (the steward folds the entries after the merge).

@@ -1,11 +1,13 @@
 # The app tests of a PR run in three shards, one machine each (#954, #851). A line is « <shard> <suite> », a type of App/SwiftHFRTests:
 # shards 1 and 2 run the suites listed for them and nothing else, shard 3 runs every other test. So a new suite is in shard 3 with no
 # change here, and no test is in two shards or in none. Read by scripts/app_test_shards.py, which also checks the list.
-# Listed: the slowest suites of job 160269920282 (macos-26-intel, 2026-12-25), about 28 minutes of tests a shard.
+# Listed: slow suites, so that each shard had a third of the test time over the two runs of 2026-12-25 on macos-26-intel (jobs
+# 160269920282, and 160320745240, 160320745185, 160320745291). A suite's time varies up to six times between machines: do not tune it finer.
 # Never a suite with a quarantined test (.github/flaky-tests.txt): with `-only-testing`, xcodebuild ignores its `-skip-testing`.
 1 TopicFilterListHostedTests
 1 AppThemeTests
 1 ExperimentalRowLayoutRenderedTests
+1 ReaderAllowlistContrastWebTests
 2 SettingsInfoRowInlineRenderedTests
 2 ReaderDuoKeyboardColumnsHostedTests
 2 SidebarDetailHostedTests

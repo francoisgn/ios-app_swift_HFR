@@ -155,29 +155,42 @@ class WorkflowTests(unittest.TestCase):
             env = Path(folder) / "env"
             result = subprocess.run(["bash", str(ROOT / "scripts/select_xcode26.sh")], capture_output=True, text=True,
                                     env={**os.environ, "GITHUB_ENV": str(env), "APPLICATIONS_DIR": folder})
+            self.annotation = result.stdout.split(" title=")[0]
             return env.read_text().replace(folder, "") if env.exists() else f"exit {result.returncode}"
 
     def test_the_newest_xcode_26_of_the_image_is_selected_before_it_is_used(self):
         for name, key in (("ci.yml", "engine-apple"), ("ci.yml", "app-tests"), ("ci.yml", "app-release"), ("compile-check.yml", "compile")):
             block = self.jobs(name)[key]
             self.assertLess(block.index("        run: scripts/select_xcode26.sh\n"), block.index("- run: xcodebuild -version"), key)
-        for apps, expected in (
-            (["Xcode_26.0.1.app", "Xcode_26.5.app", "Xcode_26.6.app", "Xcode_26.4.1.app"], "Xcode_26.6.app"),
-            (["Xcode_26.9.app", "Xcode_26.10.app"], "Xcode_26.10.app"),
-            (["Xcode_26.6.app", "Xcode_26.7_beta.app", "Xcode_27.2.app", "Xcode.app"], "Xcode_26.6.app"),
+        for apps, expected, annotation in (
+            (["Xcode_26.0.1.app", "Xcode_26.5.app", "Xcode_26.6.app", "Xcode_26.4.1.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.9.app", "Xcode_26.10.app"], "Xcode_26.10.app", "::warning"),
+            (["Xcode_26.6.app", "Xcode_26.7_beta.app", "Xcode_27.2.app", "Xcode.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.6.app", "Xcode_26.6.1.app"], "Xcode_26.6.1.app", "::notice"),
+            (["Xcode_26.5.app"], "Xcode_26.5.app", "::warning"),
         ):
             self.assertEqual(self.selected_xcode(apps), f"DEVELOPER_DIR=/{expected}/Contents/Developer\n")
+            self.assertEqual(self.annotation, annotation, apps)
         self.assertEqual(self.selected_xcode(["Xcode_27.2.app"]), "exit 1")
 
     def test_the_app_jobs_outlast_their_steps(self):
         # A job limit under the sum of its steps' would cut a slow run that no step limit had stopped.
-        for key, unlimited in (("app-tests", 5), ("app-release", 67 + 14 + 5)):  # setup; the slowest Release build seen, a test build, setup
+        # In the Release job that includes the steps that never block: a cancelled job is red.
+        for key, count in (("app-tests", 1), ("app-release", 3)):
             block = self.jobs("ci.yml")[key]
             job = int(re.search(r"^    timeout-minutes: (\d+)", block, re.M)[1])
             steps = [int(m) for m in re.findall(r"^        timeout-minutes: (\d+)", block, re.M)]
-            self.assertEqual(len(steps), 1, key)
-            self.assertGreaterEqual(job, steps[0] + unlimited, key)
-            self.assertLessEqual(job, 120, key)
+            self.assertEqual(len(steps), count, key)
+            self.assertEqual(len(re.findall(r"xcodebuild (?:build|test)", block)), count, key)  # each long step has a limit
+            self.assertGreaterEqual(job, sum(steps) + 5, key)  # the setup
+            self.assertLessEqual(job, 150, key)
+
+    def test_the_release_build_counts(self):
+        block = self.jobs("ci.yml")["app-release"]
+        steps = dict(re.findall(r"\n      - name: ([^\n]+)\n(.*?)(?=\n      - |\Z)", block, re.S))
+        self.assertEqual({name for name, text in steps.items() if "continue-on-error: true" in text},
+                         {"Build the app and its tests for the quarantined ones (unsigned)", "Quarantined tests (reported, never blocking, #1571)"})
+        self.assertNotIn("continue-on-error", block.split("    steps:\n")[0])
 
 
 if __name__ == "__main__":
