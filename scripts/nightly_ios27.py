@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""The nightly iOS 27 run of dev-swift (.github/workflows/nightly-ios27.yml, #1149): what a night is worth, and who is told.
+"""The nightly runs of dev-swift, one per system: what a night is worth, and who is told.
+
+iOS 27 (nightly-ios27.yml, #1149) unless NIGHTLY_IOS is 26 (nightly-ios26.yml, #1172). Each has its own history and its own issue:
+neither ever reads, comments on or answers for the other.
 
   nightly_ios27.py plan             -> `run=true|false` for $GITHUB_OUTPUT: false when a scheduled night finds its commit already judged
-  nightly_ios27.py simulator        -> the simulator the App job of ci.yml picks (`simctl list devices --json` on stdin)
+  nightly_ios27.py simulator        -> the simulator the App job of ci.yml picks (`simctl list devices --json` on stdin); iOS 27 only
   nightly_ios27.py run <command...> -> runs a build or test command; writes `red=true` to $GITHUB_OUTPUT when it fails by itself, and
                                        `failures=[...]`, what its output names, also when it is stopped before its end
   nightly_ios27.py report           -> judges the finished run, writes the job summary and, when it is due, the one issue
 
 A run is judged from the jobs GitHub lists for it (the same reading for tonight and for the nights before), never from a
 job's conclusion alone: a step stopped at its time limit reads `failure`, exactly like a failed test.
-  green    both test jobs succeeded
+  green    every test job succeeded
   red      a test job ran its RED_STEP, a step that only runs on the `red=true` above, whether the log names a failure or not
   done     the plan found this commit already judged: nothing ran
   lost     no red, and a test job got no machine, or stopped before a result (stall, time limit, cancel): infrastructure
@@ -29,17 +32,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from issue_claims import all_comments, api  # noqa: E402  (GitHub REST through GITHUB_TOKEN)
 
 ROOT = Path(__file__).resolve().parent.parent
-WORKFLOW = "nightly-ios27.yml"
+IOS = os.environ.get("NIGHTLY_IOS", "27")
+WORKFLOW = f"nightly-ios{IOS}.yml"
 BRANCH = "dev-swift"
 # Names the workflow uses (scripts/tests/test_nightly_ios27.py holds the two together).
-TEST_JOBS = ("Nightly: HFRKit tests (macOS) + iOS 27 build", "Nightly: app build + tests (iOS 27 simulator)")
+# Test job -> the prefix of the variables its outputs reach the report in.
+VARIABLES = {
+    "27": {"Nightly: HFRKit tests (macOS) + iOS 27 build": "ENGINE", "Nightly: app build + tests (iOS 27 simulator)": "APP"},
+    "26": {"Nightly: app build + tests (iOS 26 simulator)": "APP"},
+}[IOS]
+TEST_JOBS = tuple(VARIABLES)
 PLAN_JOB, REPORT_JOB = "Nightly: plan", "Nightly: report"
 DONE_STEP = "This commit is already judged"
 RED_STEP = "Red: the command failed by itself"
 NIGHTS = 3  # nights in a row without a result before the issue says so, then again every NIGHTS nights
 BOT = "github-actions[bot]"
-MARKER = re.compile(r"^<!-- nightly-ios27: (red|green|lost) -->$", re.M)
-TITLE = "[SwiftHFR] The nightly iOS 27 run needs attention"
+MARKER = re.compile(rf"^<!-- nightly-ios{IOS}: (red|green|lost) -->$", re.M)
+TITLE = f"[SwiftHFR] The nightly iOS {IOS} run needs attention"
+WHY = {"27": "no required PR check replaces it once the PR checks leave Xcode 27 (#954)",
+       "26": "no PR check runs the whole app suite on iOS 26, the minimum system (#1172)"}[IOS]
 LABELS = ["type: bug", "priority: high", "difficulty: medium", "area: ci", "origin: infra", "status: needs-triage"]
 MAX_FAILURES, MAX_NAME = 40, 200
 
@@ -97,7 +108,7 @@ def run(command):
     if stopped or status < 0:
         if not stopped:
             write()
-        print(f"::warning title=Nightly iOS 27::stopped before its end; {len(found)} failure(s) named until then.")
+        print(f"::warning title=Nightly iOS {IOS}::stopped before its end; {len(found)} failure(s) named until then.")
         return 1
     if status:
         write(red="true")
@@ -176,7 +187,7 @@ def plan():
         try:
             go = not already_judged(os.environ["GITHUB_SHA"])
         except (OSError, KeyError, ValueError) as error:
-            print(f"::warning title=Nightly iOS 27::history unreadable ({type(error).__name__}): the tests run.")
+            print(f"::warning title=Nightly iOS {IOS}::history unreadable ({type(error).__name__}): the tests run.")
     write_output(run="true" if go else "false")
     return 0
 
@@ -224,15 +235,15 @@ def last_state(issue):
 def tell(state, text):
     """Comments on the open issue, or opens it; a green run only comments, once per return to green."""
     issue = open_issue()
-    text += f"\n\n<!-- nightly-ios27: {state} -->"
+    text += f"\n\n<!-- nightly-ios{IOS}: {state} -->"
     if issue:
         if state == "green" and last_state(issue) == "green":
             return
         api(f"issues/{issue['number']}/comments", "POST", {"body": text})
         print(f"commented on #{issue['number']}")
     elif state != "green":
-        summary = ("### Summary\n\nThe nightly iOS 27 run needs someone to look at it: no required PR check replaces it once the PR checks "
-                   "leave Xcode 27 (#954). Who reads this issue, and by when: docs/agents/ORCHESTRATION.md, « Nightly iOS 27 run ». Later "
+        summary = (f"### Summary\n\nThe nightly iOS {IOS} run needs someone to look at it: {WHY}. "
+                   f"Who reads this issue, and by when: docs/agents/ORCHESTRATION.md, « Nightly iOS {IOS} run ». Later "
                    "nights comment here; close it when the cause is fixed.\n\n"
                    "A red night can also come from the machine (a lost network, a simulator or test runner that hangs at launch): the "
                    "names and the end of the log tell. Such a night is not tried again by itself: re-run the scheduled run, which "
@@ -250,8 +261,8 @@ def report():
         time.sleep(10)
     state, tests = judge(jobs)
     # The jobs' own word wins over a list that does not show their red step yet: the next night would read it, and skip a red nobody was told.
-    for name, variable in zip(TEST_JOBS, ("ENGINE_RED", "APP_RED")):
-        if env.get(variable) == "true":
+    for name, prefix in VARIABLES.items():
+        if env.get(f"{prefix}_RED") == "true":
             state, tests[name] = "red", ("red", "failed")
     ref = re.sub(r"[^\w./-]", "_", env["GITHUB_REF_NAME"])
     where = f"`{ref}` at {env['GITHUB_SHA']}, [run]({env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']})"
@@ -260,8 +271,8 @@ def report():
     def show(line, names):
         lines.extend([line, "", "```text", *names, "```", ""] if names else [line])
 
-    for (name, (result, why)), variable in zip(tests.items(), ("ENGINE_FAILURES", "APP_FAILURES")):
-        names = named(variable)
+    for name, (result, why) in tests.items():
+        names = named(f"{VARIABLES[name]}_FAILURES")
         if result == "red" and not names:
             why += " by itself, and its log names no test and no build error: read the end of the log"
         elif result == "lost" and names:
@@ -273,12 +284,14 @@ def report():
     with open(env.get("GITHUB_STEP_SUMMARY") or os.devnull, "a", encoding="utf-8") as handle:
         handle.write(text + "\n")
     print(text)
-    if state == "red" or (state == "green" and ref == BRANCH):
+    if state == "red" and ref != BRANCH and env.get("TELL_ISSUE") == "false":
+        print(f"::warning title=Nightly iOS {IOS}::red; the nightly issue is not told, as asked for this run by hand.")
+    elif state == "red" or (state == "green" and ref == BRANCH):
         tell(state, text)
     elif state in ("lost", "unknown"):
-        print(f"::warning title=Nightly iOS 27::no result: {'lost to the infrastructure' if state == 'lost' else 'the run cannot be judged'}.")
+        print(f"::warning title=Nightly iOS {IOS}::no result: {'lost to the infrastructure' if state == 'lost' else 'the run cannot be judged'}.")
         if env["GITHUB_EVENT_NAME"] == "schedule" and (nights := lost_nights()) % NIGHTS == 0:
-            tell("lost", f"**No iOS 27 result for {nights} nights in a row**: iOS 27 is not covered. Tonight's run is below. A test that hangs every "
+            tell("lost", f"**No iOS {IOS} result for {nights} nights in a row**: iOS {IOS} is not covered. Tonight's run is below. A test that hangs every "
                          f"night looks the same as a stalled machine: compare the last test started in the logs.\n\n{text}")
     return 0
 
