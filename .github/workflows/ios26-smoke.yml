@@ -1,7 +1,7 @@
 name: iOS 26 smoke
 
-# The minimum system is iOS 26.0 (#1688). The required PR checks of ci.yml stay on the `xcode-27` runner (operator, 2026-12-08,
-# #1740); this one builds the whole app and its tests with the iOS 26 SDK (Xcode 26, the standard `macos-26` runner) for an iOS 26
+# The minimum system is iOS 26.0 (#1688). The required App job of ci.yml stays on the `xcode-27` runner (operator, 2026-12-26, #954; the
+# required HFRKit job is on `macos-26-intel`), and the whole app suite runs on iOS 26 at night only (nightly-ios26.yml, #1172); this one builds the whole app and its tests with the iOS 26 SDK (Xcode 26, the standard `macos-26` runner) for an iOS 26
 # simulator and runs a smoke subset: the hosted tests whose values depend on the system. Not a required check, never blocking: it
 # runs only on a PR that carries the label `ios26` (a macOS runner is the scarce resource, #477), ready or draft. It follows the
 # Mac CI workaround flag (#1637): flag on, no macOS runner.

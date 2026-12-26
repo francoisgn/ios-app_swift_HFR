@@ -1,0 +1,141 @@
+name: Nightly iOS 26
+
+# The whole app suite on Xcode 26 and an iOS 26 simulator, every night on dev-swift (#1172): the minimum system, which the App job of a
+# PR leaves to the few suites of ios26-smoke.yml. On Apple silicon: on Intel these tests were red more often than green, cause not established (#1187).
+# Same mechanism as nightly-ios27.yml, scripts/nightly_ios27.py, told by NIGHTLY_IOS which night it judges; its own issue. Not a required
+# check. Who reads it: docs/agents/ORCHESTRATION.md, « Nightly iOS 26 run ».
+# Left out on purpose: the HFRKit job, which every PR that changes the engine already runs on Xcode 26, and the Release build, since what
+# ships is built with Xcode 27.
+on:
+  schedule:
+    # Fires from the default branch (dev-swift) only. Four hours before the iOS 27 night (03:17 UTC), so the two seldom want machines
+    # together. GitHub started that one 7 hours late on 2026-12-25 and 26: with the same delay this one still ends in the Paris morning.
+    - cron: "17 23 * * *"
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Tell a red run on the nightly issue (untick it for a run on a work branch; dev-swift always tells)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  NIGHTLY_IOS: "26"
+
+concurrency:
+  group: nightly-ios26-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: "Nightly: plan"
+    if: github.repository == 'francoisgn/ios-app_swift_HFR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - id: plan
+        name: Does this commit need a run?
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: python3 scripts/nightly_ios27.py plan
+      # Read back by nightly_ios27.py: a run whose tests were skipped by this answer, not by a cancel.
+      - name: This commit is already judged
+        if: ${{ steps.plan.outputs.run == 'false' }}
+        run: echo "Nothing to run."
+
+  app:
+    name: "Nightly: app build + tests (iOS 26 simulator)"
+    needs: plan
+    # Runs when the plan failed: only a clear « no » skips.
+    if: ${{ !cancelled() && github.repository == 'francoisgn/ios-app_swift_HFR' && needs.plan.outputs.run != 'false' }}
+    runs-on: macos-26
+    # Limits, flags and quarantine as in the App job of ci.yml, which says why; its 115 minutes less the Release build.
+    timeout-minutes: 105
+    outputs:
+      red: ${{ steps.tests.outputs.red }}
+      failures: ${{ steps.tests.outputs.failures }}
+      quarantined: ${{ steps.quarantine.outputs.failures }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Select the newest Xcode 26 of the image
+        run: scripts/select_xcode26.sh
+      - run: xcodebuild -version && xcrun simctl list runtimes
+      - id: sim
+        name: Pick an iPhone simulator on iOS 26
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(xcrun simctl list devices available --json | python3 scripts/ios26_simulator.py)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - id: tests
+        name: Build and test on the simulator (unsigned)
+        timeout-minutes: 85
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        # `exec`, here and below: the wrapper itself gets the runner's stop signal, not a shell in front of it.
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          exec python3 scripts/nightly_ios27.py run \
+            xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
+      - id: quarantine
+        name: Quarantined tests (reported, never blocking, #1571)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SIMULATOR_ID: ${{ steps.sim.outputs.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py only)
+          only=()
+          while IFS= read -r line; do if [ -n "$line" ]; then only+=("$line"); fi; done <<< "$list"
+          if [ "${#only[@]}" -eq 0 ]; then echo "No quarantined test."; exit 0; fi
+          exec python3 scripts/nightly_ios27.py run \
+            xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
+            -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+      # How the report tells a red run from a stalled one: a step cut at its time limit also reads « failure », but it does not
+      # write `red`, so this step does not run.
+      - name: "Red: the command failed by itself"
+        if: ${{ always() && steps.tests.outputs.red == 'true' }}
+        run: echo "See the failed step."
+
+  report:
+    name: "Nightly: report"
+    needs: [plan, app]
+    if: ${{ always() && github.repository == 'francoisgn/ios-app_swift_HFR' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that writes. It reads the runs and jobs of this public repository, which needs no `actions` permission.
+    permissions: { contents: read, issues: write }
+    # One report at a time, whatever the branch, so two runs never open two issues.
+    concurrency:
+      group: nightly-ios26-report
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Judge the run, tell the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELL_ISSUE: ${{ inputs.issue }}  # empty on a scheduled night
+          # Test names and compiler lines: untrusted text, read from the environment only.
+          APP_RED: ${{ needs.app.outputs.red }}
+          APP_FAILURES: ${{ needs.app.outputs.failures }}
+          QUARANTINED_FAILURES: ${{ needs.app.outputs.quarantined }}
+        run: python3 scripts/nightly_ios27.py report

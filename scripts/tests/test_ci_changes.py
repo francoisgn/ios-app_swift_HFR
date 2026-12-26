@@ -24,7 +24,7 @@ def old(path):
         return True, True
     if path in (".github/flaky-tests.txt", "scripts/flaky_tests.py"):
         return True, False
-    if path == "scripts/select_xcode26.sh":  # the HFRKit job alone uses it (#954)
+    if path == "scripts/select_xcode26.sh":  # on a PR the HFRKit job alone uses it (#954); the iOS 26 night does too (#1172)
         return False, True
     if path.startswith("Packages/"):
         docs = path.lower().endswith(".md") and "/Resources/" not in path
@@ -89,6 +89,11 @@ class ClassifyTests(unittest.TestCase):
         for path in ci_changes.APP_ONLY_DRIVERS:
             with self.subTest(path=path):
                 self.assertEqual(ci_changes.classify([path]), (True, False))
+
+    def test_the_xcode_26_choice_drives_the_engine_job_alone(self):
+        # The iOS 26 night runs it too, but on dev-swift, never for a PR (#1172).
+        self.assertEqual({job for job, block in ci_changes.job_blocks(CI).items() if "scripts/select_xcode26.sh" in block}, {"engine-apple"})
+        self.assertEqual(ci_changes.classify(["scripts/select_xcode26.sh"]), (False, True))
 
     def test_the_ci_scripts_and_their_tests_start_nothing(self):
         for path in ("scripts/ci_scope.py", "scripts/ci_changes.py", "scripts/tests/test_ci_scope.py",
