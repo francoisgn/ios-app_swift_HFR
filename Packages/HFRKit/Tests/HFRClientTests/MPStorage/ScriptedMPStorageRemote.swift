@@ -125,6 +125,11 @@ enum MPStorageSyncFixture {
         MPStorageLocation(post: post, numreponse: MPStorageCapture.numreponse, editURL: URL(fileURLWithPath: "/edit"))
     }
 
+    /// The copy of a device that read `base` from the storage thread, with the edits made on it since.
+    static func synced(_ base: String, pending: String? = nil) -> MPStorageSyncCopy {
+        MPStorageSyncCopy(post: MPStorageCapture.post, base: base, basePost: MPStorageCapture.post, pending: pending)
+    }
+
     static func document(blocking names: [String] = [], flags: [MPStorageMPFlag] = []) throws -> MPStorageDocument {
         var document = try MPStorageCodec.decode(MPStorageCapture.storedText)
         for name in names { _ = try document.addBlocklistEntry(username: name, stamp: stamp) }

@@ -35,7 +35,7 @@ struct MPDarkTopicTests {
     @Test func withTheOptionOffTheStorageFunctionsStillWork() async throws {
         let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await Base.make(
-            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: false
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text, darkTopic: false
         )
         await fixture.model.start()
         #expect(fixture.model.isEnabled(.mpFlags))
@@ -51,7 +51,7 @@ struct MPDarkTopicTests {
 
     @Test func withTheOptionOnTheFlagsShow() async throws {
         let text = try Base.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
-        let fixture = try await Base.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
+        let fixture = try await Base.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text)
         await fixture.model.start()
         #expect(fixture.model.isEnabled(.mpFlags))
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")

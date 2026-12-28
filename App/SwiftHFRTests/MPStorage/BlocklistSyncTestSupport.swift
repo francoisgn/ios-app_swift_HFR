@@ -7,6 +7,12 @@ extension FakeMPStorageRemote {
     /// Another client wrote the document.
     func replaceText(_ newText: String) { text = newText }
 
+    /// The thread is gone, with its document: the next one is created empty.
+    func loseThread() {
+        thread = nil
+        text = Self.emptyDocument
+    }
+
     /// Saves merge with the forum's copy, as LOT-052's transport does.
     func mergeOnSave() { merges = true }
 
