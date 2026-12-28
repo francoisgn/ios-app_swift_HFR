@@ -40,14 +40,14 @@ extension ReaderDuoKeyboardColumnsHostedTests {
         try await leave(hosted, phase: phase, layouts: trip.away + [trip.layout])
         let onTheWayBack = Self.columns(hosted)
         await comeBack(hosted, phase: phase)
-        print("[1200] \(trip): \(before) -> \(onTheWayBack) -> \(Self.columns(hosted))")
+        print("[1200] \(trip.testDescription): \(before) -> \(onTheWayBack) -> \(Self.columns(hosted))")
         // Before the window is active: the list is not seen closing on return.
         #expect(onTheWayBack == before, "on the way back")
         #expect(Self.columns(hosted) == before)
         #expect(Self.reply(hosted) == trip.reply)
     }
 
-    /// A list column the member opened over the topic costs neither the composer nor its text.
+    /// A list column the member opened over the topic stays, and costs neither the composer nor its text.
     @Test(.enabled { await TestDevice.isPhone })
     func aListOpenedOnPurposeKeepsTheComposerAfterTheBackground() async throws {
         let phase = DuoWindowPhase()
@@ -61,7 +61,7 @@ extension ReaderDuoKeyboardColumnsHostedTests {
 
         try await leave(hosted, phase: phase, layouts: [.cover, .innerPortrait])
         await comeBack(hosted, phase: phase)
-        print("[1200] list opened on purpose: \(opened) -> \(Self.columns(hosted))")
+        #expect(Self.columns(hosted) == opened)
         #expect(Self.reply(hosted) == trip.reply)
     }
 

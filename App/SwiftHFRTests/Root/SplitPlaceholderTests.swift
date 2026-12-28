@@ -161,18 +161,21 @@ struct SplitPlaceholderTests {
     // MARK: The system's write while the window is away (#1200)
 
     @Test func aPhonesSplitWritesNothingWhileItsWindowIsAway() {
-        let cases: [(Bool, UIUserInterfaceIdiom, NavigationSplitViewVisibility)] = [
-            (true, .phone, .detailOnly), (false, .phone, .doubleColumn), (true, .pad, .doubleColumn), (false, .pad, .doubleColumn)
-        ]
-        for (isAway, idiom, written) in cases {
-            let stored = StoredVisibility()
-            let binding = DuoSplitColumns.splitBinding(
-                Binding(get: { stored.value }, set: { stored.value = $0 }), isAway: isAway, idiom: idiom
-            )
-            #expect(binding.wrappedValue == .detailOnly)
-            binding.wrappedValue = .doubleColumn
-            #expect(stored.value == written, "away \(isAway), \(idiom)")
-        }
+        #expect(storedAfterAWrite(isAway: true, idiom: .phone) == .detailOnly)
+        #expect(storedAfterAWrite(isAway: false, idiom: .phone) == .doubleColumn)
+        #expect(storedAfterAWrite(isAway: true, idiom: .pad) == .doubleColumn)
+        #expect(storedAfterAWrite(isAway: false, idiom: .pad) == .doubleColumn)
+    }
+
+    /// The stored visibility, `.detailOnly` at first, once the split wrote `.doubleColumn`.
+    private func storedAfterAWrite(isAway: Bool, idiom: UIUserInterfaceIdiom) -> NavigationSplitViewVisibility {
+        let stored = StoredVisibility()
+        let binding = DuoSplitColumns.splitBinding(
+            Binding(get: { stored.value }, set: { stored.value = $0 }), isAway: isAway, idiom: idiom
+        )
+        #expect(binding.wrappedValue == .detailOnly)
+        binding.wrappedValue = .doubleColumn
+        return stored.value
     }
 
     // MARK: `ReaderSlot.hasReader` is the one « has a reader » rule
