@@ -37,7 +37,8 @@ NOTE_END = " from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR
 ENGINE_NOTE = "// Logic" + NOTE_END
 APP_NOTE = "// UI and logic" + NOTE_END
 NOTES = {"Packages/HFRKit/": ENGINE_NOTE, "App/": APP_NOTE}  # the note of each folder that has one
-NOTE_LIKE = re.compile(r"//+\s*(Logic|UI and logic) from the legacy app\b")  # a note, well written or not
+# On the line under the copyright line, a comment that says this and is not the folder's note is a wrong note.
+CREDIT_WORDS = re.compile(r"\s*//.*(?:legacy app|rewritten for SwiftHFR)", re.IGNORECASE)
 TOOLS_VERSION = "// swift-tools-version"
 COMMENT = re.compile(r"\s*//+(.*)")
 LEGACY_SOURCE = r"(?:HFRswift/|SuperHFRplus/|Classes/|[\w+-]+\.(?:swift|mm|m|h)\b)"  # a legacy folder or file
@@ -67,17 +68,16 @@ def folder_note(path):
 
 
 def header(path, text):
-    """(copyright line, note) of the header where it belongs in `text`, the content of the file at `path`: the line is None
-    without a header, the note is None without one."""
+    """(copyright line, line under it) of the header where it belongs in `text`, the content of the file at `path`:
+    (None, "") without a header."""
     lines = text.split("\n")
     if MANIFEST.search(path):
         if not lines[0].startswith(TOOLS_VERSION):
-            return None, None
+            return None, ""
         lines = lines[1:]
     if len(lines) >= 2 and lines[0] == LICENCE_LINE and lines[1] in (DEFAULT_LINE, LEGACY_LINE):
-        note = lines[2] if len(lines) > 2 and lines[2] in NOTES.values() else None
-        return lines[1], note
-    return None, None
+        return lines[1], lines[2] if len(lines) > 2 else ""
+    return None, ""
 
 
 def swift_files(root, folder):
@@ -104,10 +104,11 @@ def main(argv=None):
             checked += 1
             # Bytes, not text mode: a CR or a byte-order mark is not the exact line. A broken symlink reads as empty.
             text = file.read_bytes().decode("utf-8", errors="replace") if file.is_file() else ""
-            port, (line, note) = is_port(text), header(path, text)
-            written = sum(1 for each in text.split("\n") if NOTE_LIKE.match(each))
-            placed = note is not None and line == DEFAULT_LINE and note == folder_note(path)
-            if written > (1 if placed else 0):
+            port, (line, under) = is_port(text), header(path, text)
+            placed = line == DEFAULT_LINE and under == folder_note(path)
+            # A note written exactly, anywhere but its place, or a near note in its place.
+            written = sum(each in NOTES.values() for each in text.split("\n"))
+            if written > (1 if placed else 0) or (line is not None and not placed and CREDIT_WORDS.match(under)):
                 misnoted.append(path)
             elif line is None:
                 wanted = (LEGACY_LINE, folder_note(path)) if port else (DEFAULT_LINE, None)

@@ -62,8 +62,8 @@ OG gris (LOT-193, `App/SwiftHFR/Themes/og-gris/`): colour tokens only, from the 
 
 SwiftHFR is rewritten in Swift, and builds on the legacy HFR+ / SuperHFR+ and HFRnow apps above. The header of each Swift file says what it takes from them ([CONTRIBUTING.md](CONTRIBUTING.md#licence-header-of-a-swift-file)):
 
-- **Engine** (`Packages/HFRKit`): logic from the legacy app, rewritten for SwiftHFR.
-- **App** (`App/`): UI and logic from the legacy app, rewritten for SwiftHFR.
+- **Engine** (`Packages/HFRKit`): where the header says so, logic from the legacy app, rewritten for SwiftHFR.
+- **App** (`App/`): where the header says so, UI and logic from the legacy app, rewritten for SwiftHFR.
 - **Reused code**: where the copyright line of a file names « the legacy authors in CREDITS.md », it takes over legacy code, tables or strings, even adapted.
 
 The legacy authors are those of the projects of the [lineage](#lineage).

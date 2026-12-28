@@ -244,6 +244,23 @@ class RewriteHeaderTests(unittest.TestCase):
             with self.subTest(text):
                 self.assert_fails(self.app, text, "wrong legacy note")
 
+    def test_a_third_line_that_is_nearly_a_note_is_refused(self):
+        for line in ("// UI from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn\n",
+                     "// logic and UI from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn\n",
+                     "// Rewritten for SwiftHFR by github.com/francoisgn\n", "/// Taken from the Legacy App.\n"):
+            for first in (HEADER, LEGACY_HEADER):
+                with self.subTest(line=line, first=first):
+                    self.assert_fails(self.app, first + line, "wrong legacy note")
+
+    def test_the_legacy_line_with_an_exact_note_is_refused(self):
+        for path, note in ((self.engine, ENGINE_NOTE), (self.app, APP_NOTE)):
+            with self.subTest(path):
+                self.assert_fails(path, LEGACY_HEADER + note, "wrong legacy note")
+
+    def test_a_comment_about_the_legacy_app_elsewhere_is_left_alone(self):
+        self.write(self.app, HEADER + "\n// Logic from the legacy app is described in the spec.\n")
+        self.assert_passes()
+
     def test_a_port_without_header_is_told_the_headers_of_its_folder(self):
         for path, note, other in ((self.engine, ENGINE_NOTE, APP_NOTE), (self.app, APP_NOTE, ENGINE_NOTE)):
             with self.subTest(path):

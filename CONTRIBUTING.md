@@ -88,7 +88,7 @@ A file that takes something from the legacy app says what (#1209):
    // UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
    ```
 
-In doubt between 1 and 2 or 3, choose 1. Test files follow the same rule. The check holds the form (a file whose comments say it is a port has one of the three, each note in its own folder); which one is right is the author's and the reviewer's call.
+In doubt between 1 and 2 or 3, choose 1. A legacy question, error, explanation or confirmation copied or lightly reworded counts as a reused string; a title or a button label alone does not. Test files follow the same rule. The check holds the form (a file whose comments say it is a port has one of the three, each note in its own folder); which one is right is the author's and the reviewer's call.
 
 ## 4. Pre-commit and ShellCheck
 
