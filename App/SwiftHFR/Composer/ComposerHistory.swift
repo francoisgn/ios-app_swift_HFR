@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The texts the composer's undo and redo go back to (#653): every change of the text is one step, as legacy records each
 /// change of `message` (`AnswerView.swift:624-635` @ 87fe0d1c), at most `limit` of them.
 ///

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import Foundation
 
 // Port of HFRswift/Swift/MessagesView.swift (the per-action entries built in the popup, `:1722-1775`) @ 2440d79.

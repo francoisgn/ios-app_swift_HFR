@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The app's one floating card (#693): the 12-pt rounded surface behind a banner or a progress panel. Every card goes through

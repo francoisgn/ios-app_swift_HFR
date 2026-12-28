@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // Derives the Dark and Tinted layers of a full-art icon from its Default 1024 px PNG (macOS, CoreImage).
 // Usage: swift tooling/icons/make-variants.swift App/SwiftHFR/Icon-NOEL-HFR.icon/Assets/Icon-NOEL-HFR_1024.png
 // Dark: same drawing, exposure lowered so it sits well on a dark Home Screen. Tinted: greyscale, which the system tints.

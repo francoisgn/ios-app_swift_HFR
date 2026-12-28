@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // HFR β's own wording (#944, operator 2026-12-13: no « as legacy » requirement; legacy's were « Répondre », « Éditer »,
 // « MP à <pseudo> », « Nouv. MP », « Nouv. Sujet »).
 import Foundation

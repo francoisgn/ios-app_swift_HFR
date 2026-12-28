@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// What a row's info line says: `leading` on the left, `trailing` on the right (#1551).

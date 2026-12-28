@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // Median of strongly orange pixels inside a rectangle: x0 y0 x1 y1
 import AppKit
 let a = CommandLine.arguments

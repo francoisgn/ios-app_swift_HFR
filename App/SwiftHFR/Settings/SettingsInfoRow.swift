@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The gap of a Réglages row between its trailing control and its ⓘ (#1457): Réglages › Expérimental's, which the operator chose

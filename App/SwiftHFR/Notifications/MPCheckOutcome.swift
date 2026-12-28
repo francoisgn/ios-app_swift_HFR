@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// How a background MP check ended (LOT-140), for tests and the log; it never carries a pseudo, a subject or a count.
 enum MPCheckOutcome: Sendable, Equatable {
     /// "Vérifier les messages" is set to Jamais.

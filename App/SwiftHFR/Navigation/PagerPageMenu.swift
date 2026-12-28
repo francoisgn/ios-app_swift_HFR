@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 /// What the « page x / y » pill's menu offers (#968, #980): the four steps and the typed entry, with the bounds that disable them.

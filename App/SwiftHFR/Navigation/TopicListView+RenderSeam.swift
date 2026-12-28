@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Test seam (#1015): a scroll (the large title leaving or coming back) must not rebuild the list, its section headers or its rows.

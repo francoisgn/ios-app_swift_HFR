@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Runs `operation` and, when it fails with `cancelled` while the calling task was not cancelled, runs it once more: the
 /// transport reports every `URLError.cancelled` as a cancellation, also one nobody asked for (issues #566, #1191). A second
 /// such failure is thrown as is; the caller shows it as a failure when its task is still not cancelled, never as "stopped", so

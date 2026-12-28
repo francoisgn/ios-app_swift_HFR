@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The « Ouvrir en plein écran par défaut » row of Réglages › Rédaction (#1034, operator 2026-12-13): the switch and an ⓘ that

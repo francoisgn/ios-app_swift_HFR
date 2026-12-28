@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 /// « Copier le lien », written once (#1547, family W of #836): one pasteboard form (the address as a string), one sentence. The

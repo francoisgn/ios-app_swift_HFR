@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // #1682: a tap on a personal smiley of a message, as legacy (the sheet is below; the pointer sits on its type).

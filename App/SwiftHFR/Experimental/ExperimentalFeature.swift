@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRStorage
 
 /// One option of Réglages › Expérimental (#903): code kept behind a switch, off by default; the default is not promised to be

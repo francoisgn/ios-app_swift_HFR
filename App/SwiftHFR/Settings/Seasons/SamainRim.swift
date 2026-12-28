@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The light rim Samain's art gets on a dark scheme (THEMES.md §4 rule 7): the purple witch and vampire measure about 2.3:1 against

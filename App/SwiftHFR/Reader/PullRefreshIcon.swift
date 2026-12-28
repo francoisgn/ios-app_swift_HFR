@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The refresh icon of a pull from either end of a page (#1207): it grows with the pull (`PullRefreshRule.scale`), turns while the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import Foundation
 
 /// The one rule for « type a page number » (#1548, family L2 of #836): the pager pill's alert, a row menu's prompt and the reader's

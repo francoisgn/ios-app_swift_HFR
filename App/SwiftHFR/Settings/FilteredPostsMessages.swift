@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import Foundation
 
 /// The words of the info bubble on « Filtrer les posts » in Réglages (#1072). The rules follow `FilteredPostsCriteria.keeps`

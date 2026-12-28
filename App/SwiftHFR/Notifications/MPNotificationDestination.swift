@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 // Port of HFRswift/Swift/Common.swift (MessagesNotificationNavigation) @ 87fe0d1c. Differences: a conversation's number next
 // to the legacy `destination = messages`, so a tap opens it (GAP-011; operator decision of 2026-11-07 on #230).
 /// Where a tap on an MP notification leads: a conversation, or the list.

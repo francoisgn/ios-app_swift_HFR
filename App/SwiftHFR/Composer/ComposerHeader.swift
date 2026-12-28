@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (composerHeader `:765-819`, composerCloseButtonStyle, composerDraftButtonStyle,

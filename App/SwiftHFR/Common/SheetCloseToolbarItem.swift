@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The close button of a sheet or full-screen panel (#1150): the system close symbol on the leading edge (HIG › Toolbars, › Sheets).

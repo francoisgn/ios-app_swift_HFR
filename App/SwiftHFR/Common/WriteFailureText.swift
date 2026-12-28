@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRNetwork
 
 /// The sentences shown when a write (reply, edit, vote, alert, login, flag) failed on the network or on an expired session

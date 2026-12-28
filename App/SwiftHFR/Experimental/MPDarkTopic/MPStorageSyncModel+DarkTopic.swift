@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import HFRModels
 
 // Legacy's flag write, added to the flags LOT-130 only read (#858); moved whenever MP storage is on, as legacy (#1727).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The « Navigateur par défaut » row of Réglages: the switch and an ⓘ that shows, under the row, where links open in each position

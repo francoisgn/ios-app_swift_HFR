@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import CoreGraphics
 
 /// The gap between a floating control and what it sits next to, one value for the app (operator decision of 2026-11-16 on

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 // New in SwiftHFR (#896, operator 2026-11-14): legacy's bar has four items (`RootTabIdentifier`, `Common.swift:25-30`). Off, the
