@@ -354,7 +354,7 @@ class IssueBodyRefs(unittest.TestCase):
 
     def test_a_mapped_an_unmapped_and_an_explicit_reference(self):
         body = (COPY + "#326 ezzz/HFRnow#255 francoisgn/ios-app_swift_HFR#255 #28 [#98](https://github.com/o/r/issues/98) "
-                "https://github.com/francoisgn/ios-app_swift_HFR/issues/900 [x](https://github.com/ezzz/HFRnow/issues/338)")
+                "https://github.com/francoisgn/ios-app_swift_HFR/issues/900 [#338](https://github.com/ezzz/HFRnow/issues/338)")
         got = issue_refs.localize(body).split("\n\n", 1)[1]
         self.assertEqual(got, "#262 #220 #255 ezzz/HFRnow#28 o/r#98 #900 #271")
 
@@ -379,6 +379,38 @@ class IssueBodyRefs(unittest.TestCase):
         self.assertEqual(sync_state.build(issues, [], lots)["capture"], {"1": "ezzz/HFRnow#28, #262"})
         lots = lots_of(md_row("001", 220))
         self.assertEqual(sync_state.build(issues, [], lots)["capture"], {"220": "#900"})
+
+    U = "https://github.com/francoisgn/ios-app_swift_HFR/issues/1007"
+
+    def unblocks(self, line, body_head=""):
+        actions, _ = self.sweep(body_head + f"### Blocked by\n\n- {line}\n", [issue(1007, "closed")])
+        return [a["issue"] for a in actions if a["kind"] == "unblock"]
+
+    def test_a_line_that_may_say_more_than_a_reference_keeps_the_issue_blocked(self):
+        u, c = self.U, self.U + "#issuecomment-1"
+        for line in (f"[the operator picks the signing team]({u})", f"[#1007]({c})", f"[the operator's call]({c})",
+                     f'[#1007]({u} "waits for the signing team")', f"[#1007 and the signing team]({u})", f"[1007]({u})",
+                     f"![the operator picks]({u})", f"[#900]({u})", c, f"<{c}>", f"#1007 ({c})", f"#1007 ({u}/files)",
+                     f"{u}/files", f"{u}?notification=1", "[#1007][team]", f"[the team][ref]\n\n[ref]: {u}", "[the team]",
+                     f"[the operator\npicks]({u})", "[ezzz/HFRnow#338 comment](https://github.com/ezzz/HFRnow/issues/338#issuecomment-2)"):
+            self.assertEqual(self.unblocks(line), [], line)
+
+    def test_a_link_or_url_that_is_only_the_reference_still_counts(self):
+        for line in (self.U, f"[#1007]({self.U})", f"[francoisgn/ios-app_swift_HFR#1007]({self.U}/)", f"#1007 (LOT-057)"):
+            self.assertEqual(self.unblocks(line), [271], line)
+
+    def test_a_link_kept_as_text_still_names_its_issue(self):
+        self.assertEqual(issue_refs.localize(f"[the capture]({self.U})"), f"[the capture]({self.U}) #1007")
+        self.assertEqual(issue_refs.localize(COPY + "[see #255](https://github.com/ezzz/HFRnow/issues/338)").split("\n\n", 1)[1],
+                         "[see #220](https://github.com/ezzz/HFRnow/issues/338) #271")
+
+    def test_classify_reports_a_needed_capture_without_a_mapped_number(self):
+        import classify_blocked
+        lots = lots_of(md_row("001", 2000))
+        issues = [issue(2000, labels=["type: lot", "status: blocked"], body=COPY + "### Captures needed\n\n- #28\n")]
+        row = classify_blocked.classify(issues, [], lots, {}, {})[0]
+        self.assertEqual(row["outcome"], "blocked")
+        self.assertIn("ezzz/HFRnow#28", row["blocked_by"])
 
     def test_classify_reads_the_same_numbers(self):
         import classify_blocked

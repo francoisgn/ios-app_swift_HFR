@@ -16,11 +16,16 @@ MAP = {int(k): v for k, v in json.loads((Path(__file__).resolve().parent / 'issu
 # The notice the copy put at the top of a description; a later rewrite may have moved it under new text (a <details> block)
 COPY = re.compile(r'(?m)^> Copied from ezzz/HFRnow issue \d')
 NAME = r'[\w.-]+/[\w.-]+'
+ISSUE_URL = rf'https://github\.com/({NAME})/(?:issues|pull)/(\d+)'
 TOKEN = re.compile(
-    rf'\[[^\]\n]*\]\(https://github\.com/({NAME})/(?:issues|pull)/(\d+)[^)\s]*\)'  # 1-2: a markdown link, its URL counts
-    rf'|https://github\.com/({NAME})/(?:issues|pull)/(\d+)(?:#[\w-]+)?'              # 3-4: a bare URL
-    rf'|(?<![\w/.-])({NAME})#(\d+)\b'                                                # 5-6: owner/repo#N
-    r'|(?<![\w/&])#(\d+)\b')                                                         # 7: a bare #N
+    # a markdown link on one line: its label, repository, number, what follows the number in the URL, its title
+    rf'\[([^\]\n]*)\]\({ISSUE_URL}([^)\s]*)([ \t]+"[^"\n]*")?\)'
+    # a URL that ends at the number: with a comment anchor, a sub-page or a query it points at more, left as text
+    rf'|{ISSUE_URL}/?(?![\w/?#-])'
+    rf'|(?<![\w/.-])({NAME})#(\d+)\b'                                                # owner/repo#N
+    r'|(?<![\w/&])#(\d+)\b')                                                         # a bare #N
+# A link label that is only a reference: `#N` or `owner/repo#N`
+LABEL = re.compile(rf'\s*((?:{NAME})?#\d+)\s*')
 
 
 def here(n):
@@ -35,18 +40,35 @@ def copied(body):
 
 def localize(body):
     """`body` with every reference to this repository as `#N`, to ezzz/HFRnow as `#M` (mapped) or `ezzz/HFRnow#N`, and to
-    another repository as `owner/repo#N`. A bare `#N` is an ezzz/HFRnow number from the copy notice on. Apply it once."""
+    another repository as `owner/repo#N`. A bare `#N` is an ezzz/HFRnow number from the copy notice on. Apply it once.
+
+    A markdown link or a URL becomes a reference only when it says nothing else. A link with words in its label, a title, a
+    comment anchor (or a label that disagrees with its URL) may say what is really awaited: it stays as text, so that a
+    `### Blocked by` line holding it is never closable, and the issue it links is named after it."""
     text = re.sub(r'\r\n?', '\n', body or '')
     notice = COPY.search(text)
 
-    def ref(m):
-        if m[7]:
-            return here(int(m[7])) if notice and m.start() >= notice.start() else m[0]
-        repo, n = m[1] or m[3] or m[5], int(m[2] or m[4] or m[6])
+    def name(repo, n):
         if repo == REPO:
             return f'#{n}'
         return here(n) if repo == OLD else f'{repo}#{n}'
-    return TOKEN.sub(ref, text)
+
+    def ref(m, old):
+        label, l_repo, l_n, tail, title, u_repo, u_n, repo, n, bare = m.groups()
+        if bare:
+            return here(int(bare)) if old else m[0]
+        if repo:
+            return name(repo, int(n))
+        if u_repo:
+            return name(u_repo, int(u_n))
+        target = name(l_repo, int(l_n))
+        label_ref = TOKEN.sub(lambda x: ref(x, old), label)
+        agrees = label.strip() == f'#{l_n}' or label_ref.strip() == target  # the label names the URL's own issue
+        if tail in ('', '/') and not title and LABEL.fullmatch(label) and agrees:
+            return target
+        kept = m[0].replace(f'[{label}]', f'[{label_ref}]', 1)
+        return kept if '#' in tail else f'{kept} {target}'
+    return TOKEN.sub(lambda m: ref(m, bool(notice) and m.start() >= notice.start()), text)
 
 
 def unmapped(text):

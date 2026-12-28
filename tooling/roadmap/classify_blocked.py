@@ -118,7 +118,9 @@ def classify(issues, pulls, lots, comments, ms):
     by_lot = {r['lot']: r for r in lots}
     lot_of = {r['issue']: r for r in lots}
     st = build(issues, pulls, lots)
-    capture = {int(k): [int(x[1:]) for x in v.split(', ')] for k, v in st['capture'].items()}
+    capture = {int(k): [int(x[1:]) for x in v.split(', ') if x.startswith('#')] for k, v in st['capture'].items()}
+    # a needed capture the map lacks (`ezzz/HFRnow#N`): a blocker of its own, never closed
+    lost = {int(k): issue_refs.unmapped(v) for k, v in st['capture'].items()}
 
     def state(n):
         if n in real:
@@ -174,7 +176,7 @@ def classify(issues, pulls, lots, comments, ms):
         blockers = [{'ref': x, 'state': state(x), 'title': title(x), 'from': sources[x]} for x in found]
         open_b = [b for b in blockers if b['state'] in ('open', 'unknown')]
         dropped = [b for b in blockers if b['state'].startswith('closed ') and b['state'] != 'closed']
-        free = list(FREE.get(n, []))
+        free = list(FREE.get(n, [])) + lost.get(n, [])
         read_by_hand = n in FREE or n in EXTRA_REFS or n in NOTES or n in EXCLUDE
         # a free-text line of the section that names no issue or lot is a blocker of its own unless it was read by hand
         unread = [x for x in blockers_of(raw) or [] if issue_refs.unmapped(x) or (not read_by_hand and says_more(x))]
