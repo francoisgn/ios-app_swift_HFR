@@ -148,6 +148,11 @@ class PortRuleTests(unittest.TestCase):
         "/// The pure edits, ported from the legacy engine.",
         "enum A {\n    /// Narrows the quote: a port of\n    /// `ReplyQuoteSelectionFormatter`.\n}",
         "// A.swift: port of SuperHFRplus/A.m.",
+        "/// Port of -[Forum getHFRID].",
+        "/// Port of legacy's rules.",
+        "// Port of Forum.m.",
+        "/// Port of Forum (`Classes/Forum.m`).",
+        "/// Port of Forum (Forum.m:34-60).",
     )
     NOT_PORTS = (
         "// Port of none @ 87fe0d1c: legacy has no such screen.",
@@ -157,6 +162,11 @@ class PortRuleTests(unittest.TestCase):
         "/// A port of 127.0.0.1 that refuses connections.",
         "/// The types are strings, numbers, arrays of ports; no URL.",
         "let note = \"Port of the legacy\"",
+        "/// Not ported from `Forum.m`.",
+        "/// This isn't a port of `Forum.m`.",
+        "/// This isn’t a port of `Forum.m`.",
+        "let a = 1 // Port of the legacy table.",
+        "/// A port of Forum (the listener's).",
     )
 
     def test_a_port_with_the_default_line_is_refused(self):

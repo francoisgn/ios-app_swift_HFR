@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 /// Static knowledge of HFR forums: which `cat` id each forum path maps to.
 ///
-/// The home page does not link `cat` ids, so the table is the only source (legacy `Forum.m:34-60`).
+/// The home page does not link `cat` ids, so the table is the only source.
+/// Port of `-[Forum getHFRID]` (`Classes/Forum.m:34-60` @ 87fe0d1c): the same rows.
 /// Lookups match paths exactly, as the legacy `isEqualToString:` comparisons did.
 public enum ForumCatalogue {
     /// Every known forum path, in legacy order. `ia` appears twice: relative and absolute (legacy `Forum.m:57-58`).

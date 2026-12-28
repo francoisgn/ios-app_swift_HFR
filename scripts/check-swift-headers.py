@@ -8,9 +8,10 @@ included), not only the changed ones, so a file added by any route is found. Run
 
 A file is a port of legacy code when a comment of it, anywhere in the file, says `port of`, `ported from` or `ports`
 (any case) followed by what was ported: a name in backticks, `-[…]`, `the …`, `legacy …`, a legacy folder (`HFRswift/`,
-`SuperHFRplus/`, `Classes/`) or a `.swift`, `.m`, `.h` or `.mm` file. The comment is a `//` or `///` line at the start
+`SuperHFRplus/`, `Classes/`) or a `.swift`, `.m`, `.h` or `.mm` file; a plain name counts when such a folder or file follows
+it in parentheses (`Port of X (Classes/X.m)`). The comment is a `//` or `///` line at the start
 of its line, and consecutive such lines are read as one, so the words may wrap. `Port of none`, `Port: none`,
-`not a port` and citing legacy code without those words do not make a port. A port takes the copyright line that also
+`not a port`, `isn't a port` and citing legacy code without those words do not make a port. A port takes the copyright line that also
 names the legacy authors; any other file takes the default line, or keeps theirs if it has it (code moved out of a port).
 
   python3 scripts/check-swift-headers.py [repository root]
@@ -28,9 +29,10 @@ DEFAULT_LINE = "// Copyright © 2026 github.com/francoisgn and the SwiftHFR cont
 LEGACY_LINE = DEFAULT_LINE + " and the legacy authors in CREDITS.md"
 TOOLS_VERSION = "// swift-tools-version"
 COMMENT = re.compile(r"\s*//+(.*)")
+LEGACY_SOURCE = r"(?:HFRswift/|SuperHFRplus/|Classes/|[\w+-]+\.(?:swift|mm|m|h)\b)"  # a legacy folder or file
 PORT = re.compile(
-    r"(?<!\bnot )(?<!\bnot a )\b(?:port of|ported from|ports)\s+"
-    r"(?:`|-\[|the\s|legacy\b|HFRswift/|SuperHFRplus/|Classes/|[\w+-]+\.(?:swift|mm|m|h)\b)",
+    r"(?<!\bnot )(?<!\bnot a )(?<!n't a )(?<!n’t a )\b(?:port of|ported from|ports)\s+"
+    rf"(?:`|-\[|the\s|legacy\b|{LEGACY_SOURCE}|[\w.]+\s+\(`?{LEGACY_SOURCE})",
     re.IGNORECASE,
 )
 
