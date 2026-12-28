@@ -126,7 +126,7 @@ def live_lots(lots, rows, dropped):
     return {l for l in lots if rows[l]['issue'] not in dropped}
 
 
-# ---------------------------------------------------------------- slides 3, 5 and 6 (#892)
+# ---------------------------------------------------------------- slides 3, 5 and 6 (ezzz/HFRnow#892)
 
 # Axes of the two radars (where test feedback concentrates, slide 5; the M5 categories, slide 6), in drawing order.
 AXES = ['lecteur', 'listes', 'composer', 'MP', 'navigation', 'réglages et thèmes', 'performance', 'autre']
@@ -166,8 +166,8 @@ def axis_of(title):
 MS_TAG = re.compile(r'^M([1-5])\b|\((?:[^()]*,\s*)?M([1-5])\)')
 LOT_TAG = re.compile(r'\bLOT-(\d{3})\b')
 FEAT_TAG = re.compile(r'\bFEAT-(\d{3})\b')
-FEAT_M4 = {16}  # docs/ROADMAP.md, Milestones: the FEAT items are M5, except FEAT-016 (LOT-147, M4, #237)
-REVIEW_ISSUES = (774, 775, 836, 326, 866)  # the end-of-M4 review trackers (#892), M4 work themselves
+FEAT_M4 = {16}  # docs/ROADMAP.md, Milestones: the FEAT items are M5, except FEAT-016 (LOT-147, M4, ezzz/HFRnow#237)
+REVIEW_ISSUES = (471, 472, 502, 262, 519)  # the end-of-M4 review trackers (ezzz/HFRnow#892), M4 work themselves
 REVIEW_PREFIX = 'm4-review: '
 EXPERIMENTAL = 'experimental'
 

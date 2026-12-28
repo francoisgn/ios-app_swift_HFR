@@ -17,7 +17,9 @@ sys.path.insert(0, str(ROADMAP / "weekly"))
 
 import generate  # noqa: E402
 import hygiene  # noqa: E402
+import issue_refs  # noqa: E402
 import m5  # noqa: E402
+import lot_issues  # noqa: E402
 import lots_from_md  # noqa: E402
 import sync_state  # noqa: E402
 import progress  # noqa: E402
@@ -28,7 +30,7 @@ NOW = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
 
 def md_row(lot, issue, deps="—", module="HFRParsing", model="Sonnet → Opus", scope="Scope", star=""):
-    return f"| LOT-{lot}{star} | {scope} | {module} | easy | {model} | {deps} | — | high | [#{issue}](https://github.com/ezzz/HFRnow/issues/{issue}) |\n"
+    return f"| LOT-{lot}{star} | {scope} | {module} | easy | {model} | {deps} | — | high | [#{issue}](https://github.com/{sync_state.REPO}/issues/{issue}) |\n"
 
 
 def lots_of(*rows):
@@ -146,7 +148,8 @@ class Boards(unittest.TestCase):
             self._closed_m5_assertions()
 
     def test_an_open_m5_lot_with_dependencies_done_goes_to_triage_like_any_lot(self):
-        with mock.patch.object(m5, "M5_OPEN", True):
+        # ON_HOLD emptied: the committed state.json holds lots on hold by their label, which is not what this checks
+        with mock.patch.object(m5, "M5_OPEN", True), mock.patch.object(generate, "ON_HOLD", set()):
             states = [generate.state(l)[1] for l in generate.M5 if not generate.done(l)]
         self.assertFalse(any(x.startswith("⏸️") for x in states))
 
@@ -202,38 +205,231 @@ class Boards(unittest.TestCase):
 
     def _closed_m5_assertions(self):
         self.assertTrue(all(m in ("M1", "M2", "M3", "M4") for m, _ in m5.FOLLOWUPS.values()))  # not lots: never M5-only
-        self.assertEqual(m5.FOLLOWUPS[432][0], "M4")
+        self.assertEqual(m5.FOLLOWUPS[311][0], "M4")
         text = generate.followups_block("M4")
-        self.assertIn("#432", text)
-        self.assertNotIn("#424", text)
+        self.assertIn("#311", text)
+        self.assertNotIn("#303", text)
         waiting = [l for l in generate.M5 if generate.state(l)[1].startswith("⏸️")]
         self.assertTrue(all(not generate.done(l) for l in waiting))
 
 
 class ThisRepository(unittest.TestCase):
-    """#1009: the tools act on this repository; a number from before 2026-12-11 stays an ezzz/HFRnow link (AGENTS.md §8)."""
+    """#1009, #1155: the tools act on this repository and link its issues."""
     HERE, OLD = "francoisgn/ios-app_swift_HFR", "ezzz/HFRnow"
 
     def test_the_tracker_tools_read_and_write_here(self):
         self.assertEqual((sync_state.REPO, hygiene.REPO), (self.HERE, self.HERE))
 
-    def test_rendered_boards_link_files_here_and_old_issue_numbers_there(self):
+    def test_rendered_boards_link_files_and_issues_here(self):
         import tempfile
+        rows = json.loads((ROADMAP / "lots.json").read_text(encoding="utf-8"))
+        lot_001 = next(r["issue"] for r in rows if r["lot"] == "LOT-001")
         with tempfile.TemporaryDirectory() as d:
-            for post, repo in (("324", self.OLD), ("4242", self.HERE)):  # the default board number, then one of this repository
+            for post in ("261", "4242"):  # the post-MVP board, then another board number
                 r = subprocess.run([sys.executable, str(ROADMAP / "render.py"), post, d], capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
-                text = "".join((Path(d) / n).read_text(encoding="utf-8") for n in ("post-mvp.md", "m1-166.md"))
-                self.assertIn(f"[#{post}](https://github.com/{repo}/issues/{post})", text)
+                text = "".join((Path(d) / n).read_text(encoding="utf-8") for n in ("post-mvp.md", "m1-132.md"))
+                self.assertIn(f"[#{post}](https://github.com/{self.HERE}/issues/{post})", text)
+                self.assertIn(f"[#132](https://github.com/{self.HERE}/issues/132)", text)  # the MVP board, ezzz/HFRnow#166
+                self.assertIn(f"[#281](https://github.com/{self.HERE}/issues/281)", text)  # the orchestrator's state, ezzz/HFRnow#368
+                self.assertIn(f"#{lot_001}", text)
                 self.assertIn(f"https://github.com/{self.HERE}/blob/dev-swift/AGENTS.md", text)
                 self.assertIn(f"https://raw.githubusercontent.com/{self.HERE}/dev-swift/docs/assets/", text)
                 self.assertNotRegex(text, rf"{self.OLD}/(blob/)?dev-swift")
-                self.assertIn(f"https://github.com/{self.OLD}/issues/166)", text)
-                self.assertIn(f"https://github.com/{self.OLD}/issues/368)", text)
+                # An ezzz/HFRnow link left on a board is a dated citation, written as one.
+                for label in re.findall(rf"\[([^\]]*)\]\(https://github\.com/{self.OLD}/", text):
+                    self.assertTrue(label.startswith(f"{self.OLD}#"), label)
+
+    def test_render_default_board_is_the_post_mvp_issue_of_this_repository(self):
+        # render.py writes on import and takes the output directory after the board number: read the default in its source
+        self.assertIn("else '261'", (ROADMAP / "render.py").read_text(encoding="utf-8"))
+
+
+class LotNumbers(unittest.TestCase):
+    """#1155: the lots carry this repository's issue numbers (AGENTS.md §8), checked against the issue titles."""
+
+    def setUp(self):
+        self.lots = json.loads((ROADMAP / "lots.json").read_text(encoding="utf-8"))
+        self.by_lot = {r["lot"]: r for r in self.lots}
+
+    def test_lots_json_holds_the_numbers_of_the_lot_issues_here(self):
+        got = {l: self.by_lot[l]["issue"] for l in ("LOT-001", "LOT-038", "LOT-048", "LOT-052", "LOT-062")}
+        self.assertEqual(got, {"LOT-001": 4, "LOT-038": 31, "LOT-048": 40, "LOT-052": 44, "LOT-062": 53})
+
+    def sweep(self, open_dep):
+        """LOT-052 (#44) depends on LOT-038 (#31), LOT-048 (#40) and LOT-062 (#53); its section names only #900."""
+        issues = [issue(44, labels=["type: lot", "status: blocked"], body="### Blocked by\n\n#900\n"),
+                  issue(31, "open" if open_dep else "closed"), issue(40, "closed"), issue(53, "closed"), issue(900, "closed")]
+        pulls = [pr(910, body="Closes #900", merged_at="2026-10-30T00:00:00Z")]
+        return hygiene.analyze(issues, pulls, self.lots, {}, NOW)
+
+    def test_an_unblock_is_refused_while_a_plan_dependency_is_open(self):
+        actions, _ = self.sweep(open_dep=True)
+        self.assertEqual([a for a in actions if a["kind"] == "unblock"], [])
+
+    def test_the_unblock_of_a_lot_names_its_lot(self):
+        actions, _ = self.sweep(open_dep=False)
+        self.assertEqual([(a["issue"], a["lot"]) for a in actions if a["kind"] == "unblock"], [(44, "LOT-052")])
+
+    def test_an_unrelated_issue_is_no_lot(self):
+        _, reports = hygiene.analyze([issue(78, labels=["type: chore", "status: ready"])], [], self.lots, {}, NOW)
+        self.assertNotIn("LOT-052", "\n".join(reports))
+
+
+class LotIssuesGuard(unittest.TestCase):
+    """#1155: offline, a lot row links this repository's issue of that lot, never another repository's."""
+
+    def problems(self, row, recorded):
+        return lot_issues.problems("## Phase 3 — engine\n\n" + HEAD + row, recorded)
+
+    def test_the_real_plan_and_record_agree(self):
+        text = (ROOT / "docs" / "LOTS.md").read_text(encoding="utf-8")
+        self.assertEqual(lot_issues.problems(text, lot_issues.load()), [])
+
+    def test_another_repository_is_refused(self):
+        row = md_row("001", 4).replace(sync_state.REPO, "ezzz/HFRnow")
+        self.assertIn("LOT-001", "\n".join(self.problems(row, {"LOT-001": 4})))
+
+    def test_a_label_that_differs_from_the_url_is_refused(self):
+        row = md_row("001", 4).replace("[#4]", "[#38]")
+        self.assertIn("LOT-001", "\n".join(self.problems(row, {"LOT-001": 4})))
+
+    def test_a_number_that_is_not_that_lot_s_issue_is_refused(self):
+        self.assertIn("LOT-001", "\n".join(self.problems(md_row("001", 38), {"LOT-001": 4})))
+
+    def test_a_row_without_a_record_is_refused(self):
+        self.assertIn("--fetch", "\n".join(self.problems(md_row("999", 5), {})))
+
+    def test_two_lots_on_one_issue_are_refused(self):
+        out = lot_issues.problems("## P\n\n" + HEAD + md_row("001", 4) + md_row("002", 4), {"LOT-001": 4, "LOT-002": 4})
+        self.assertIn("#4", "\n".join(out))
+
+    def test_the_record_is_read_from_lot_issue_titles(self):
+        def lot(n, title, kind="type: lot"):
+            return {**issue(n, labels=[kind]), "title": title}
+        found = lot_issues.from_issues([lot(4, "LOT-001: Fixture kit"), lot(5, "[SwiftHFR] LOT-002: Oracle"),
+                                        lot(6, "[SwiftHFR] LOT-001 follow-up: x"), lot(7, "LOT-001: bug", "type: bug"),
+                                        {**lot(8, "LOT-003: a PR"), "pull_request": {}}])
+        self.assertEqual(found, {"LOT-001": 4, "LOT-002": 5})
+        with self.assertRaises(ValueError):
+            lot_issues.from_issues([lot(4, "LOT-001: a"), lot(9, "LOT-001: b")])
 
 
 def claim(session, verb="claim", association="OWNER"):
     return {"body": f"/{verb} {session}", "author_association": association, "created_at": "2026-10-31T00:00:00Z"}
+
+
+COPY = "> Copied from ezzz/HFRnow issue 338, opened by x on 2026-10-29. References like #123 keep their ezzz/HFRnow numbers.\n\n"
+
+
+class IssueBodyRefs(unittest.TestCase):
+    """#1155, review of #1211: a copied description keeps ezzz/HFRnow numbers (338 is #271, 255 is #220, 326 is #262)."""
+
+    def sweep(self, body, others, labels=("status: blocked",), n=271):
+        issues = [issue(n, labels=list(labels), body=body)] + others
+        pulls = [pr(1300 + i["number"], body=f"Closes #{i['number']}", merged_at="2026-10-30T00:00:00Z")
+                 for i in others if i["state"] == "closed"]
+        return hygiene.analyze(issues, pulls, [], {}, NOW)
+
+    def test_old_numbers_of_a_copy_are_translated_and_it_is_never_unblocked(self):
+        # #255 and #326 here are unrelated issues, closed; the blockers are LOT-165 (#220, open) and #262
+        actions, reports = self.sweep(COPY + "### Blocked by\n\n- #255\n- #326\n\n---\n_Generated by [x](y)_\n",
+                                      [issue(255, "closed"), issue(326, "closed"), issue(220), issue(262, "closed")])
+        self.assertEqual([a for a in actions if a["kind"] == "unblock"], [])
+        text = "\n".join(reports)
+        self.assertIn("#220 (open)", text)
+        self.assertIn("#262 (closed)", text)
+        self.assertNotIn("Generated by", text)
+
+    def test_a_copy_is_not_unblocked_even_when_every_translated_blocker_is_closed(self):
+        actions, reports = self.sweep(COPY + "### Blocked by\n\n- #255\n", [issue(220, "closed")])
+        self.assertEqual(actions, [])
+        self.assertTrue(any("#271" in r and "#220 (closed)" in r and "by hand" in r for r in reports), reports)
+
+    def test_a_description_rewritten_above_the_copied_one_is_still_a_copy(self):
+        body = "New text.\n\n<details>\n\n" + COPY + "### Blocked by\n\n- #255\n\n</details>\n"
+        actions, reports = self.sweep(body, [issue(255, "closed"), issue(220)])
+        self.assertEqual(actions, [])
+        self.assertTrue(any("#220 (open)" in r for r in reports), reports)
+
+    def test_a_mapped_an_unmapped_and_an_explicit_reference(self):
+        body = (COPY + "#326 ezzz/HFRnow#255 francoisgn/ios-app_swift_HFR#255 #28 [#98](https://github.com/o/r/issues/98) "
+                "https://github.com/francoisgn/ios-app_swift_HFR/issues/900 [#338](https://github.com/ezzz/HFRnow/issues/338)")
+        got = issue_refs.localize(body).split("\n\n", 1)[1]
+        self.assertEqual(got, "#262 #220 #255 ezzz/HFRnow#28 o/r#98 #900 #271")
+
+    def test_new_text_above_a_copy_and_an_issue_written_here_keep_their_numbers(self):
+        self.assertEqual(issue_refs.localize("#255 ezzz/HFRnow#255"), "#255 #220")
+        self.assertTrue(issue_refs.localize("#202\n\n" + COPY + "#255").startswith("#202\n"))
+
+    def test_an_unmapped_number_is_reported_and_never_closed(self):
+        for body in (COPY + "### Blocked by\n\n- #28\n", "### Blocked by\n\n- ezzz/HFRnow#28\n"):
+            actions, reports = self.sweep(body, [issue(28, "closed")])
+            self.assertEqual(actions, [], body)
+            self.assertTrue(any("ezzz/HFRnow#28" in r and "not in" in r for r in reports), (body, reports))
+
+    def test_an_explicit_reference_in_an_issue_written_here_unblocks(self):
+        actions, _ = self.sweep("### Blocked by\n\n- ezzz/HFRnow#255\n", [issue(220, "closed")])
+        self.assertEqual([(a["kind"], a["issue"], a["pr"]) for a in actions if a["kind"] == "unblock"], [("unblock", 271, 1520)])
+
+    def test_captures_of_a_copy_are_translated_both_ways(self):
+        lots = lots_of(md_row("001", 1), md_row("002", 2))
+        issues = [issue(1, body=COPY + "### Captures needed\n\n- #326\n- #28\n"), issue(2), issue(262, labels=["host: mac"]),
+                  issue(326, labels=["host: mac"]), issue(900, labels=["host: mac"], body=COPY + "### Wanted by\n\n#255\n"), issue(220)]
+        self.assertEqual(sync_state.build(issues, [], lots)["capture"], {"1": "ezzz/HFRnow#28, #262"})
+        lots = lots_of(md_row("001", 220))
+        self.assertEqual(sync_state.build(issues, [], lots)["capture"], {"220": "#900"})
+
+    U = "https://github.com/francoisgn/ios-app_swift_HFR/issues/1007"
+
+    def unblocks(self, line, body_head=""):
+        actions, _ = self.sweep(body_head + f"### Blocked by\n\n- {line}\n", [issue(1007, "closed")])
+        return [a["issue"] for a in actions if a["kind"] == "unblock"]
+
+    def test_a_line_that_may_say_more_than_a_reference_keeps_the_issue_blocked(self):
+        u, c = self.U, self.U + "#issuecomment-1"
+        for line in (f"[the operator picks the signing team]({u})", f"[#1007]({c})", f"[the operator's call]({c})",
+                     f'[#1007]({u} "waits for the signing team")', f"[#1007 and the signing team]({u})", f"[1007]({u})",
+                     f"![the operator picks]({u})", f"[#900]({u})", c, f"<{c}>", f"#1007 ({c})", f"#1007 ({u}/files)",
+                     f"{u}/files", f"{u}?notification=1", "[#1007][team]", f"[the team][ref]\n\n[ref]: {u}", "[the team]",
+                     f"[the operator\npicks]({u})", "[ezzz/HFRnow#338 comment](https://github.com/ezzz/HFRnow/issues/338#issuecomment-2)"):
+            self.assertEqual(self.unblocks(line), [], line)
+
+    def test_a_link_or_url_that_is_only_the_reference_still_counts(self):
+        for line in (self.U, f"[#1007]({self.U})", f"[francoisgn/ios-app_swift_HFR#1007]({self.U}/)", f"#1007 (LOT-057)"):
+            self.assertEqual(self.unblocks(line), [271], line)
+
+    def test_a_link_kept_as_text_still_names_its_issue(self):
+        self.assertEqual(issue_refs.localize(f"[the capture]({self.U})"), f"[the capture]({self.U}) #1007")
+        self.assertEqual(issue_refs.localize(COPY + "[see #255](https://github.com/ezzz/HFRnow/issues/338)").split("\n\n", 1)[1],
+                         "[see #220](https://github.com/ezzz/HFRnow/issues/338) #271")
+
+    def test_classify_reports_a_needed_capture_without_a_mapped_number(self):
+        import classify_blocked
+        lots = lots_of(md_row("001", 2000))
+        issues = [issue(2000, labels=["type: lot", "status: blocked"], body=COPY + "### Captures needed\n\n- #28\n")]
+        row = classify_blocked.classify(issues, [], lots, {}, {})[0]
+        self.assertEqual(row["outcome"], "blocked")
+        self.assertIn("ezzz/HFRnow#28", row["blocked_by"])
+
+    def test_classify_reads_the_same_numbers(self):
+        import classify_blocked
+        issues = [issue(271, labels=["status: blocked"], body=COPY + "### Blocked by\n\n- #255\n- #326\n"),
+                  issue(255, "closed"), issue(326, "closed"), issue(220), issue(262, "closed")]
+        row = classify_blocked.classify(issues, [], [], {}, {})[0]
+        self.assertEqual(sorted(b["ref"] for b in row["blockers"]), [220, 262])
+
+
+class LotsJsonCurrent(unittest.TestCase):
+    def test_lots_json_is_what_the_plan_generates(self):
+        rows = lots_from_md.parse((ROOT / "docs" / "LOTS.md").read_text(encoding="utf-8"))
+        self.assertEqual(rows, json.loads((ROADMAP / "lots.json").read_text(encoding="utf-8")))
+
+    def test_a_lot_issue_missing_from_the_plan_is_reported_and_never_unblocked(self):
+        issues = [issue(1, "closed"), issue(2000, labels=["type: lot", "status: blocked"], body="### Blocked by\n\n#1\n")]
+        actions, reports = hygiene.analyze(issues, [pr(10, body="Closes #1", merged_at="2026-10-30T00:00:00Z")], [], {}, NOW)
+        self.assertEqual(actions, [])
+        self.assertTrue(any("#2000" in r and "lots.json" in r for r in reports), reports)
 
 
 class Hygiene(unittest.TestCase):
@@ -1118,12 +1314,12 @@ class WeeklyCounts(unittest.TestCase):
 
     def test_parity_work_takes_the_newest_pr_of_an_issue(self):
         import build
-        issues = [{"number": 1832, "title": "[SwiftHFR] Reader CSS", "state": "open", "labels": [{"name": "status: claimed"}]}]
-        prs = [{"number": 10, "body": "Refs #1832", "state": "closed", "merged_at": "2026-12-01T00:00:00Z"},
-               {"number": 20, "body": "Closes #1832", "state": "open", "merged_at": None},
-               {"number": 30, "body": "mentions #18320 only", "state": "open", "merged_at": None}]
+        issues = [{"number": 979, "title": "[SwiftHFR] Reader CSS", "state": "open", "labels": [{"name": "status: claimed"}]}]
+        prs = [{"number": 10, "body": "Refs #979", "state": "closed", "merged_at": "2026-12-01T00:00:00Z"},
+               {"number": 20, "body": "Closes #979", "state": "open", "merged_at": None},
+               {"number": 30, "body": "mentions #9790 only", "state": "open", "merged_at": None}]
         r = build.parity_work(issues, prs)
-        self.assertEqual((r[0]["n"], r[0]["status"], r[0]["pr"]), (1832, "réclamé", (20, "ouverte")))
+        self.assertEqual((r[0]["n"], r[0]["status"], r[0]["pr"]), (979, "réclamé", (20, "ouverte")))
 
     def test_gap_classes_merge_the_engine_only_row_and_skip_the_total(self):
         txt = "## Counts\n\n| Gap | Rows |\n|---|---|\n| same | 2 |\n| ported with changes | 3 |\n| ported with changes (engine only) | 1 |\n| **Total** | **6** |\n"
@@ -1134,6 +1330,8 @@ class WeeklyCounts(unittest.TestCase):
         self.assertEqual([k for k, *_ in build.EXPERIMENTAL], [c for c, _ in build.experimental_cases()])
         self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
         out = build.slide_experimental({"captures": {"searchTab": "assets/x.png"}})
+        for n in (531, 579, 540, 537, 919, 958):  # the enum's ezzz/HFRnow numbers, as issues of this repository
+            self.assertIn(f"<u>#{n}</u>", out)
         self.assertIn('src="assets/x.png"', out)
         self.assertIn('<div class="ph cap"><img src="assets/x.png"', out)  # a capture: unframed
         self.assertIn('<div class="ph">', out)  # a screen plan keeps the phone frame
