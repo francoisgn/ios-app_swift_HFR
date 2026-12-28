@@ -1,6 +1,7 @@
 import HFRModels
 import HFRNetwork
 import HFRStorage
+import Observation
 @testable import SwiftHFR
 import SwiftUI
 import Testing
@@ -36,8 +37,11 @@ struct DuoComposerHost {
         try await open(layout: layout, tab: categories ? .categories : .favorites)
     }
 
-    /// The roots in `layout`, a topic of `tab` open (a conversation in Messages), its page shown with its reply form.
-    static func open(layout: ReaderDuoDockedComposerHostedTests.Layout, tab: Tab) async throws -> DuoComposerHost {
+    /// The roots in `layout`, a topic of `tab` open (a conversation in Messages), its page shown with its reply form; with `phase`,
+    /// the test sends the window away and back (#1200).
+    static func open(
+        layout: ReaderDuoDockedComposerHostedTests.Layout, tab: Tab, phase: DuoWindowPhase? = nil
+    ) async throws -> DuoComposerHost {
         let categories = tab == .categories
         let data = FakeDataSource()
         data.favoritesHandler = { _ in FavoritesPage(sections: [favoriteSection(13, (1...3).map { favoriteTopic($0) })]) }
@@ -54,7 +58,7 @@ struct DuoComposerHost {
         let drafts = DraftStore(persistence: InMemoryDraftPersistence())
         let box = DuoFramesBox()
         let window = try hostedWindow(root: root, environment: environment(data: data, pages: pages, drafts: drafts), box: box,
-                                      layout: layout)
+                                      layout: layout, phase: phase)
         let navigation = categories ? root.categories : root.favorites
         let shownReader: @MainActor () -> TopicReaderModel?
         switch tab {
@@ -75,7 +79,8 @@ struct DuoComposerHost {
     }
 
     private static func hostedWindow(
-        root: RootModel, environment: AppEnvironment, box: DuoFramesBox, layout: ReaderDuoDockedComposerHostedTests.Layout
+        root: RootModel, environment: AppEnvironment, box: DuoFramesBox, layout: ReaderDuoDockedComposerHostedTests.Layout,
+        phase: DuoWindowPhase?
     ) throws -> UIWindow {
         var view = AnyView(RootLayout(model: root, environment: environment)
             .environment(\.composerLayoutProbe, box.probe)
@@ -88,6 +93,7 @@ struct DuoComposerHost {
             view = AnyView(view.environment(\.rootLayoutIdiom, .phone).environment(\.tabSplitIdiom, .phone)
                 .environment(\.rootLayoutModelIdentifier, "iPhone18,1"))
         }
+        if let phase { view = AnyView(DuoPhaseHost(phase: phase, content: view)) }
         let controller = UIHostingController(rootView: view)
         window.rootViewController = controller
         shape(window, controller, as: layout)
@@ -161,6 +167,12 @@ struct DuoComposerHost {
         )
     }
 
+    /// Lays the window out again as `layout`, as a rotation, a fold or an app-switcher snapshot does.
+    func layOut(as layout: ReaderDuoDockedComposerHostedTests.Layout) throws {
+        Self.shape(window, try #require(window.rootViewController), as: layout)
+        window.layoutIfNeeded()
+    }
+
     /// The window's size and size classes for `layout` (LOT-147's measured windows); on the Duo simulator the cover is its own
     /// screen, left as it is.
     private static func shape(_ window: UIWindow, _ controller: UIViewController, as layout: ReaderDuoDockedComposerHostedTests.Layout) {
@@ -173,7 +185,7 @@ struct DuoComposerHost {
         if layout == .cover, ReaderDuoDockedComposerHostedTests.isAFoldable { return }
         window.frame = CGRect(origin: .zero, size: size)
         // The cover's column as a side inset (`CoverScreenThumbActionsTests`).
-        if layout == .cover { controller.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44) }
+        controller.additionalSafeAreaInsets = layout == .cover ? UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44) : .zero
         controller.traitOverrides.horizontalSizeClass = horizontal
         controller.traitOverrides.verticalSizeClass = .regular
     }
@@ -249,6 +261,27 @@ extension DuoComposerHost {
             queue.append(contentsOf: controller.children)
         }
         return nil
+    }
+}
+
+/// The window's scene phase, set by a test that sends it to the background and back (#1200).
+@MainActor
+@Observable
+final class DuoWindowPhase {
+    var value: ScenePhase = .active
+    var fixes: Set<String> = [] // MEASUREMENT (#1200)
+}
+
+/// The roots under `phase`, with the tracking `RootNavigationView` puts above them.
+private struct DuoPhaseHost<Content: View>: View {
+    let phase: DuoWindowPhase
+    let content: Content
+
+    var body: some View {
+        content
+            .tracksSceneAway { false }
+            .environment(\.scenePhase, phase.value)
+            .environment(\.probe1200, phase.fixes)
     }
 }
 

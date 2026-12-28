@@ -20,6 +20,9 @@ struct RootSidebarView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// The reader's docked composer, which the sidebar and list columns must not tear down (#1568, modern composer only).
     @State private var leaveGuard = DockedComposerLeaveGuard()
+    @Environment(\.probe1200) private var probe
+    @Environment(\.sceneIsAway) private var isAway
+    @State private var leftVisibility: NavigationSplitViewVisibility?
     /// The Duo portrait rule (`DuoSplitColumns.prefersDetailOnlyTopic`), measured by `RootLayout`, which outlives a fold.
     private let detailOnlyTopic: Bool
 
@@ -43,18 +46,37 @@ struct RootSidebarView: View {
             .filteredPosts(model.readerFiltering, reader: environment.reader)
             // The system writes `.detailOnly` itself when the sidebar overlay of the Duo's portrait closes over a destination with no
             // topic: a placeholder alone, full width, with nothing to follow it up (#1872).
-            .onChange(of: visibility) { _, _ in ensureVisibleList() }
+            .onChange(of: visibility) { old, new in
+                if probe != nil { print("[1200]   visibility \(Self.name(old)) -> \(Self.name(new)), away \(isAway)") }
+                ensureVisibleList()
+            }
+            .onChange(of: isAway) { _, away in
+                if probe != nil { print("[1200]   sidebar away \(away), visibility \(Self.name(visibility))") }
+                guard probe?.contains("visibility") == true else { return }
+                if away { leftVisibility = visibility } else if let leftVisibility { visibility = leftVisibility }
+            }
             // Legacy re-runs `ensureVisibleIPadListIfNeeded` on both size classes and on appear (`MainWindow.swift:1727, 1743, 2515`
             // @ 87fe0d1c).
             .onChange(of: horizontalSizeClass) { _, _ in ensureVisibleList() }
             .onChange(of: verticalSizeClass) { _, _ in ensureVisibleList() }
             .onAppear { ensureVisibleList() }
             .onChange(of: detailLayout) { old, new in
+                if probe != nil { print("[1200]   rule \(old.detailOnlyTopic) -> \(new.detailOnlyTopic), away \(isAway)") }
                 visibility = DuoSplitColumns.visibility(
                     visibility, detailOnlyTopic: new.detailOnlyTopic, wasDetailOnlyTopic: old.detailOnlyTopic, hasTopic: new.hasTopic,
                     destinationChanged: old.destination != new.destination
                 )
             }
+    }
+
+    private static func name(_ visibility: NavigationSplitViewVisibility) -> String {
+        switch visibility {
+        case .all: "all"
+        case .detailOnly: "detailOnly"
+        case .doubleColumn: "doubleColumn"
+        case .automatic: "automatic"
+        default: "other"
+        }
     }
 
     private func ensureVisibleList() {
