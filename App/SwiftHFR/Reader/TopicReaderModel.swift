@@ -87,6 +87,10 @@ final class TopicReaderModel {
     /// The owed reload started when the last composer closed (tests await it).
     @ObservationIgnored private(set) var owedTask: Task<Void, Never>?
 
+    /// The message the web view last reported at the top of the screen, whoever reads (LOT-145); `readingPlace` checks that the page
+    /// still holds it.
+    var readingPost: Int?
+
     /// Where reading positions go (LOT-111); nil when logged out or in a preview.
     @ObservationIgnored var positions: (any ReaderPositionRecording)?
     /// Places the legacy reply draft the import left for this topic when a page of it is delivered (LOT-158); nil when logged
@@ -136,7 +140,7 @@ final class TopicReaderModel {
     /// A reader view shows this reader (`onAppear(viewer:)` until that viewer's `viewDidDisappear`): only then is a wait
     /// watched, so a wait left off screen never comes back as a stale timeout (Fable, #786), and a model no view shows (tests,
     /// which have no web view to make a page ready) never times out.
-    private var isOnScreen = false
+    private(set) var isOnScreen = false
 
     /// How many readers a followed link stacked below this one: 0 for a reader opened from a list, the opener's plus one for a
     /// reader a link pushed (legacy `navigationDepth`, `MessagesView.swift:4021, 4720` @ 87fe0d1c; #682). The title shows it from 1.
@@ -144,18 +148,20 @@ final class TopicReaderModel {
 
     /// A reader that will open `target`; nothing is fetched before `onAppear()`. With `opensAtLastMessage` the first load
     /// (and "Réessayer" after its failure) opens at the page's last message like a reply does, for a link that stands for
-    /// "the latest message" (legacy `#bas`) rather than for a message of its own.
+    /// "the latest message" (legacy `#bas`) rather than for a message of its own. With `opensAtMessage` it opens at that message,
+    /// or the first one after it, as a reload after an edit does: no separator (a reading brought back, LOT-145).
     init(
         target: ReaderTarget,
         title: String = "",
         source: any TopicPageSource,
         opensAtLastMessage: Bool = false,
+        opensAtMessage: Int? = nil,
         depth: Int = 0,
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
     ) {
         self.depth = max(depth, 0)
         self.requested = target
-        self.requestedAnchor = opensAtLastMessage ? .lastMessage : .target
+        self.requestedAnchor = opensAtLastMessage ? .lastMessage : opensAtMessage.map(AnchorRule.message) ?? .target
         self.initialTitle = title
         self.source = source
         self.renderOptions = renderOptions

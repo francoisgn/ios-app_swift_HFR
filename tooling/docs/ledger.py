@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'common'))
 import pr_refs  # noqa: E402  (tooling/common/pr_refs.py: the claim check and the sweep read the same lines)
 import fold  # noqa: E402  (tooling/docs/fold.py)
 
-REPO = 'ezzz/HFRnow'
+REPO = 'francoisgn/ios-app_swift_HFR'
 BRANCH_PREFIX = 'docs/ledger-'
 LEDGER_FILES = ('docs/CHANGELOG-LEGACY.md', 'docs/migration/GAP-LEGACY-VS-SWIFT.md')
 LEDGER_DIRS = ('docs/changelog-legacy.d/', 'docs/migration/gap.d/')

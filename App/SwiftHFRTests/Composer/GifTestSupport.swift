@@ -51,6 +51,28 @@ enum GifTestSupport {
         }
     }
 
+    /// Makes every original three times as high as wide.
+    static func makeTall(_ json: inout [String: Any]) {
+        json["data"] = (json["data"] as? [[String: Any]])?.map { item in
+            var (item, images) = (item, item["images"] as? [String: Any] ?? [:])
+            images["original"] = (images["original"] as? [String: Any] ?? [:]).merging(["width": "200", "height": "600"]) { _, new in new }
+            item["images"] = images
+            return item
+        }
+    }
+
+    /// Gives every GIF a preview address of its own on Giphy's CDN, named after its id, and ends the list with this page.
+    static func distinctPreviews(_ json: inout [String: Any]) {
+        let items = json["data"] as? [[String: Any]] ?? []
+        json["data"] = items.map { item in
+            var (item, images) = (item, item["images"] as? [String: Any] ?? [:])
+            images["fixed_width_small"] = ["url": "https://media.giphy.com/media/\(item["id"] as? String ?? "")/100w.gif"]
+            item["images"] = images
+            return item
+        }
+        json["pagination"] = ["total_count": items.count, "count": items.count, "offset": 0]
+    }
+
     /// What a test changes in the answers and how the requests behave. Requests are numbered from 0.
     struct Script {
         /// Edits the JSON of both captures.

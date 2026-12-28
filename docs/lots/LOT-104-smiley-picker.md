@@ -42,7 +42,7 @@ Legacy app `master` of ezzz/HFRnow @ `2440d79`, `HFRswift/Swift/`. Functional re
 - "Favoris de l’app": the account's LOT-064 favourites, oldest first; a tap opens the detail (preview, code, "Insérer",
   "Retirer des favoris"). A removal closes the detail. Notices (2.5 s) use legacy's texts.
 - Images: `ReaderImageFetcher` (cookie-less client, policy C, forum hosts only), decoded with ImageIO, animated GIFs as
-  `UIImage` animations, cached in an `NSCache` (400 entries). A cell whose URL did not change does no work (LESSONS 49).
+  `UIImage` animations, cached in an `NSCache` (400 entries; the GIF panel of LOT-155 uses the same loader type without it, #1132). A cell whose URL did not change does no work (LESSONS 49).
 - UI strings in French.
 
 ## Differences from legacy (intentional)

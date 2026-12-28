@@ -2060,7 +2060,7 @@
 {
 "lot": "LOT-145",
 "star": false,
-"scope": "State restoration per scene",
+"scope": "State restoration per scene, [spec](lots/LOT-145-state-restoration.md) (first PR: topic, page and message after iOS ended the app; forum list, sidebar and per-window follow-ups left)",
 "module": "App",
 "diff": "medium",
 "model": "Opus → Fable",

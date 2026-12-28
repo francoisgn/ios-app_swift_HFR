@@ -9,23 +9,31 @@ import Testing
 final class ManualSleeper {
     private(set) var asked: [Duration] = []
     private var waits: [CheckedContinuation<Void, Never>] = []
+    /// The waits that have returned to the timer.
+    private var ended: Set<Int> = []
 
     func sleep(_ duration: Duration) async throws {
         asked.append(duration)
+        let index = asked.count - 1
         await withCheckedContinuation { waits.append($0) }
+        // From here to the end of the timer's task nothing suspends (all on the main actor): whoever sees this sees its effect.
+        ended.insert(index)
     }
 
-    /// Ends the `index`-th wait (0 = the first one asked) and lets its task run.
+    /// Ends the `index`-th wait (0 = the first one asked) and returns once the timer has done what follows it. A fixed number of
+    /// yields is not enough on a loaded machine: other main-actor work takes them.
     func finish(_ index: Int) async {
         guard waits.indices.contains(index) else { Issue.record("no wait \(index) was asked"); return }
         waits[index].resume()
-        for _ in 0..<5 { await Task.yield() }
+        let returned = await until(every: .milliseconds(1)) { ended.contains(index) }
+        #expect(returned, "wait \(index) never returned to the timer")
     }
 
     /// Lets the timer's task reach its wait. Bounded: a timer that never waits fails the test instead of hanging the run.
     func waitUntilAsked(_ count: Int) async {
-        for _ in 0..<1_000 where asked.count < count { await Task.yield() }
-        #expect(asked.count >= count, "the timer never started its wait")
+        // `waits` too: the wait is asked, then stored.
+        let started = await until(every: .milliseconds(1)) { asked.count >= count && waits.count >= count }
+        #expect(started, "the timer never started its wait")
     }
 }
 

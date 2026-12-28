@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 import HFRNetwork
@@ -9,6 +12,9 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     public var post: Int?
     /// The document text last read or written: the merge base (LOT-062).
     public var base: String?
+    /// The thread `base` was read from, apart from `post`, where the thread is now (#1160); nil without a base, and in a copy
+    /// an earlier version stored: the base then only tells what was removed here.
+    public var basePost: Int?
     /// The document text with local edits not yet written; nil when there are none.
     public var pending: String?
     /// The last successful read or write.
@@ -16,10 +22,17 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     /// The last search of the MP list that found no thread or stopped at its page limit (#1395): it throttles the next search.
     public var lastSearch: Date?
 
-    /// Creates a copy.
-    public init(post: Int? = nil, base: String? = nil, pending: String? = nil, lastSync: Date? = nil, lastSearch: Date? = nil) {
+    /// Creates an empty copy.
+    public init() {}
+
+    /// Creates a copy. `basePost` has no default, so that an adapter that does not store it does not compile (#1160).
+    public init(
+        post: Int? = nil, base: String? = nil, basePost: Int?, pending: String? = nil, lastSync: Date? = nil,
+        lastSearch: Date? = nil
+    ) {
         self.post = post
         self.base = base
+        self.basePost = basePost
         self.pending = pending
         self.lastSync = lastSync
         self.lastSearch = lastSearch

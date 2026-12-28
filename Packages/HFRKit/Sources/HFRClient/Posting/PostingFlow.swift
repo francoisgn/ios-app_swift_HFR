@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 import HFRNetwork
@@ -24,6 +27,15 @@ public struct PostingFlow: Sendable {
     ///   `unsupportedForm`, `network`.
     public func loadForm(at url: URL, in session: HFRSession) async throws(PostingError) -> PostingForm {
         try await loadForm(at: url, through: session)
+    }
+
+    /// Fetches the edit form at `url`, which must be the one of message `post` of `topic`: what is written through it goes to the
+    /// message its own `cat`, `post` and `numreponse` fields name, whatever the link said. A rewritten edit link carries a forum
+    /// slug and no category (#1174), so these fields are the only proof of the category.
+    /// - Throws: as `loadForm`; `formMismatch` for another composer, `unsupportedForm` for another message or topic.
+    public func loadEditForm(at url: URL, of post: Int, in topic: TopicID, session: HFRSession)
+        async throws(PostingError) -> PostingForm {
+        try await loadEditForm(at: url, of: post, in: topic, through: session)
     }
 
     /// Replies with `text` through a reply or quote form (`PostingForm.Shape.reply`), topic or private message.
@@ -164,6 +176,20 @@ public struct PostingFlow: Sendable {
         // A login adopted meanwhile holds the fresher token (#308): never overwrite it with this page's.
         await session.updateHashCheck(token, since: seed)
         return PostingForm(form: form, layout: layout, pageURL: response.url, session: session, seed: seed)
+    }
+
+    func loadEditForm(at url: URL, of post: Int, in topic: TopicID, through session: any PostingSession)
+        async throws(PostingError) -> PostingForm {
+        let form = try await loadForm(at: url, through: session)
+        try require(form, is: .edit)
+        guard form.soleHiddenValue(of: "numreponse") == String(post) else {
+            throw .unsupportedForm(reason: "edit form of another message")
+        }
+        guard form.soleHiddenValue(of: "cat") == topic.category.queryValue, form.soleHiddenValue(of: "post") == String(topic.topic)
+        else {
+            throw .unsupportedForm(reason: "edit form of another topic")
+        }
+        return form
     }
 
     func submit(

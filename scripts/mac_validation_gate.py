@@ -6,7 +6,7 @@ ALLOWED_CREATORS, is `success`. A status on any other SHA, another context, anot
 the same context never counts. Temporary workaround, never the norm:
 docs/agents/ORCHESTRATION.md, "Local App run on the Mac".
 
-  scripts/mac_validation_gate.py --repo ezzz/HFRnow --sha <40 hex> --context app-tests/mac [--pr N]
+  scripts/mac_validation_gate.py --repo francoisgn/ios-app_swift_HFR --sha <40 hex> --context app-tests/mac [--pr N]
 """
 import argparse
 import json
@@ -18,8 +18,8 @@ SHA = re.compile(r"[0-9a-f]{40}")
 # The accounts the Mac posts its statuses with (scripts/mac-ci.sh uses the Mac's own `gh` login): the operator's, by the
 # operator's answer on #1639 (2026-12-03). Anything else counts as no Mac validation. Exact match, kept in the repository.
 # Validation runs only from the maintainer's Mac, `gh` logged in as francoisgn, through scripts/mac-ci.sh <PR> --post. The
-# whole workaround is temporary (macOS runner shortage). `ezzz`, the repository owner, can override the rule (ruleset, or this
-# tuple by PR), which is why that account is not listed.
+# whole workaround is temporary (macOS runner shortage). The repository owner can also override the rule (ruleset, or this
+# tuple by PR).
 ALLOWED_CREATORS = ("francoisgn",)
 PAGE_SIZE = 100
 MAX_PAGES = 10

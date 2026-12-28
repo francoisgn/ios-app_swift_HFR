@@ -122,7 +122,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: swift --version
-      - run: swift test --package-path Packages/HFRKit --parallel
+      # At most 8 tests at once, about twice the runner's 4 cores (#1140): Swift Testing otherwise starts every test together
+      # and their time limits run while they wait for a thread. Read by swift-testing 6.3 and later
+      # (Sources/Testing/Support/Serializer.swift, `defaultParallelizationWidth`); the swift:6.2 image above ignores it.
+      - env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
+        run: swift test --package-path Packages/HFRKit --parallel
 
   mac-ci-flag:
     name: Mac CI workaround flag
@@ -184,8 +188,11 @@ jobs:
       && (needs.app-changes.result != 'success' || needs.app-changes.outputs.engine == 'true' || needs.mac-ci-flag.outputs.scope == 'failure') }}
     # Mac CI workaround (#1632, #1637): while the file .github/mac-ci-workaround of the commit under test holds `on` (job
     # mac-ci-flag), this job does not use a macOS runner; it passes only on the Mac's own status on this exact sha
-    # (scripts/mac_validation_gate.py). Flag off or absent: unchanged. A failed flag job reads as off, never as on.
-    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'xcode-27' }}
+    # (scripts/mac_validation_gate.py). A failed flag job reads as off, never as on.
+    # Flag off or absent: an Intel machine, since GitHub is short of arm64 ones, `xcode-27` included (operator, 2026-12-26, #954). Xcode 27
+    # runs on Apple silicon only, so this job uses Xcode 26, its SDK and its Swift; nightly-ios27.yml runs the same commands with Xcode 27.
+    # The name still says iOS 27 because the ruleset requires it by name.
+    runs-on: ${{ (needs.mac-ci-flag.outputs.workaround == 'on' || needs.mac-ci-flag.outputs.scope == 'failure') && 'ubuntu-latest' || 'macos-26-intel' }}
     # Least privilege: the checkout, and reading the commit statuses the Mac validation gate looks at (nothing is written).
     permissions: { contents: read, statuses: read }
     # A stop, not an estimate: the engine tests and the iOS build take a fraction of it.
@@ -218,12 +225,17 @@ jobs:
             script="$RUNNER_TEMP/gate.py"
           fi
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context engine-tests/mac --pr "$PR_NUMBER"
+      - name: Select the newest Xcode 26 of the image
+        if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        run: scripts/select_xcode26.sh
       - run: xcodebuild -version && swift --version
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
       - name: Test on macOS
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
+        # At most 8 tests at once, about twice a hosted macOS runner's cores (#1140; swift-testing 6.3, `Serializer.swift`).
+        env: { SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: '8' }
         run: swift test --package-path Packages/HFRKit --parallel
-      - name: Build for iOS 27 (simulator SDK)
+      - name: Build for iOS (simulator SDK)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         working-directory: Packages/HFRKit
         run: >-
@@ -246,7 +258,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: diff
-        name: Does this change touch the app, the engine or this workflow?
+        name: Does this change touch the app, the engine or their jobs?
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
@@ -255,10 +267,15 @@ jobs:
           if [ "$EVENT" != "pull_request" ]; then
             echo "app=true" >> "$GITHUB_OUTPUT"; echo "engine=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          # The rule is scripts/ci_changes.py (tested in scripts/tests): Markdown under Packages/, outside a Resources/ folder, starts no macOS job (#1106).
-          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change".
+          # The rule is scripts/ci_changes.py (tested in scripts/tests). No macOS job: Markdown under Packages/ outside a Resources/ folder (#1106),
+          # the CI scripts, and a change to this file that leaves the definition of a macOS job, of the jobs it needs and of the workflow-level
+          # keys they inherit as they are on the base (#1111). Engine job only: the engine's tests, engine.json and VERSION; the captured pages keep both, the app's tests read them.
+          # The diff goes to a file first, so a failing git diff fails the step instead of reading as "no change". An unreadable
+          # base copy of this file is not a failure: the script then finds nothing to compare and runs both jobs.
           git -c core.quotePath=false diff --no-renames --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed.txt"
-          python3 scripts/ci_changes.py < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
+          git show "origin/$BASE_REF:.github/workflows/ci.yml" > "$RUNNER_TEMP/base-ci.yml" || rm -f "$RUNNER_TEMP/base-ci.yml"
+          python3 scripts/ci_changes.py --base-workflow "$RUNNER_TEMP/base-ci.yml" --head-workflow .github/workflows/ci.yml \
+            < "$RUNNER_TEMP/changed.txt" >> "$GITHUB_OUTPUT"
 
   app:
     name: App build + tests (iOS 27 simulator)
@@ -307,23 +324,29 @@ jobs:
           python3 "$script" --repo "$REPO" --sha "$HEAD_SHA" --context app-tests/mac --pr "$PR_NUMBER"
       - run: xcodebuild -version && xcrun simctl list runtimes
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
-      - name: Pick an iPhone simulator on iOS 27.0
+      - name: Pick an iPhone simulator on iOS 27
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
         id: sim
         shell: bash
-        # AGENTS.md §11: the 27.1 runtime refuses some devices; prefer 27.0, fall back to any iOS 27 runtime.
+        # Plain 27.2 first (#1147): on runner image 20261216 a booted iOS 27.0 simulator overloads the machine and no run ended
+        # (actions/runner-images#15553); GitHub advises 27.2 for that image's iPad hangs (#15374 there). Then 27.0, another plain
+        # iOS 27 runtime, and a device-specific one (iOS-27-2-iPhone19-4) last, as scripts/mac-ci.sh never takes it. The device
+        # is named, as the hosted tests lay out windows of its size. Any other pick is a warning on the run.
         run: |
           set -o pipefail
           id=$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
+          import json, re, sys
           runtimes = json.load(sys.stdin)["devices"]
-          for prefix in ("iOS-27-0", "iOS-27-"):
+          for plain in ("iOS-27-2", "iOS-27-0", "iOS-27-[0-9]+", "iOS-27-.+"):
               for runtime, devices in sorted(runtimes.items()):
-                  if runtime.rsplit(".", 1)[-1].startswith(prefix):
-                      for device in devices:
+                  if re.fullmatch(plain, runtime.rsplit(".", 1)[-1]):
+                      for device in sorted(devices, key=lambda d: d["name"] != "iPhone 18 Pro"):
                           if device["name"].startswith("iPhone"):
                               print(device["udid"], file=sys.stderr, end=" ")
                               print(runtime, device["name"], file=sys.stderr)
+                              if (plain, device["name"]) != ("iOS-27-2", "iPhone 18 Pro"):
+                                  print("::warning title=Simulator::no iPhone 18 Pro on iOS 27.2: the tests run on",
+                                        device["name"], runtime.rsplit(".", 1)[-1], "(#1147)", file=sys.stderr)
                               print(device["udid"])
                               sys.exit(0)
           sys.exit("no iPhone simulator on an iOS 27 runtime")
@@ -338,6 +361,10 @@ jobs:
         # (#801, PR #810): fail it at 85 minutes instead. A stopgap: splitting the suite is #851.
         # Parallel testing is off: the flag overrides `parallelizable = "YES"` in the SwiftHFR scheme (added by #717). With simulator clones, plain model tests took 270-360 s each and web-view tests failed
         # on timeouts (run 43178983169, #801); the clones starve each other on the runner.
+        # A hung test fails by name after 10 minutes, a blocked main thread included, then xcodebuild restarts the app and runs the
+        # rest if this step's time allows (#1111): `-default-test-execution-time-allowance`, in seconds; 15 minutes at most for a test
+        # that asks for more. The limit counts per argument of a Swift Testing test. Slowest one in 25 green runs (2026-12-11 to
+        # 12-17): 241 s here, 108 s or less in 20 of the runs; 274 s in the quarantine step.
         timeout-minutes: 85
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
@@ -350,6 +377,7 @@ jobs:
           while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
           xcodebuild build test -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO ALLOW_MISSING_SECRETS=YES
       - name: Build for a generic iOS device (Release, unsigned)
         if: ${{ needs.mac-ci-flag.outputs.workaround != 'on' }}
@@ -363,6 +391,8 @@ jobs:
         # Same build products (no second build, so no secrets check: that is a build phase). continue-on-error keeps the job, and the required check, green whatever
         # these tests do; a failure shows as a warning annotation and in the job summary, so no quarantined test is hidden.
         continue-on-error: true
+        # The 10-minute limit of one test (#1111) names a hang here only when it starts in about the first 5 minutes: after that, this
+        # step's own limit comes first.
         timeout-minutes: 15  # counted in the job's 115 minutes above
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
@@ -376,6 +406,7 @@ jobs:
           status=0
           xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
             -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO "${only[@]}" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
             -disableAutomaticPackageResolution -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$RUNNER_TEMP/quarantine.log" || status=$?
           {

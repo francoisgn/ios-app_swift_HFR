@@ -47,6 +47,19 @@ struct TopicReaderMenuTests {
             == "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm#t101")
     }
 
+    /// #1174: HFR's edit link was not read, the author is the account: no "Alerter" on one's own message. The other author keeps it.
+    @Test func theAccountsOwnMessageOffersNoAlertWithoutItsEditLink() async throws {
+        let cases: [(String, [MessageMenuAction])] = [("auteur", [.link]), ("autre", [.link, .alert])]
+        for (account, expected) in cases {
+            let reader = await loaded(registry: MessageActionRegistry([
+                LinkActionHandler(copy: { _ in }, confirm: { _ in }), RecordingHandler(.edit), RecordingHandler(.delete),
+                RecordingHandler(.alert)
+            ], isOwnAuthor: { $0 == account }))
+            reader.requestMenu(post: 101, source: .message, token: try #require(reader.document?.token))
+            #expect(reader.presentedMenu?.entries == expected, "signed in as \(account)")
+        }
+    }
+
     // LOT-132: a bookmark records the topic of the page, or of the target shown when the page does not name it.
     @Test func theContextNamesTheTopicOfThePage() async throws {
         let reader = await loaded()

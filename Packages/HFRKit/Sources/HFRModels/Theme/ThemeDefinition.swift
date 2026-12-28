@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// A theme as its `theme.json` describes it (THEMES.md §3, LOT-188): identity, credit, font design and its colour variants.

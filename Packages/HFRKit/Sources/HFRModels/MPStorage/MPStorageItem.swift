@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// An item of a list section, as the mutations and the merge see it.
@@ -8,11 +11,22 @@ public protocol MPStorageItem: Sendable, Hashable, Codable {
     var storageDate: Date? { get }
     /// The copy a merge keeps when both sides changed the item differently, or nil for the default rule.
     static func conflictWinner(mine: Self, other: Self) -> Self?
+    /// Whether this copy, met in another document, says nothing `ancestor` did not: a removal of `ancestor` then covers it.
+    func saysNothingNew(since ancestor: Self) -> Bool
 }
 
 extension MPStorageItem {
     /// No rule of its own: the merge's default applies.
     public static func conflictWinner(mine: Self, other: Self) -> Self? { nil }
+
+    /// The same content.
+    public func saysNothingNew(since ancestor: Self) -> Bool { self == ancestor }
+}
+
+/// Whether an item dated `date` was created no later than one dated `ancestor`: it is no re-creation of it. Unknown is no.
+private func isNoLater(_ date: Date?, than ancestor: Date?) -> Bool {
+    guard let date, let ancestor else { return false }
+    return date <= ancestor
 }
 
 extension MPStorageBlocklistEntry: MPStorageItem {
@@ -20,6 +34,12 @@ extension MPStorageBlocklistEntry: MPStorageItem {
     public var storageKey: String { username.lowercased() }
     /// `createDate`.
     public var storageDate: Date? { createdAt }
+
+    /// The same pseudo in any case, blocked no later: each document may date the block itself.
+    public func saysNothingNew(since ancestor: Self) -> Bool {
+        self == ancestor
+            || (storageKey == ancestor.storageKey && extra == ancestor.extra && isNoLater(createdAt, than: ancestor.createdAt))
+    }
 }
 
 extension MPStorageBookmark: MPStorageItem {
@@ -27,6 +47,13 @@ extension MPStorageBookmark: MPStorageItem {
     public var storageKey: String { id }
     /// `createDate`.
     public var storageDate: Date? { createdAt }
+
+    /// The same bookmark, label included, made no later: each document may date it itself.
+    public func saysNothingNew(since ancestor: Self) -> Bool {
+        var redated = self
+        redated.createdAt = ancestor.createdAt
+        return self == ancestor || (redated == ancestor && isNoLater(createdAt, than: ancestor.createdAt))
+    }
 }
 
 extension MPStorageMPFlag: MPStorageItem {

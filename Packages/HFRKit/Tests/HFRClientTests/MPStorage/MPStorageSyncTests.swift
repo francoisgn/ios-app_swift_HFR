@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 import Testing
@@ -20,7 +23,7 @@ struct MPStorageSyncTests {
 
     @Test func detectionReadsTheCachedThreadWithoutSearching() async throws {
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot(blocking: ["user1"]))])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, basePost: nil), remote: remote)
         #expect(try await sync.detect(now: Fixture.now) == .found)
         #expect(await remote.calls == [.read(Self.post)])
         let stored = await persistence.stored
@@ -32,7 +35,7 @@ struct MPStorageSyncTests {
         let remote = ScriptedMPStorageRemote(
             finds: [.success(42)], reads: [.failure(.notAddressed), .success(try Fixture.snapshot(post: 42))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, basePost: nil), remote: remote)
         #expect(try await sync.detect(now: Fixture.now) == .found)
         #expect(await remote.calls == [.read(Self.post), .find, .read(42)])
         #expect(await persistence.stored.post == 42)
@@ -43,7 +46,7 @@ struct MPStorageSyncTests {
         let remote = ScriptedMPStorageRemote(
             finds: [.success(42)], reads: [.failure(.editLinkMissing), .success(try Fixture.snapshot(post: 42))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, basePost: nil), remote: remote)
         #expect(try await sync.detect(now: Fixture.now) == .found)
         #expect(await remote.calls == [.read(Self.post), .find, .read(42)])
         #expect(await persistence.stored.post == 42)
@@ -51,7 +54,7 @@ struct MPStorageSyncTests {
 
     @Test func aFailedReadOfTheCachedThreadKeepsItAndDoesNotSearch() async throws {
         let remote = ScriptedMPStorageRemote(reads: [.failure(.network(.offline))])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, basePost: nil), remote: remote)
         await #expect(throws: MPStorageSyncError.transport(.network(.offline))) { try await sync.detect(now: Fixture.now) }
         #expect(await remote.calls == [.read(Self.post)])
         #expect(await persistence.stored.post == Self.post)
@@ -92,7 +95,7 @@ struct MPStorageSyncTests {
         let base = try Fixture.text()
         let pending = try Fixture.text(blocking: ["user9"])
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot(blocking: ["user1"]))])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: base, pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(base, pending: pending), remote: remote)
         #expect(try await sync.detect(now: Fixture.now) == .found)
         let stored = await persistence.stored
         #expect(stored.base == base)
@@ -103,7 +106,7 @@ struct MPStorageSyncTests {
 
     @Test func aSyncWithoutEditsTakesTheForumCopyAsBase() async throws {
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot(blocking: ["user2"]))])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text()), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text()), remote: remote)
         #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: false))
         let stored = await persistence.stored
         #expect(stored.base == (try Fixture.text(blocking: ["user2"])))
@@ -118,7 +121,7 @@ struct MPStorageSyncTests {
             reads: [.success(try Fixture.snapshot(blocking: ["user2"]))],
             saves: [.success(try Fixture.saved(blocking: ["user2", "user9"]))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: base, pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(base, pending: pending), remote: remote)
         #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: true))
         // The merge base is the copy the edits were made on, not the one just read (LOT-062).
         #expect(await remote.calls == [.read(Self.post), .save(ours: pending, base: base, post: Self.post)])
@@ -138,7 +141,7 @@ struct MPStorageSyncTests {
         let base = try Fixture.text()
         let pending = try Fixture.text(blocking: ["user9"])
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot())], saves: [.failure(failure)])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: base, pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(base, pending: pending), remote: remote)
         await #expect(throws: MPStorageSyncError.transport(failure)) { try await sync.sync(now: Fixture.now) }
         let stored = await persistence.stored
         #expect(stored.pending == pending)
@@ -152,7 +155,7 @@ struct MPStorageSyncTests {
             reads: [.success(try Fixture.snapshot())],
             saves: [.failure(.notVerified(readBack: nil)), .success(try Fixture.saved(blocking: ["user8", "user9"]))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text(), pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text(), pending: pending), remote: remote)
         #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: true))
         #expect(await remote.calls.count == 3)
         #expect(await persistence.stored.pending == nil)
@@ -164,7 +167,7 @@ struct MPStorageSyncTests {
             reads: [.success(try Fixture.snapshot())],
             saves: [.failure(.notVerified(readBack: nil)), .failure(.notVerified(readBack: nil))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text(), pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text(), pending: pending), remote: remote)
         await #expect(throws: MPStorageSyncError.transport(.notVerified(readBack: nil))) { try await sync.sync(now: Fixture.now) }
         #expect(await remote.calls.count == 3)
         #expect(await persistence.stored.pending == pending)
@@ -174,7 +177,7 @@ struct MPStorageSyncTests {
         let pending = try Fixture.text(blocking: ["user9"])
         let failure = MPStorageTransportError.notVerified(readBack: .network(.offline))
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot())], saves: [.failure(failure)])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text(), pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text(), pending: pending), remote: remote)
         await #expect(throws: MPStorageSyncError.transport(failure)) { try await sync.sync(now: Fixture.now) }
         #expect(await remote.calls.count == 2)
         #expect(await persistence.stored.pending == pending)
@@ -183,7 +186,7 @@ struct MPStorageSyncTests {
     @Test func noThreadWritesNothingAndKeepsTheEdits() async throws {
         let pending = try Fixture.text(blocking: ["user9"])
         let remote = ScriptedMPStorageRemote(finds: [.success(nil)], reads: [.failure(.notAddressed)])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text(), pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text(), pending: pending), remote: remote)
         #expect(try await sync.sync(now: Fixture.now) == .noThread)
         #expect(await remote.calls == [.read(Self.post), .find])
         let stored = await persistence.stored
@@ -200,7 +203,7 @@ struct MPStorageSyncTests {
 
     @Test func anUnsavedCopyIsReported() async throws {
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot())])
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, basePost: nil), remote: remote)
         await persistence.failSaves()
         await #expect(throws: MPStorageSyncError.storage(reason: "disk full")) { try await sync.sync(now: Fixture.now) }
     }
@@ -255,7 +258,7 @@ extension MPStorageSyncTests {
     }
 
     @Test("#1395: a creation with no recent search still searches first", arguments: [
-        MPStorageSyncCopy(), MPStorageSyncCopy(lastSearch: MPStorageSyncFixture.now.addingTimeInterval(-3_600))
+        MPStorageSyncCopy(), MPStorageSyncCopy(basePost: nil, lastSearch: MPStorageSyncFixture.now.addingTimeInterval(-3_600))
     ])
     func creationSearchesWhenNoFreshSearch(copy: MPStorageSyncCopy) async throws {
         let remote = ScriptedMPStorageRemote(creations: [.success(.created(try Fixture.snapshot(post: 42)))])
@@ -272,7 +275,7 @@ extension MPStorageSyncTests {
             saves: [.success(try Fixture.saved(blocking: ["user9"]))],
             creations: [.success(.existing(try Fixture.snapshot()))]
         )
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(base: base, pending: pending), remote: remote)
+        let (sync, persistence) = Self.make(MPStorageSyncCopy(base: base, basePost: Self.post, pending: pending), remote: remote)
         try await sync.create(now: Fixture.now)
         #expect(await remote.calls == [.create, .read(Self.post), .save(ours: pending, base: base, post: Self.post)])
         #expect(await persistence.stored.pending == nil)
@@ -291,7 +294,7 @@ extension MPStorageSyncTests {
 
     @Test func anEditIsLocalFirst() async throws {
         let remote = ScriptedMPStorageRemote()
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text()), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text()), remote: remote)
         let changed = try await sync.edit(now: Fixture.now) { document, stamp in
             try document.addBlocklistEntry(username: "user9", stamp: stamp)
         }
@@ -302,7 +305,7 @@ extension MPStorageSyncTests {
     }
 
     @Test func aSecondEditBuildsOnTheFirst() async throws {
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text()), remote: ScriptedMPStorageRemote())
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text()), remote: ScriptedMPStorageRemote())
         for name in ["user8", "user9"] {
             _ = try await sync.edit(now: Fixture.now) { document, stamp in try document.addBlocklistEntry(username: name, stamp: stamp) }
         }
@@ -312,7 +315,7 @@ extension MPStorageSyncTests {
 
     @Test func anEditThatChangesNothingStoresNothing() async throws {
         let (sync, persistence) = Self.make(
-            MPStorageSyncCopy(post: Self.post, base: try Fixture.text(blocking: ["user9"])), remote: ScriptedMPStorageRemote()
+            Fixture.synced(try Fixture.text(blocking: ["user9"])), remote: ScriptedMPStorageRemote()
         )
         let changed = try await sync.edit(now: Fixture.now) { document, stamp in
             try document.addBlocklistEntry(username: "USER9", stamp: stamp)
@@ -330,7 +333,7 @@ extension MPStorageSyncTests {
     }
 
     @Test func aRefusedEditStoresNothing() async throws {
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text()), remote: ScriptedMPStorageRemote())
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text()), remote: ScriptedMPStorageRemote())
         do {
             _ = try await sync.edit(now: Fixture.now) { document, stamp in
                 try document.addBlocklistEntry(username: "user\u{1F600}", stamp: stamp)
@@ -348,7 +351,7 @@ extension MPStorageSyncTests {
     @Test func anEditWaitsForTheSyncInFlight() async throws {
         let remote = ScriptedMPStorageRemote(reads: [.success(try Fixture.snapshot(blocking: ["user2"]))])
         await remote.hold()
-        let (sync, persistence) = Self.make(MPStorageSyncCopy(post: Self.post, base: try Fixture.text()), remote: remote)
+        let (sync, persistence) = Self.make(Fixture.synced(try Fixture.text()), remote: remote)
         let syncing = Task { try await sync.sync(now: Fixture.now) }
         await remote.waitUntilHeld()
         let editing = Task {
@@ -378,7 +381,7 @@ extension MPStorageSyncTests {
         #expect(MPStorageSync.flag(forThread: 77, in: document) == flag)
         #expect(MPStorageSync.flag(forThread: 79, in: document) == nil)
         let (sync, _) = Self.make(
-            MPStorageSyncCopy(post: Self.post, base: try MPStorageCodec.encodeForWriting(document)), remote: ScriptedMPStorageRemote()
+            Fixture.synced(try MPStorageCodec.encodeForWriting(document)), remote: ScriptedMPStorageRemote()
         )
         #expect(try await sync.document() == document)
     }

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 import Testing
@@ -48,6 +51,8 @@ extension SyncedListsStoreRehostTests {
     /// #1786, Fable's round-2 finding on #1778: the guard after the merge. An erase that lands while a merge saves the trimmed
     /// history must not let that merge push the history it read to a cloud that holds no key any more. Deterministic: the
     /// history file's save hook starts the erase and waits until the erase has written the device file, then the merge goes on.
+    /// The merge and the erase each run on a thread of their own (#1140, #1079): the hook's wait holds the merge's thread, never
+    /// one of the shared pool, and the erase never waits for a pool thread, however busy the run.
     @Test func anEraseDuringTheMergeNeverLetsItPushTheOldHistory() async throws {
         let persistence = HookedPersistence(RehostUploadHistoryDocument())
         let device = await Self.device(persistence: persistence)
@@ -57,21 +62,29 @@ extension SyncedListsStoreRehostTests {
         persistence.document = RehostUploadHistoryDocument(removals: removals)
         _ = await device.history.reload()
 
+        let merging = DedicatedThreadExecutor(name: "rehost-erase-test.merge")
+        let erasingThread = DedicatedThreadExecutor(name: "rehost-erase-test.erase")
+        defer {
+            merging.stop()
+            erasingThread.stop()
+        }
         let erasing = ErasingTask()
         let sync = device.sync
         let deviceState = device.deviceState
         persistence.onSave = {
             persistence.onSave = {}
+            erasing.waitedOnItsOwnThread = merging.isCurrent
             let before = deviceState.saveCount
-            erasing.task = Task.detached { await sync.eraseRehostHistory() }
+            erasing.task = Task(executorPreference: erasingThread) { await sync.eraseRehostHistory() }
             // The erase counts its generation, then writes the device file: wait for that write, with a deadline.
             let deadline = Date().addingTimeInterval(10)
             while deviceState.saveCount == before, Date() < deadline { Thread.sleep(forTimeInterval: 0.001) }
             erasing.sawWrite = deviceState.saveCount != before
         }
-        await device.sync.handle(.listsChanged)
+        await withTaskExecutorPreference(merging) { await sync.handle(.listsChanged) }
         let erased = await erasing.task?.value
         try #require(erased != nil, "the merge saved, so the hook ran")
+        #expect(erasing.waitedOnItsOwnThread, "the hook's wait held a thread of the shared pool")
         // Without the wait the merge would have gone first and the erase's own key removal hidden a missing guard.
         try #require(erasing.sawWrite, "the erase wrote the device file while the merge was saving")
         #expect(device.cloud.value(forKey: Self.key) == nil, "the merge pushed the pre-erase history")
@@ -109,4 +122,5 @@ private final class ErasingTask: @unchecked Sendable {
     // Written by the save hook, read by the test once the merge returned: never at the same time.
     var task: Task<Bool, Never>?
     var sawWrite = false
+    var waitedOnItsOwnThread = false
 }

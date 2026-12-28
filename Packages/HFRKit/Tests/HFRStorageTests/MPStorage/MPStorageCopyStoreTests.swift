@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import Testing
 @testable import HFRStorage
@@ -61,5 +64,37 @@ import Testing
         let url = directory.appending(path: "copies.json")
         try await MPStorageCopyStore(persistence: FileSmallStorePersistence(fileURL: url)).save(Self.copy, for: "Alice")
         #expect(await MPStorageCopyStore(persistence: FileSmallStorePersistence(fileURL: url)).copy(for: "alice") == Self.copy)
+    }
+
+    /// `copies.json` as the versions before #1160 wrote it (dates in seconds since 2001), read by the store itself.
+    @Test("#1160: a file of an earlier version still reads, with no thread recorded for its base")
+    func aFileOfAnEarlierVersionStillReads() async throws {
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "MPStorageCopyStoreTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appending(path: "copies.json")
+        try Data(#"""
+        {"accounts":{"alice":{"base":"{\"data\":[]}","lastSearch":800000001,"lastSync":800000000,"pending":"p","post":42},
+        "bob":{"base":"b"}},"version":1}
+        """#.utf8).write(to: url)
+        let store = MPStorageCopyStore(persistence: FileSmallStorePersistence(fileURL: url))
+        #expect(await store.copy(for: "Alice") == MPStorageCopy(
+            post: 42, base: #"{"data":[]}"#, basePost: nil, pending: "p",
+            lastSync: Date(timeIntervalSinceReferenceDate: 800_000_000), lastSearch: Date(timeIntervalSinceReferenceDate: 800_000_001)
+        ))
+        #expect(await store.copy(for: "Bob") == MPStorageCopy(base: "b"))
+        #expect(await store.loadFailure() == nil)
+    }
+
+    /// The same format version: a new one would make an earlier version refuse the whole file after a downgrade.
+    @Test func theThreadOfTheBaseIsStoredWithoutANewFormatVersion() async throws {
+        let persistence = InMemorySmallStorePersistence<MPStorageCopyDocument>()
+        let copy = MPStorageCopy(post: 42, base: "b", basePost: 7, pending: "p")
+        try await MPStorageCopyStore(persistence: persistence).save(copy, for: "Alice")
+        let document = try #require(persistence.document)
+        let data = try JSONEncoder().encode(document)
+        #expect(document.version == 1)
+        #expect(try JSONDecoder().decode(MPStorageCopyDocument.self, from: data).accounts["alice"] == copy)
+        #expect(String(bytes: data, encoding: .utf8)?.contains(#""basePost":7"#) == true)
     }
 }

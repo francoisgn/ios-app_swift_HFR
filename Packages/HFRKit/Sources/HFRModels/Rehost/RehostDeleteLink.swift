@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The host's delete link of one upload (`delete_url`, `/image/<id_encoded>/delete/<token>`, `U01`, `U05`). One cookie-less GET

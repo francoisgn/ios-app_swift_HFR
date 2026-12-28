@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// Three-way merge of the MPStorage document (Q-6). `base` is the copy this app last read, `ours` is `base` plus
@@ -22,10 +25,34 @@ public enum MPStorageMerge {
         theirs: MPStorageDocument,
         stamp: MPStorageStamp
     ) throws -> MPStorageMergeResult {
+        try merge(base: base, ours: ours, theirs: theirs, theirsFollowsBase: true, stamp: stamp)
+    }
+
+    /// Moves local edits to a document that does not come from the one they were made on, such as another storage thread's
+    /// (#1160): `ours` is `ancestor` plus local edits, `theirs` never saw `ancestor`. What `theirs` lacks was not deleted there,
+    /// so nothing of `ours` is dropped for it; the local edits hold, removals included: an item `ancestor` had and `ours`
+    /// lacks leaves `theirs` too, unless `theirs` holds a different or later copy of it (a change beats a deletion, reported).
+    /// Without `ancestor`, the same as `merge` without a base.
+    public static func rebase(
+        _ ours: MPStorageDocument,
+        from ancestor: MPStorageDocument?,
+        onto theirs: MPStorageDocument,
+        stamp: MPStorageStamp
+    ) throws -> MPStorageMergeResult {
+        try merge(base: ancestor, ours: ours, theirs: theirs, theirsFollowsBase: false, stamp: stamp)
+    }
+
+    private static func merge(
+        base: MPStorageDocument?,
+        ours: MPStorageDocument,
+        theirs: MPStorageDocument,
+        theirsFollowsBase: Bool,
+        stamp: MPStorageStamp
+    ) throws -> MPStorageMergeResult {
         guard let theirsIndex = theirs.writableEntryIndex, let oursIndex = ours.writableEntryIndex else {
             throw MPStorageError.noWritableEntry
         }
-        var context = Context(baseKnown: base != nil, stamp: stamp)
+        var context = Context(baseKnown: base != nil, theirsFollowsBase: theirsFollowsBase, stamp: stamp)
         let baseEntry = base.map { document in
             document.writableEntryIndex.map { document.data[$0] } ?? MPStorageEntry(version: nil)
         }
@@ -47,6 +74,8 @@ public enum MPStorageMerge {
     /// Decisions shared by every level of one merge.
     private struct Context {
         let baseKnown: Bool
+        /// Whether `theirs` was once `base`: what it lacks was then deleted there. False in a `rebase`.
+        let theirsFollowsBase: Bool
         let stamp: MPStorageStamp
         var conflicts: [MPStorageConflict] = []
 
@@ -83,7 +112,9 @@ public enum MPStorageMerge {
                     continue
                 }
                 let original = base?[key]
-                if mine == original || mine == other {
+                if !theirsFollowsBase, other == nil {
+                    result[key] = mine
+                } else if mine == original || mine == other {
                     result[key] = other
                 } else if other == original {
                     result[key] = mine
@@ -106,7 +137,7 @@ public enum MPStorageMerge {
         ) -> MPStorageSection<Item>? {
             if ours == nil, theirs == nil { return nil }
             if baseKnown {
-                if ours.sameContent(as: base) { return theirs }
+                if theirsFollowsBase, ours.sameContent(as: base) { return theirs }
                 if theirs.sameContent(as: base) { return ours }
             }
             let empty = MPStorageSection<Item>()
@@ -193,7 +224,7 @@ public enum MPStorageMerge {
             side: MPStorageConflict.Resolution,
             location: String
         ) -> Item? {
-            if baseKnown, let original {
+            if theirsFollowsBase, baseKnown, let original {
                 if item == original { return nil }
                 record(location, item.storageKey, .changedAndDeleted, side)
                 return item
@@ -203,14 +234,20 @@ public enum MPStorageMerge {
                 if baseKnown { record(location, item.storageKey, .addedAndDeleted, .deleted) }
                 return nil
             }
+            // In a rebase only this app's removals are known: what the other document lacks is no deletion.
+            if !theirsFollowsBase, side == .keptTheirs, let original {
+                if item.saysNothingNew(since: original) { return nil }
+                record(location, item.storageKey, .changedAndDeleted, side)
+            }
             return item
         }
 
-        /// Raw undecodable items: never edited here, so `theirs` unless this app's copy dropped or added some.
+        /// Raw undecodable items: never edited here, so `theirs` unless this app's copy dropped or added some; without
+        /// `base`, both sides'.
         private func mergeRaw(base: [JSONValue]?, ours: [JSONValue], theirs: [JSONValue]) -> [JSONValue] {
-            guard let base else { return theirs }
+            guard let base else { return theirs + ours.filter { !theirs.contains($0) } }
             let removed = base.filter { !ours.contains($0) }
-            let added = ours.filter { !base.contains($0) && !theirs.contains($0) }
+            let added = ours.filter { !(theirsFollowsBase && base.contains($0)) && !theirs.contains($0) }
             return theirs.filter { !removed.contains($0) } + added
         }
 

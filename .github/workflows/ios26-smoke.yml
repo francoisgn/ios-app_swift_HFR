@@ -1,7 +1,7 @@
 name: iOS 26 smoke
 
-# The minimum system is iOS 26.0 (#1688). The required PR checks of ci.yml stay on the `xcode-27` runner (operator, 2026-12-08,
-# #1740); this one builds the whole app and its tests with the iOS 26 SDK (Xcode 26, the standard `macos-26` runner) for an iOS 26
+# The minimum system is iOS 26.0 (#1688). The required App job of ci.yml stays on the `xcode-27` runner (operator, 2026-12-26, #954; the
+# required HFRKit job is on `macos-26-intel`), and the whole app suite runs on iOS 26 at night only (nightly-ios26.yml, #1172); this one builds the whole app and its tests with the iOS 26 SDK (Xcode 26, the standard `macos-26` runner) for an iOS 26
 # simulator and runs a smoke subset: the hosted tests whose values depend on the system. Not a required check, never blocking: it
 # runs only on a PR that carries the label `ios26` (a macOS runner is the scarce resource, #477), ready or draft. It follows the
 # Mac CI workaround flag (#1637): flag on, no macOS runner.
@@ -105,14 +105,28 @@ jobs:
         timeout-minutes: 30
         env:
           SIMULATOR_ID: ${{ steps.sim.outputs.id }}
-        run: >-
-          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR
-          -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO
-          -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests
-          -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests
-          -only-testing:SwiftHFRTests/ComposerCardGrowthTests
-          -only-testing:SwiftHFRTests/ThemedListTests
-          -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests
-          -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests
-          -only-testing:SwiftHFRTests/TabSplitWidthTests
-          -only-testing:SwiftHFRTests/ListLookHostedTests
+        shell: bash
+        # The quarantined tests (.github/flaky-tests.txt, #1571) are skipped as in the App job of ci.yml.
+        run: |
+          set -euo pipefail
+          list=$(python3 scripts/flaky_tests.py skip)
+          skips=()
+          while IFS= read -r line; do if [ -n "$line" ]; then skips+=("$line"); fi; done <<< "$list"
+          xcodebuild test-without-building -project App/SwiftHFR.xcodeproj -scheme SwiftHFR \
+            -destination "id=$SIMULATOR_ID" -parallel-testing-enabled NO ${skips[@]+"${skips[@]}"} \
+            -only-testing:SwiftHFRTests/ComposerDockedBarRoomHostedTests \
+            -only-testing:SwiftHFRTests/ComposerPlacementSwitchHostedTests \
+            -only-testing:SwiftHFRTests/ComposerCardGrowthTests \
+            -only-testing:SwiftHFRTests/ThemedListTests \
+            -only-testing:SwiftHFRTests/TopicFlagFilterPickerHostedTests \
+            -only-testing:SwiftHFRTests/MPNotificationChecksHostedTests \
+            -only-testing:SwiftHFRTests/TabSplitWidthTests \
+            -only-testing:SwiftHFRTests/ListLookHostedTests \
+            -only-testing:SwiftHFRTests/LargeTitleScrollHostedTests \
+            -only-testing:SwiftHFRTests/FavorisScrollHostedTests \
+            -only-testing:SwiftHFRTests/TabReselectHostedTests \
+            -only-testing:SwiftHFRTests/AppThemeTests \
+            -only-testing:SwiftHFRTests/ThemeEngineWindowTests \
+            -only-testing:SwiftHFRTests/ComposerPlacementTests \
+            -only-testing:SwiftHFRTests/TouchDeliveryTests \
+            -only-testing:SwiftHFRTests/ReaderDuoKeyboardColumnsHostedTests

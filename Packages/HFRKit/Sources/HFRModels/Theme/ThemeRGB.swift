@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// An sRGB colour of a theme file, written `#RRGGBB` or `#RRGGBBAA` (THEMES.md §3, LOT-188).

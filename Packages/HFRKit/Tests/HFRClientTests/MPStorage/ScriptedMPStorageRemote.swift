@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 @testable import HFRClient
@@ -120,6 +123,11 @@ enum MPStorageSyncFixture {
 
     static func location(_ post: Int = MPStorageCapture.post) -> MPStorageLocation {
         MPStorageLocation(post: post, numreponse: MPStorageCapture.numreponse, editURL: URL(fileURLWithPath: "/edit"))
+    }
+
+    /// The copy of a device that read `base` from the storage thread, with the edits made on it since.
+    static func synced(_ base: String, pending: String? = nil) -> MPStorageSyncCopy {
+        MPStorageSyncCopy(post: MPStorageCapture.post, base: base, basePost: MPStorageCapture.post, pending: pending)
     }
 
     static func document(blocking names: [String] = [], flags: [MPStorageMPFlag] = []) throws -> MPStorageDocument {

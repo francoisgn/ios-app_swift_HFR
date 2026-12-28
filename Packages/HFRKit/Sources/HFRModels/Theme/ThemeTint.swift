@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The four fixed accent tints of the Swift theme (#1027, ADR 0017 C2, operator 2026-12-11): soft violet (the theme's own

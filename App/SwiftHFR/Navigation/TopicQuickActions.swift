@@ -8,6 +8,8 @@ struct TopicOpening: Hashable, Sendable {
     var target: ReaderTarget
     /// Opens at the page's last message (legacy `initialScroll: .bottom`) instead of the target's anchor or the top.
     var atLastMessage = false
+    /// Opens at this message, or the first one after it on the page, without the « Nouveau » line a flag's anchor draws (LOT-145).
+    var atMessage: Int?
 }
 
 // Port of HFRswift/Swift/Common.swift (TopicListRowView quick actions, `:2875-2893, 2984-3093`; TopicQuickActionPolicy

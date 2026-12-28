@@ -121,7 +121,7 @@ struct TopicReaderViewHostedTests: ReaderWebTesting {
         let last = try #require(await header(of: post, in: hosted))
         #expect(last.header.minY >= edge - 0.5 && last.header.minY <= edge + slack, "settled header \(last.header), edge \(edge)")
         #expect(last.plus.maxY <= hosted.window.bounds.maxY)
-        let hit = hosted.window.hitTest(CGPoint(x: last.plus.midX, y: last.plus.midY), with: nil)
+        let hit = TouchDelivery.view(in: hosted.window, at: CGPoint(x: last.plus.midX, y: last.plus.midY))
         #expect(hit?.isDescendant(of: hosted.webView) == true, "the tap at \(last.plus) lands on \(String(describing: hit))")
     }
 

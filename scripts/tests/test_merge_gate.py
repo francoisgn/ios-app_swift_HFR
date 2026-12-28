@@ -17,7 +17,7 @@ SPEC = importlib.util.spec_from_file_location("merge_gate", ROOT / ".harness" / 
 gate = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gate)
 
-REPO = "ezzz/HFRnow"
+REPO = "francoisgn/ios-app_swift_HFR"
 BASE = "dev-swift"
 X = "1" * 40   # the approved head
 D = "d" * 40   # a dev-swift commit
