@@ -15,6 +15,14 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 
+### Fixed
+
+- `MPStorageSync`: a new or another storage thread is no longer merged against the old thread's document, which removed
+  from the device every blocked pseudo, bookmark and flag the new thread lacked; both sides' items are kept, those the app
+  cannot read included (`MPStorageMerge` without a base). `MPStorageSyncCopy.basePost` names the thread the base was read
+  from; the app must store it (#1160, upstream) — persisted format: the new field is optional, a copy saved before
+  decodes unchanged, and its base, of unknown thread, removes nothing.
+
 ## [1.0.1] - 2026-12-25
 
 ### Changed

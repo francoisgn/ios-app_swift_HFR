@@ -111,7 +111,7 @@ extension DuoLayoutHostedTests {
         let bookmark = sampleBookmark(label: "Carafe")
         let text = try bookmarkDocumentText([bookmark])
         let fixture = try await MPStorageSyncModelTests.make(
-            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text
         )
         let hosted = try host(initial: .plus(.bookmarks), mpStorage: fixture.model)
         defer { hosted.window.isHidden = true }

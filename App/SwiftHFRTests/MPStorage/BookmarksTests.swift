@@ -78,7 +78,9 @@ struct BookmarkListTests {
 struct BookmarksModelTests {
     private func fixture(state: MPStorageSyncState?, bookmarks: [MPStorageBookmark] = []) async throws -> MPStorageSyncModelTests.Fixture {
         let text = try bookmarkDocumentText(bookmarks)
-        return try await MPStorageSyncModelTests.make(thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text), text: text)
+        return try await MPStorageSyncModelTests.make(
+            thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text
+        )
     }
 
     @Test func theListFollowsTheDocument() async throws {
