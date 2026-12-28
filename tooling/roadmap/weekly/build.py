@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import counts as C  # noqa: E402
 import sync_state  # noqa: E402
+import issue_refs  # noqa: E402
 from sync_state import REPO, gh_pages  # noqa: E402
 
 DROPPED = set()  # issue numbers closed not planned or duplicate (set by gather): their lots leave every count
@@ -887,12 +888,17 @@ EXPERIMENTAL = [
 ]
 
 
+# The enum's numbers that are ezzz/HFRnow ones (App/ is left as it is); a case added or renumbered since holds this repository's
+OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'imageLoadingChoice': 902, 'pageBubble': 1690, 'uploaderV2': 1754}
+
+
 def experimental_cases():
-    """(case, issue) of every option of ExperimentalFeature.swift, in declaration order."""
+    """(case, issue in this repository) of every option of ExperimentalFeature.swift, in declaration order."""
     src = (SWIFT_DIR / 'Experimental' / 'ExperimentalFeature.swift').read_text(encoding='utf-8')
     cases = re.findall(r'^\s*case (\w+)$', src, re.M)
     issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var theme', 1)[0]))
-    return [(c, int(issues[c])) for c in cases if c in issues]
+    return [(c, issue_refs.MAP[int(issues[c])] if int(issues[c]) == OLD_ENUM_ISSUES.get(c) else int(issues[c]))
+            for c in cases if c in issues]
 
 
 def box(x, y, w, h, bg, r=6, extra=''):

@@ -57,7 +57,7 @@ You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo franco
 ## 4. Merging capture PRs
 A capture PR is merge-ready when CI is green, CodeRabbit has reviewed the head and every thread is answered, the independent leak check passed (say so in the PR), and an adversarial APPROVED by another model (a Sonnet sub-agent given the diff, FIXTURES.md and LESSONS.md, not your conclusions) names the head SHA, or a head followed only by `dev-swift` merges (AGENTS.md §8). Merge it yourself as a squash with the expected head SHA (operator rule: merge as soon as green). Then, in the same work unit:
 - close each `Closes #N` issue with `Done in #PR (merged as <sha>)`;
-- run the unblock procedure of ORCHESTRATION.md for the lots each capture blocked (relabel `status: ready`, comment `Unblocked by #PR`, mark the boards #166 or #324);
+- run the unblock procedure of ORCHESTRATION.md for the lots each capture blocked (relabel `status: ready`, comment `Unblocked by #PR`, mark the boards #132 or #261);
 - tick the row in #337;
 - delete the raw captures of that batch from the work folder.
 

@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent.parent / 'scripts'))
+import issue_refs  # noqa: E402
 import m5  # noqa: E402
 from hygiene import FILLER, blockers_of, numeric_deps  # noqa: E402
 from sync_state import REPO, build, gh_pages, labels  # noqa: E402
@@ -141,7 +142,8 @@ def classify(issues, pulls, lots, comments, ms):
     for n, i in sorted(real.items()):
         if i['state'].lower() != 'open' or BLOCKED not in labels(i):
             continue
-        body = i.get('body') or ''
+        raw = i.get('body') or ''
+        body = issue_refs.localize(raw)  # this repository's numbers, as the hand-kept tables above
         r = lot_of.get(n)
         lot = r['lot'] if r else None
         mile = milestone(lot, ms) or ((i.get('milestone') or {}).get('title'))
@@ -175,7 +177,7 @@ def classify(issues, pulls, lots, comments, ms):
         free = list(FREE.get(n, []))
         read_by_hand = n in FREE or n in EXTRA_REFS or n in NOTES or n in EXCLUDE
         # a free-text line of the section that names no issue or lot is a blocker of its own unless it was read by hand
-        unread = [] if read_by_hand else [x for x in blockers_of(body) or [] if says_more(x)]
+        unread = [x for x in blockers_of(raw) or [] if issue_refs.unmapped(x) or (not read_by_hand and says_more(x))]
         holder = issue_claims.replay(comments.get(n, comments.get(str(n), []))).holder
         row = {'issue': n, 'title': title(n), 'lot': lot, 'milestone': mile, 'blockers': blockers, 'free': free,
                'claim': holder, 'note': NOTES.get(n)}
