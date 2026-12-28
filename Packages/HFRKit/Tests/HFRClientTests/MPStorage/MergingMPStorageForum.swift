@@ -23,6 +23,12 @@ actor MergingMPStorageForum: MPStorageRemote {
         if let thread, let document { texts[thread] = try MPStorageCodec.encodeForWriting(document) }
     }
 
+    /// The list shows `thread`, whose message is `text` as it stands, one this app would not write included.
+    init(thread: Int, text: String) {
+        listed = thread
+        texts[thread] = text
+    }
+
     /// The list shows `thread` from now on (nil: none); `document` replaces what it holds.
     func show(_ thread: Int?, holding document: MPStorageDocument? = nil) throws {
         listed = thread

@@ -200,7 +200,7 @@ struct MPStorageSyncThreadChangeTests {
         let base = try MPStorageCodec.encodeForWriting(try Self.document(1, 2))
         let pending = hasEdit ? try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3)) : nil
         let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(4))
-        let device = Device(forum: forum, copy: MPStorageSyncCopy(post: post, base: base, pending: pending))
+        let device = Device(forum: forum, copy: MPStorageSyncCopy(post: post, base: base, basePost: nil, pending: pending))
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
         let expected = hasEdit ? Items(1, 2, 3, 4) : Items(1, 2, 4)
         #expect(try await device.shown() == expected)
@@ -211,7 +211,7 @@ struct MPStorageSyncThreadChangeTests {
     func aBaseOfUnknownThreadUnchangedWritesNothing() async throws {
         let document = try Self.document(1, 2)
         let forum = try MergingMPStorageForum(thread: Self.old, holding: document)
-        let copy = MPStorageSyncCopy(post: Self.old, base: try MPStorageCodec.encodeForWriting(document))
+        let copy = MPStorageSyncCopy(post: Self.old, base: try MPStorageCodec.encodeForWriting(document), basePost: nil)
         let device = Device(forum: forum, copy: copy)
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(await forum.writes == 0)
@@ -220,5 +220,67 @@ struct MPStorageSyncThreadChangeTests {
         try await forum.show(Self.old, holding: try Self.document(1))
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(try await device.shown() == Items(1))
+    }
+}
+
+// MARK: - What was removed here, and documents without a writable entry
+
+extension MPStorageSyncThreadChangeTests {
+    /// The base's thread: another one, or not recorded (an earlier version's copy).
+    @Test("A removal not sent yet holds on a thread that is not the base's", arguments: [9, nil], [true, false])
+    func aPendingRemovalIsNotUndone(basePost: Int?, failsFirst: Bool) async throws {
+        let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(1, 2, 4))
+        var device = Device(forum: forum, copy: MPStorageSyncCopy(
+            post: Self.old, base: try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3)), basePost: basePost,
+            pending: try MPStorageCodec.encodeForWriting(try Self.document(1, 3))
+        ))
+        if failsFirst {
+            await forum.fail(saves: true)
+            await #expect(throws: MPStorageSyncError.transport(.network(.offline))) { try await device.sync.sync(now: Fixture.now) }
+            #expect(try await device.shown() == Items(1, 3))
+            await forum.fail()
+            device.relaunch()
+            #expect(try await device.sync.detect(now: Fixture.now) == .found)
+        }
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
+        #expect(try await device.shown() == Items(1, 3, 4))
+        #expect(try await device.held(by: Self.old) == Items(1, 3, 4))
+    }
+
+    @Test("A removal made once the document waits for another thread holds too")
+    func aRemovalAfterTheCarryOverIsNotUndone() async throws {
+        let device = try await Self.syncedDevice()
+        try await device.forum.show(42, holding: try Self.document(1, 2, 4))
+        #expect(try await device.sync.detect(now: Fixture.now) == .found)
+        #expect(try await device.sync.edit(now: Fixture.now) { try Self.remove(2, from: &$0, $1) })
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
+        #expect(try await device.shown() == Items(1, 4))
+        #expect(try await device.held(by: 42) == Items(1, 4))
+    }
+
+    @Test("A base without a 0.1 entry is not carried over: the forum's document is adopted", arguments: [9, nil])
+    func aBaseWithoutAWritableEntryIsReplaced(basePost: Int?) async throws {
+        let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(1))
+        let device = Device(forum: forum, copy: MPStorageSyncCopy(post: Self.old, base: #"{"data":[]}"#, basePost: basePost))
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
+        #expect(await device.persistence.stored.pending == nil)
+        #expect(try await device.shown() == Items(1))
+        #expect(try await device.sync.edit(now: Fixture.now) { try Self.add(3, to: &$0, $1) })
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
+        #expect(try await device.held(by: Self.old) == Items(1, 3))
+    }
+
+    @Test("A broken thread deleted, then a new one created: the storage works again")
+    func aThreadCreatedAfterABrokenOneWorks() async throws {
+        let forum = MergingMPStorageForum(thread: Self.old, text: #"{"data":[]}"#)
+        let device = Device(forum: forum)
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
+        try await forum.show(nil)
+        #expect(try await device.sync.sync(now: Fixture.now) == .noThread)
+        try await device.sync.create(now: Fixture.now)
+        #expect(await device.persistence.stored.pending == nil)
+        #expect(try await device.sync.edit(now: Fixture.now) { try Self.add(3, to: &$0, $1) })
+        #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
+        #expect(try await device.held(by: MergingMPStorageForum.created) == Items(3))
     }
 }

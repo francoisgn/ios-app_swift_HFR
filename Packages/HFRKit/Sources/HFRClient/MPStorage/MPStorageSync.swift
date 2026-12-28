@@ -119,8 +119,16 @@ public actor MPStorageSync {
             Self.carryOver(&copy, to: snapshot.location.post)
             if let pendingText = copy.pending {
                 guard let ours = try Self.decode(pendingText) else { throw .unreadableCopy }
-                let base = copy.basePost == snapshot.location.post ? try? Self.decode(copy.base) : nil
-                let result = try await write(ours, base: base, at: snapshot.location, now: now)
+                let base = try? Self.decode(copy.base)
+                let result = if copy.basePost == snapshot.location.post {
+                    try await write(ours, base: base, at: snapshot.location, now: now)
+                } else {
+                    // Not stored: a write that fails leaves the edits and their own base, and the next sync moves them again.
+                    try await write(
+                        try rebase(ours, from: base, onto: snapshot.document, now: now), base: snapshot.document,
+                        at: snapshot.location, now: now
+                    )
+                }
                 wrote = result.wrote
                 copy.base = result.snapshot.text
                 copy.basePost = snapshot.location.post
@@ -205,6 +213,17 @@ public actor MPStorageSync {
         }
     }
 
+    /// The local edits, moved from the thread they were made on to the document of another one.
+    private func rebase(
+        _ ours: MPStorageDocument, from base: MPStorageDocument?, onto theirs: MPStorageDocument, now: Date
+    ) throws(MPStorageSyncError) -> MPStorageDocument {
+        do {
+            return try MPStorageMerge.rebase(ours, from: base, onto: theirs, stamp: stamp(now)).document
+        } catch {
+            throw .transport(MPStorageTransport.documentError(error))
+        }
+    }
+
     /// LOT-052's save; a concurrent write between its merge and its read-back (`notVerified(readBack: nil)`) is merged
     /// once more with the copy stored then.
     private func write(
@@ -223,10 +242,13 @@ public actor MPStorageSync {
 
     /// A base says nothing about another thread than its own: merged against it, every item the other thread lacks would read
     /// as deleted there, and leave the device (#1160). So before `copy` meets thread `post`, a document read from another
-    /// thread, or from one an earlier version did not record, becomes edits: the next write merges them without a base, which
-    /// keeps the items of both sides. The base stays with its thread until then, in case that thread comes back.
+    /// thread, or from one an earlier version did not record, becomes edits: the next write moves them to that thread
+    /// (`MPStorageMerge.rebase`), which keeps the items of both sides. The base stays until then: it tells what was removed
+    /// here, and its thread may come back. A base without a `0.1` entry holds nothing to carry, and could never be written.
     private static func carryOver(_ copy: inout MPStorageSyncCopy, to post: Int) {
-        guard copy.basePost != post, copy.pending == nil, let base = copy.base, (try? decode(base)) != nil else { return }
+        guard copy.basePost != post, copy.pending == nil, let base = copy.base,
+              (try? decode(base))?.writableEntryIndex != nil
+        else { return }
         copy.pending = base
     }
 

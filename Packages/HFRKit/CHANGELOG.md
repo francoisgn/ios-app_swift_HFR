@@ -15,13 +15,20 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 
+### Changed
+
+- `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
+  compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
+  `MPStorageSyncCopy()` still makes an empty copy (#1160, upstream) — persisted format: the field is optional, a copy
+  saved before decodes unchanged.
+
 ### Fixed
 
 - `MPStorageSync`: a new or another storage thread is no longer merged against the old thread's document, which removed
-  from the device every blocked pseudo, bookmark and flag the new thread lacked; both sides' items are kept, those the app
-  cannot read included (`MPStorageMerge` without a base). `MPStorageSyncCopy.basePost` names the thread the base was read
-  from; the app must store it (#1160, upstream) — persisted format: the new field is optional, a copy saved before
-  decodes unchanged, and its base, of unknown thread, removes nothing.
+  from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
+  thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local
+  edits: both sides' items are kept, and what was removed here stays removed (#1160, upstream).
+- `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1160, upstream).
 
 ## [1.0.1] - 2026-12-25
 
