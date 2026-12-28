@@ -1,6 +1,7 @@
 # Replayed in CI by the "Pre-commit" job (.github/workflows/ci.yml): `pre-commit run --all-files`.
 # Versions are frozen to commit SHAs; Dependabot does not bump them, update by hand (CONTRIBUTING.md §4).
-# Syntax, secrets (private keys, gitleaks) and shell lint only: no formatting hook, so captured fixtures are never rewritten.
+# Syntax, secrets (private keys, gitleaks), shell lint and the Swift licence header only: no hook rewrites a file, so
+# captured fixtures stay byte-exact.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
@@ -23,3 +24,12 @@ repos:
       # Blocks a secret in the staged changes at commit time (#1010). In CI, `--all-files` stages nothing: the PR's
       # commits are scanned by the `gitleaks` job of ci.yml instead, and GitHub push protection guards every push.
       - id: gitleaks
+  - repo: local
+    hooks:
+      # Every tracked Swift file of the engine starts with the licence header (#1181); the folders are in the script.
+      - id: swift-headers
+        name: Swift licence headers
+        entry: python3 scripts/check-swift-headers.py
+        language: system
+        pass_filenames: false
+        always_run: true
