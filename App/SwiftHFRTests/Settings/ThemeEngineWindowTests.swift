@@ -21,11 +21,13 @@ struct ThemeEngineWindowTests {
         return model
     }
 
-    func show(_ root: some View, size: CGSize) throws -> UIWindow {
+    func show(_ root: some View, size: CGSize, split: Bool = false) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = UIHostingController(rootView: root)
+        let host = UIHostingController(rootView: root)
+        if split { SplitColumns.expand(host) }
+        window.rootViewController = host
         window.isHidden = false
         return window
     }
@@ -47,6 +49,11 @@ struct ThemeEngineWindowTests {
             ))
         }
         return Int(data[0])
+    }
+
+    /// The red channel in each column of a split view (`SplitColumns`): empty while the three are not on screen.
+    func columnReds(in window: UIWindow) -> [Int] {
+        SplitColumns.points(in: window).map { red(in: window, x: $0.x, y: window.bounds.maxY - $0.y) }
     }
 
     /// A list in a themed stack, optionally with a pushed list (a red band marks it) or a sheet holding a themed stack.
@@ -123,12 +130,11 @@ struct ThemeEngineWindowTests {
     @Test(arguments: [false, true])
     func everySplitColumnShowsTheTheme(dark: Bool) async throws {
         let model = try themedModel(dark: dark)
-        let window = try show(SplitRoot(model: model), size: CGSize(width: 1100, height: 700))
+        let window = try show(SplitRoot(model: model), size: CGSize(width: 1100, height: 700), split: true)
         defer { window.isHidden = true }
-        let columnXs: [CGFloat] = [60, 500, 900]
         let expected = dark ? Self.darkRed : Self.lightRed
-        let shown = await until { columnXs.allSatisfy { red(in: window, x: $0) == expected } }
-        #expect(shown, "columns: \(columnXs.map { red(in: window, x: $0) })")
+        let shown = await until { columnReds(in: window) == [expected, expected, expected] }
+        #expect(shown, "columns: \(columnReds(in: window)) at \(SplitColumns.points(in: window))")
     }
 
     // MARK: Prominent buttons
@@ -198,20 +204,21 @@ struct ThemeEngineWindowTests {
         let model = try themedModel(dark: true)
         let counter = Counter()
         let size = split ? CGSize(width: 1100, height: 700) : CGSize(width: 400, height: 600)
-        let window = try show(CountingRoot(model: model, counter: counter, split: split), size: size)
+        let window = try show(CountingRoot(model: model, counter: counter, split: split), size: size, split: split)
         defer { window.isHidden = true }
-        // A list column (split) or nothing over the stack's background: either shows the theme's fill.
-        let x: CGFloat = split ? 60 : 200
-        #expect(await until { window.traitCollection.userInterfaceStyle == .dark && red(in: window, x: x) == Self.darkRed })
+        // Each column (split) or nothing over the stack's background: either shows the theme's fill.
+        let reds = { split ? columnReds(in: window) : [red(in: window, x: 200)] }
+        let shows = { (red: Int) in reds() == Array(repeating: red, count: split ? 3 : 1) }
+        #expect(await until { window.traitCollection.userInterfaceStyle == .dark && shows(Self.darkRed) }, "\(reds())")
         #expect(counter.made == 1, "shown, made \(counter.made)")
         for mode in [ThemeSettingsModel.Mode.light, .dark] {
             model.mode = mode
             let style: UIUserInterfaceStyle = mode == .dark ? .dark : .light
             let expected = mode == .dark ? Self.darkRed : Self.lightRed
-            let flipped = await until { window.traitCollection.userInterfaceStyle == style && red(in: window, x: x) == expected }
-            #expect(flipped, "\(mode): \(red(in: window, x: x))")
+            let flipped = await until { window.traitCollection.userInterfaceStyle == style && shows(expected) }
+            #expect(flipped, "\(mode): \(reds())")
             for _ in 0..<5 {
-                _ = red(in: window, x: x)
+                _ = reds()
                 try? await Task.sleep(for: .milliseconds(60))
             }
         }

@@ -9,6 +9,11 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Added
 
+- The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
+  `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
+  shape names a message of the page's topic (#1176, upstream).
+- `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
+  name the expected message (#1176, upstream).
 - Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
   (`R1174a`, `R1174b`), no parser change (#1174, upstream).
 

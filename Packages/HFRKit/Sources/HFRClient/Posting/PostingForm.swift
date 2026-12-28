@@ -90,6 +90,20 @@ public struct PostingForm: Sendable {
         form.field(named: "numreponse").flatMap { Int($0.value) }
     }
 
+    /// The value of the hidden input `name`, when it is the form's only control of that name and is enabled: exactly what
+    /// `PostingBody` sends under it. Nil otherwise: a second input, a select or a textarea of the name could be sent too, and HFR's
+    /// choice between them is unknown; a disabled input or an unchecked box is not sent at all.
+    func soleHiddenValue(of name: String) -> String? {
+        let controls = layout.controls.filter { control in
+            switch control {
+            case let .input(_, field, _), let .select(_, field, _), let .textarea(field, _), let .button(field): field == name
+            }
+        }
+        guard controls.count == 1, case .input(let index, _, isDisabled: false)? = controls.first,
+              form.fields.indices.contains(index), form.fields[index].kind == .hidden else { return nil }
+        return form.fields[index].value
+    }
+
     static let deleteField = "delete"
     static let groupMembersField = "newdest"
 

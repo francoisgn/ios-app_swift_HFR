@@ -229,7 +229,7 @@ extension DuoComposerHost {
 
     /// Whether a touch at `point` reaches a list (a collection or table view, a cell) or a navigation bar's control: not the shield.
     func touchReachesTheColumn(at point: CGPoint) -> Bool {
-        guard let hit = window.hitTest(point, with: nil) else { return false }
+        guard let hit = TouchDelivery.view(in: window, at: point) else { return false }
         return sequence(first: hit, next: \.superview).contains { view in
             view is UICollectionView || view is UITableView || (view is UIControl && view.superview.map(Self.isInBar) == true)
         }

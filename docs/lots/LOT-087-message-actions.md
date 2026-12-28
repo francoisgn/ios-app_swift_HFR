@@ -44,7 +44,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 
 - Logged out: LOT-031 gives only quote and profile links, so only Link (and Alerter, which needs the handler of its lot) can show.
 - Stale token, unknown or continuation message, empty entry list: nothing opens.
-- Own message: no MP, BL/WL, alert. First message of the topic: no delete.
+- Own message (HFR printed an edit link, or the author is the current account, #1174): no MP, BL/WL, alert. First message of the topic: no delete.
 - The dialog closes before the action runs, so `perform(_:in:)` takes the menu the user saw.
 
 ## Fixtures

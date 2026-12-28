@@ -40,7 +40,9 @@ final class MessageWriteModel {
 
     /// The target of `context`, read from the reader's page; nil unless the page and the edit link agree.
     private func target(of context: MessageMenuContext) -> EditTarget? {
-        EditTarget(link: context.actions.editURL, post: context.numreponse, topic: reader?.page?.topicID)
+        EditTarget(
+            link: context.actions.editURL, post: context.numreponse, topic: reader?.page?.topicID, servedAt: reader?.page?.pageURL
+        )
     }
 
     /// The menu entries: each needs a usable edit link, and "Supprimer" what the policy says (never on the first post).

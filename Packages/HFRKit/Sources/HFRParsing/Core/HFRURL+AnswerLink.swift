@@ -20,12 +20,9 @@ extension HFRURL {
         guard
             let linkURL = URL(string: decodingAmpersands(link)), linkURL.query(percentEncoded: true) == nil,
             let rewritten = linkURL.path(percentEncoded: true).wholeMatch(of: rewrittenAnswerPattern),
-            positiveInteger(rewritten.output.2) == topic.topic,
-            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
-            CanonicalTopicPath(path: pagePath)?.topic == topic.topic,
-            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
+            positiveInteger(rewritten.output.2) == topic.topic
         else { return false }
-        return pageForum.output.1 == rewritten.output.1
+        return forumSlug(ofTopic: topic.topic, servedAt: pageURL) == rewritten.output.1
     }
 
     /// Whether the quote link of one message of the page served at `pageURL` is the rewritten
@@ -35,13 +32,8 @@ extension HFRURL {
     /// is known, its message number is the token's. A `message.php` link is read by `QuoteFlow`, not here. Legacy follows the
     /// link without any check (`ObjCMessageActionsBuilder.m:31` @ `87fe0d1c`).
     public static func rewrittenQuoteLink(_ link: String, numreponse: Int?, servedAt pageURL: String?) -> Bool {
-        guard
-            let rewritten = rewrittenQuote(link, numreponse: numreponse),
-            let pageURL, let pagePath = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
-            CanonicalTopicPath(path: pagePath)?.topic == rewritten.topic,
-            let pageForum = pagePath.firstMatch(of: forumSegmentPattern)
-        else { return false }
-        return pageForum.output.1 == rewritten.forum
+        guard let rewritten = rewrittenQuote(link, numreponse: numreponse) else { return false }
+        return forumSlug(ofTopic: rewritten.topic, servedAt: pageURL) == rewritten.forum
     }
 
     /// Whether `link` has the rewritten quote shape of one message, whatever page it is read on: no query, positive numbers,
@@ -60,12 +52,55 @@ extension HFRURL {
         return (match.output.1, topic)
     }
 
+    /// Whether the edit link of a message names message `post` of `topic`, on the page served at `pageURL`.
+    ///
+    /// HFR writes it in two shapes: `/message.php?…&cat=<cat>&post=<post>&numreponse=<n>…` on a topic with a sub-category or a
+    /// private conversation (`R61d`, `RA4`), and the rewritten `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm` on a topic
+    /// with none (#1174, decoded shape of a Mac capture). The rewritten link has no `cat`: its forum slug must be the one of the
+    /// canonical path the page was served at, of the same topic, and it names no category by itself. The category is `topic`'s,
+    /// and the edit form HFR serves is checked against it (`PostingFlow.loadEditForm`). A rewritten link with a query, and any
+    /// other path, names no message. The origin is the caller's check.
+    public static func editLink(_ link: String, names topic: TopicID, post: Int, servedAt pageURL: String?) -> Bool {
+        guard let path = URL(string: decodingAmpersands(link))?.path(percentEncoded: true) else { return false }
+        if path == "/message.php" { return topicID(in: link) == topic && numreponse(in: link) == post }
+        guard let rewritten = rewrittenEdit(link, numreponse: post), rewritten.topic == topic.topic else { return false }
+        return forumSlug(ofTopic: topic.topic, servedAt: pageURL) == rewritten.forum
+    }
+
+    /// Whether `link` has the rewritten edit shape of message `numreponse`, whatever page it is read on (the parser's check, which
+    /// has no page URL; `editLink` is the strict one).
+    static func hasRewrittenEditShape(_ link: String, numreponse: Int) -> Bool {
+        rewrittenEdit(link, numreponse: numreponse) != nil
+    }
+
+    private static func rewrittenEdit(_ link: String, numreponse: Int) -> (forum: Substring, topic: Int)? {
+        guard
+            let linkURL = URL(string: decodingAmpersands(link)), linkURL.query(percentEncoded: true) == nil,
+            let match = linkURL.path(percentEncoded: true).wholeMatch(of: rewrittenEditPattern),
+            let topic = positiveInteger(match.output.2), positiveInteger(match.output.3) == numreponse
+        else { return nil }
+        return (match.output.1, topic)
+    }
+
+    /// The forum slug of the canonical path (`/hfr/<forum>/…-sujet_<topic>_<page>.htm`) a page of `topic` was served at; nil for no
+    /// URL, a path that is not canonical, or another topic's.
+    private static func forumSlug(ofTopic topic: Int, servedAt pageURL: String?) -> Substring? {
+        guard
+            let pageURL, let path = URL(string: decodingAmpersands(pageURL))?.path(percentEncoded: true),
+            CanonicalTopicPath(path: path)?.topic == topic
+        else { return nil }
+        return path.firstMatch(of: forumSegmentPattern)?.output.1
+    }
+
     // `Regex` is not `Sendable`; these literals capture only `Substring`s and are compiled once by the runtime.
     /// `/hfr/<forum>/repondre-<post>-<page>.htm` (`R298b`, `R1658a`).
     nonisolated(unsafe) private static let rewrittenAnswerPattern = /\/hfr\/([^\/]+)\/repondre-([1-9][0-9]*)-[0-9]+\.htm/
     /// `/hfr/<forum>/citer-<post>-<numreponse>-<page>-<index>.htm` (`R1658a`).
     nonisolated(unsafe) private static let rewrittenQuotePattern =
         /\/hfr\/([^\/]+)\/citer-([1-9][0-9]*)-([1-9][0-9]*)-[0-9]+-[0-9]+\.htm/
+    /// `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm` (#1174): no index after the page, unlike `citer-`.
+    nonisolated(unsafe) private static let rewrittenEditPattern =
+        /\/hfr\/([^\/]+)\/editer-([1-9][0-9]*)-([1-9][0-9]*)-[0-9]+\.htm/
     /// The forum segment that opens a canonical path.
     nonisolated(unsafe) private static let forumSegmentPattern = /^\/hfr\/([^\/]+)\//
 }

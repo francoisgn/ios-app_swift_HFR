@@ -1,9 +1,11 @@
 """Workflow hardening (#1010): the repository requires every action to be pinned to a full commit SHA
 (scripts/configure-repo.sh --repo-wide sets `sha_pinning_required`), so an unpinned `uses:` would fail at startup."""
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import textwrap
 import unittest
 from pathlib import Path
@@ -106,6 +108,43 @@ class WorkflowTests(unittest.TestCase):
         ):
             with self.subTest(runtimes=runtimes):
                 self.assertEqual(self.picked_simulator(runtimes), (pick, warns))
+
+
+    def test_the_engine_and_codeql_run_on_intel_and_the_app_on_xcode_27(self):
+        # #954. Xcode 27 needs Apple silicon; the night keeps it for both, so HFRKit is still tested with it.
+        def runner(name, key):
+            return re.search(r"^    runs-on: (.+)$", self.jobs(name)[key], re.M)[1]
+        self.assertRegex(runner("ci.yml", "engine-apple"), r"&& 'ubuntu-latest' \|\| 'macos-26-intel' \}\}$")
+        self.assertRegex(runner("ci.yml", "app"), r"&& 'ubuntu-latest' \|\| 'xcode-27' \}\}$")
+        self.assertEqual(runner("codeql.yml", "analyze-swift"), "macos-26-intel")
+        for key in ("engine", "app"):
+            self.assertEqual(runner("nightly-ios27.yml", key), "xcode-27")
+
+    def selected_xcode(self, apps):
+        """What scripts/select_xcode26.sh writes to $GITHUB_ENV when the applications are `apps`, or its exit status, and the
+        annotation it prints."""
+        with tempfile.TemporaryDirectory() as folder:
+            for app in apps:
+                (Path(folder) / app).mkdir()
+            env = Path(folder) / "env"
+            result = subprocess.run(["bash", str(ROOT / "scripts/select_xcode26.sh")], capture_output=True, text=True,
+                                    env={**os.environ, "GITHUB_ENV": str(env), "APPLICATIONS_DIR": folder})
+            written = env.read_text().replace(folder, "") if env.exists() else f"exit {result.returncode}"
+            return written, result.stdout.split(" title=")[0]
+
+    def test_the_engine_job_selects_the_newest_xcode_26_before_it_uses_it(self):
+        block = self.jobs("ci.yml")["engine-apple"]
+        self.assertLess(block.index("        run: scripts/select_xcode26.sh\n"), block.index("- run: xcodebuild -version"))
+        for apps, expected, annotation in (
+            (["Xcode_26.0.1.app", "Xcode_26.5.app", "Xcode_26.6.app", "Xcode_26.4.1.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.9.app", "Xcode_26.10.app"], "Xcode_26.10.app", "::warning"),
+            (["Xcode_26.6.app", "Xcode_26.7_beta.app", "Xcode_27.2.app", "Xcode.app"], "Xcode_26.6.app", "::notice"),
+            (["Xcode_26.6.app", "Xcode_26.6.1.app"], "Xcode_26.6.1.app", "::notice"),
+            (["Xcode_26.5.app"], "Xcode_26.5.app", "::warning"),
+        ):
+            with self.subTest(apps=apps):
+                self.assertEqual(self.selected_xcode(apps), (f"DEVELOPER_DIR=/{expected}/Contents/Developer\n", annotation))
+        self.assertEqual(self.selected_xcode(["Xcode_27.2.app"]), ("exit 1", "::error"))
 
 
 if __name__ == "__main__":
