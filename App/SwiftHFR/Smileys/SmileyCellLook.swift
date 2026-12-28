@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
 import HFRModels
 import SwiftUI
 import UIKit
 
-// Port of HFRswift/Swift/AnswerView.swift (SmileyGridCell :2619-2631) @ 87fe0d1c. Differences (#1683, operator decision of
-// 2026-12-07): legacy draws a cell on `themePalette.tertiaryBackgroundColor` (:2629); here the cells sit on a distinct background
-// coloured by the theme, with an edge where the colour alone does not tell them apart.
+// Legacy counterpart, none of its cell code reused: `SmileyGridCell` (`AnswerView.swift:2619-2631` @ 87fe0d1c). The new
+// look (#1683, operator decision of 2026-12-07): legacy draws a cell on `themePalette.tertiaryBackgroundColor` (:2629);
+// here the cells sit on a distinct background coloured by the theme, with an edge where the colour alone does not tell
+// them apart.
 /// What the smiley picker's cells are drawn with, and what they sit on: a cell on the card colour of the look (white on the
 /// grouped background in light without a theme, the system's elevated colour in dark, « Doux »'s warm card, a theme's `surface`
 /// on its `background`), and an edge where the cell would not stand out by its colour alone (a flat theme) or the system asks for

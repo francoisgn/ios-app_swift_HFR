@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 import Foundation
 /// Where and with which key images are uploaded. Both values are injected (ADR 0007), never written in source.

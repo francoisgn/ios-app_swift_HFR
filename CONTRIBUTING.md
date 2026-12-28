@@ -33,7 +33,7 @@ A PR into `dev-swift` is merged only when **all** of these hold (enforced by the
   | `HFRKit tests (macOS) + iOS 27 build` | Same on macOS (Intel, Xcode 26), plus a build for iOS with the iOS 26 SDK, whatever its name says; Xcode 27 runs the same every night (#954); skipped, and counted as passed, when the PR touches neither `Packages/` nor this job's definition in `ci.yml` (or that of a job it needs, or a workflow-level key they inherit), Markdown under `Packages/` outside a `Resources/` folder and a licence header added at the top of a Swift file not counting (`scripts/ci_changes.py`, #1106, #1111, #1173; if change detection fails, the gated checks run anyway) |
   | `App build + tests (iOS 27 simulator)` | The app builds and its tests pass on the iOS 27 simulator, plus an unsigned Release build; skipped, and counted as passed, when the PR touches neither `App/`, `Packages/` nor this job's definition in `ci.yml` (or that of a job it needs, or a workflow-level key they inherit); under `Packages/`, Markdown outside a `Resources/` folder (#1106) and what only the engine's tests read (`Packages/HFRKit/Tests/` except the captured pages of `HFRParsingTests/Fixtures/captures/`, `engine.json`, `VERSION`, #1111) do not count, nor does a licence header added at the top of a Swift file, in `App/` or `Packages/` (#1173) |
   | `App build + smoke tests (iOS 26 simulator)` (workflow `iOS 26 smoke`) | Not required: the app builds for the minimum system, iOS 26, and the suites whose values depend on the system pass there. Builds with the iOS 26 SDK (Xcode 26) on the standard `macos-26` runner. Runs only on a PR labelled `ios26` (#1688, #1740); the required app check stays on `xcode-27`, the required HFRKit one is on `macos-26-intel` (#954), and the whole app suite runs on iOS 26 every night (#1172) |
-  | `Pre-commit` | `pre-commit run --all-files`: YAML/JSON syntax, private keys, ShellCheck, the licence header of every Swift file of `Packages/HFRKit`, `App` and `tooling`, with the legacy authors on a port of legacy code (`scripts/check-swift-headers.py`, #1181, #1202) (the gitleaks hook guards your commits locally) |
+  | `Pre-commit` | `pre-commit run --all-files`: YAML/JSON syntax, private keys, ShellCheck, the licence header of every Swift file of `Packages/HFRKit`, `App` and `tooling`, with one of the legacy headers of [§3](#3-license) on a port of legacy code (`scripts/check-swift-headers.py`, #1181, #1202, #1209) (the gitleaks hook guards your commits locally) |
   | `Analyze (actions)` | CodeQL analysis of the workflows |
   | `Analyze (swift)` | CodeQL (SAST) analysis of the HFRKit engine, on macOS; skipped, and counted as passed, when the PR touches no Swift source and no package manifest |
   | `gitleaks` | No secret (password, cookie, key) in the PR's commits |
@@ -56,6 +56,39 @@ Tool documentation: [CodeRabbit](https://docs.coderabbit.ai/) · [CodeQL](https:
 ## 3. License
 
 By contributing you agree that your contribution is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), except contributions to `docs/HFR-PROTOCOL.md` and to fixtures under `Packages/HFRKit/Tests/**/Fixtures/`, which are licensed under [CC BY 4.0](LICENSE-docs.md).
+
+### Licence header of a Swift file
+
+Every Swift file of `Packages/HFRKit`, `App` and `tooling` starts with the SPDX line and a copyright line (in a package manifest, after the `swift-tools-version` line). The default, for a file that takes nothing from the legacy app or only cites it for a behaviour:
+
+```
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+```
+
+A file that takes something from the legacy app says what (#1209):
+
+1. **Legacy code reused** (lines, blocks, tables or strings of substance taken over, even adapted): the copyright line names the legacy authors.
+
+   ```
+   // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+   ```
+
+2. **Engine (`Packages/HFRKit`), legacy logic, code rewritten**: a note under the default line.
+
+   ```
+   // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+   // Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+   ```
+
+3. **App (`App/`), legacy UI and logic, code rewritten**: a note under the default line.
+
+   ```
+   // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+   // UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+   ```
+
+In doubt between 1 and 2 or 3, choose 1. A legacy question, error, explanation or confirmation copied or lightly reworded counts as a reused string; a title or a button label alone does not. Test files follow the same rule. The check holds the form (a file whose comments say it is a port has one of the three, each note in its own folder); which one is right is the author's and the reviewer's call.
 
 ## 4. Pre-commit and ShellCheck
 

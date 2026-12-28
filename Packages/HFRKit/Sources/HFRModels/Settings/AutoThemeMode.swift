@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 /// The `auto_theme` setting; legacy raw values (any other stored value means `.system`, normalised by the settings store).
 public enum AutoThemeMode: Int, Sendable, Codable, CaseIterable {

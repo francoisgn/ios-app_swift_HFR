@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 /// The `rehost_use_link` setting: which BBCode the rehost upload inserts (legacy `RehostBBCodeMode`, `ReplyService.swift:1735`).
 public enum RehostLinkMode: Int, Sendable, Codable, CaseIterable {

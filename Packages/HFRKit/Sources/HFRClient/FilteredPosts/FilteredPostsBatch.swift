@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 /// One batch of filtered messages: the pages from `startPage` to `endPage`, read in order.
 public struct FilteredPostsBatch: Sendable, Equatable {

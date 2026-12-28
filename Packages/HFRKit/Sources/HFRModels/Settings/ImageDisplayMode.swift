@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 /// The `display_images` setting: when images of messages are loaded. Raw values are the legacy defaults strings.
 public enum ImageDisplayMode: String, Sendable, Codable, CaseIterable {

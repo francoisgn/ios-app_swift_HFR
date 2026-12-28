@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 // Port of HFRswift/Swift/MainWindow.swift (RootTabView.syncAppIconBadge, :1564-1567; handlePendingMessagesNotificationNavigationIfNeeded,
 // :1656-1665) @ 87fe0d1c. Differences: a tap can open the conversation (GAP-011), and no icon badge before a page gave a count,
