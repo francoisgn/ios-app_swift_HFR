@@ -4,11 +4,10 @@ from pathlib import Path
 import m5
 from generate import *
 from sync_state import REPO
-# usage: render.py [post-mvp issue number, default 324] [output dir, default tooling/roadmap/out]
-POST=sys.argv[1] if len(sys.argv)>1 else '324'
-# A `#N` from before 2026-12-11 is an ezzz/HFRnow number (AGENTS.md §8): #166, #368, #379, #413 and the default board stay
-# there. Any other board number passed on the command line is one of this repository.
-POST_REPO='ezzz/HFRnow' if POST=='324' else REPO
+# usage: render.py [post-mvp issue number, default 261] [output dir, default tooling/roadmap/out]
+# Issue numbers are this repository's (#1155); a dated citation of the old tracker is written `ezzz/HFRnow#N` (AGENTS.md §8).
+POST=sys.argv[1] if len(sys.argv)>1 else '261'
+ISSUES=f'https://github.com/{REPO}/issues'
 OUT=Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parent/'out'  # never the repo root
 OUT.mkdir(parents=True,exist_ok=True)
 DATE=GENERATED_AT or datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')  # the state snapshot's time
@@ -88,11 +87,11 @@ A lot is ✅ only when all of these hold:
 '''
 M_TABLE=f'''| Milestone | Goal | Exit criteria | Progress |
 |---|---|---|---|
-| 🚀 **M1 · MVP** ([#166](https://github.com/ezzz/HFRnow/issues/166)) | Log in, browse, read, reply; first TestFlight build | M1 lots ✅, LOT-161 TestFlight build installed, #322 and #344 checks done | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
-| 📖 **M2 · Read & reply complete** | Every reading and answering feature of the legacy app (topics and MPs): quotes, formatting, smileys, images, edit/delete, new topic, poll display and vote (poll creation and archived drafts: M4, #655), search, filters, page tools, offline reading, MPs | M2 lots ✅, TestFlight beta 2 | {bar(pct(M2)[0],pct(M2)[3],10)} {pct(M2)[4]} % |
+| 🚀 **M1 · MVP** ([#132]({ISSUES}/132)) | Log in, browse, read, reply; first TestFlight build | M1 lots ✅, LOT-161 TestFlight build installed, #260 and #274 checks done | {bar(*[pct(M1)[0],pct(M1)[3]],10)} {pct(M1)[4]} % |
+| 📖 **M2 · Read & reply complete** | Every reading and answering feature of the legacy app (topics and MPs): quotes, formatting, smileys, images, edit/delete, new topic, poll display and vote (poll creation and archived drafts: M4, ezzz/HFRnow#655), search, filters, page tools, offline reading, MPs | M2 lots ✅, TestFlight beta 2 | {bar(pct(M2)[0],pct(M2)[3],10)} {pct(M2)[4]} % |
 | ⚙️ **M3 · Engine complete** | Every `HFRKit` lot (models, parsing, network, flows, storage) | M3 lots ✅, LOT-070 parity gates green | {bar(pct(M3)[0],pct(M3)[3],10)} {pct(M3)[4]} % |
 | 🏁 **M4 · Final version** | The validated legacy parity: MPStorage sync, notifications, compliance, accessibility, App Store | LOT-164 parity gate ✅, LOT-165 App Store submission accepted, every M4 lot ✅ | {bar(pct(M4)[0],pct(M4)[3],10)} {pct(M4)[4]} % |
-| 🧪 **M5 · UX evolutions** | The evolutions: every change from the plan or from the legacy that parity does not need (deferred option B of the UXD decisions, FEAT items, the (b) halves of split lots), never dropped (operator, 2026-11-02, [#379](https://github.com/ezzz/HFRnow/issues/379)) | after the M4 parity is validated; each lot ✅ | {bar(pct(M5)[0],pct(M5)[3],10)} {pct(M5)[4]} % |
+| 🧪 **M5 · UX evolutions** | The evolutions: every change from the plan or from the legacy that parity does not need (deferred option B of the UXD decisions, FEAT items, the (b) halves of split lots), never dropped (operator, 2026-11-02, [ezzz/HFRnow#379](https://github.com/ezzz/HFRnow/issues/379)) | after the M4 parity is validated; each lot ✅ | {bar(pct(M5)[0],pct(M5)[3],10)} {pct(M5)[4]} % |
 
 M3 runs **in parallel** with M2 (☁️ cloud sessions). M2, M4 and M5 mostly need the Mac (🍎). M2 pulls the engine lots it needs from M3 first. M4 is the validated legacy parity; M5 gathers the evolutions.
 '''
@@ -109,7 +108,7 @@ As a maintainer or contributor, I want **one board per milestone after the MVP**
 - what is done, what is moving and what can be picked up;
 - who can take each lot (Mac or cloud, model routing, external contributors).
 
-`docs/LOTS.md` stays the plan (scope, dependencies, routing). This issue is the **live state**, by milestone. The MVP board is [#166](https://github.com/ezzz/HFRnow/issues/166).
+`docs/LOTS.md` stays the plan (scope, dependencies, routing). This issue is the **live state**, by milestone. The MVP board is [#132]({ISSUES}/132).
 
 _Snapshot {DATE}, rebuilt by the steward from `docs/LOTS.md` and the issue and PR states. LOT-139 (offline reading) moved from M4 to M2 by operator decision, 2026-10-29._
 
@@ -123,13 +122,13 @@ _Snapshot {DATE}, rebuilt by the steward from `docs/LOTS.md` and the issue and P
 
 {board(M3,'M3 · Engine complete','⚙️','M3')}
 
-Also engine-side, not in LOTS.md yet: #306 (parser: the topic page's delflag link for LOT-051 `removeFlag`) · 🟦 ready · ☁️ cloud.
+Also engine-side, not in LOTS.md yet: #253 (parser: the topic page's delflag link for LOT-051 `removeFlag`) · 🟦 ready · ☁️ cloud.
 
 {board(M4,'M4 · Final version (validated legacy parity)','🏁','M4')}
 
 {board(M5,'M5 · UX evolutions','🧪','M5')}
 
-After M4, not a lot: #338 (return to a standard contribution process; removes the M1–M4 delegation rules) · ⛔ waits on LOT-165.
+After M4, not a lot: #271 (return to a standard contribution process; removes the M1–M4 delegation rules) · ⛔ waits on LOT-165.
 
 {TRIAGE}
 ### How this board is kept up to date
@@ -140,17 +139,17 @@ After M4, not a lot: #338 (return to a standard contribution process; removes th
 - The milestone of a lot is decided here. Moving a lot between milestones is an operator decision.
 {FOOT}'''
 (OUT/'post-mvp.md').write_text(post,encoding='utf-8')
-# ---- #166
+# ---- #132
 b={'todo':[],'ongoing':[],'done':[]}
 for l in M1: b[state(l)[0]].append(l)
 d,o,t,tot,p=pct(M1)
-_h=OUT/'history-166.md'
-hist=_h.read_text(encoding='utf-8') if _h.exists() else '_History kept in the issue body of #166._'
+_h=OUT/'history-132.md'
+hist=_h.read_text(encoding='utf-8') if _h.exists() else '_History kept in the issue body of #132._'
 m1=f'''### Summary
 
 As a member of HFR, I want a first usable SwiftHFR build on TestFlight: log in, browse forums, topics and flags, read a topic, and reply. That way the new app can be tried before the full legacy parity.
 
-**This issue is the 🚀 M1 · MVP board.** The milestones after it (📖 M2 read & reply complete, ⚙️ M3 engine complete, 🏁 M4 final version) are on [#{POST}](https://github.com/{POST_REPO}/issues/{POST}), together with the legend and the definition of done.
+**This issue is the 🚀 M1 · MVP board.** The milestones after it (📖 M2 read & reply complete, ⚙️ M3 engine complete, 🏁 M4 final version) are on [#{POST}]({ISSUES}/{POST}), together with the legend and the definition of done.
 
 _Snapshot {DATE}._
 
@@ -162,8 +161,8 @@ _Snapshot {DATE}._
 - every M1 lot below is ✅;
 - the fixes that touch the MVP are merged;
 - LOT-161 produced a TestFlight build that the maintainer installed;
-- #322 (light, dark and Dynamic Type XL checks) is done;
-- #344 (hand checks owed by cloud merges: #307 signed-out MP reader, #303 Plus navigation) passes; it blocks LOT-161.
+- #260 (light, dark and Dynamic Type XL checks) is done;
+- #274 (hand checks owed by cloud merges: ezzz/HFRnow#307 signed-out MP reader, ezzz/HFRnow#303 Plus navigation) passes; it blocks LOT-161.
 
 ![SwiftHFR milestones](https://raw.githubusercontent.com/francoisgn/ios-app_swift_HFR/dev-swift/docs/assets/roadmap-milestones.svg)
 
@@ -174,26 +173,26 @@ _Snapshot {DATE}._
 ### 🔜 Todo
 
 {tbl(b['todo'],['Lot','Deliverable','State','Flavor','Routing'])}
-| **#344** (check) | Hand checks owed by cloud merges (#307 signed-out MP reader, #303 Plus > Réglages); blocks LOT-161 | 🟦 ready | 🍎 Mac · 🔥 high | maintainer |
-| **#322** (check) | LOT-119 light, dark and Dynamic Type XL checks | 🔜 after the maintainer's quota reset | 🍎 Mac | maintainer |
+| **#274** (check) | Hand checks owed by cloud merges (ezzz/HFRnow#307 signed-out MP reader, ezzz/HFRnow#303 Plus > Réglages); blocks LOT-161 | 🟦 ready | 🍎 Mac · 🔥 high | maintainer |
+| **#260** (check) | LOT-119 light, dark and Dynamic Type XL checks | 🔜 after the maintainer's quota reset | 🍎 Mac | maintainer |
 
 - LOT-161 (TestFlight) is the maintainer's after the quota reset.
-- LOT-169 and LOT-137 come before the first beta (operator decision on #292).
-- LOT-170 (PR #303) landed before LOT-161, as the maintainer asked on #251 (merged 2026-10-29).
+- LOT-169 and LOT-137 come before the first beta (operator decision on ezzz/HFRnow#292).
+- LOT-170 (PR ezzz/HFRnow#303) landed before LOT-161, as the maintainer asked on #216 (merged 2026-10-29).
 
 {followups_block('M1')}
 ### 🩹 Fixes that touch the MVP
 
 | Issue | What | State |
 |---|---|---|
-| #314 | Flag and favourite writes only in a confirmed session | ✅ merged (#319) |
-| #279 | `PageNavigation` exactness flag (LOT-167) | ✅ merged (#291) |
-| #308 | Keep the fresher `hash_check` after a concurrent login | ✅ merged (#315); follow-up #342 |
-| #102 | List links without `href` (tests only) | ✅ merged (#318) |
-| #300 | Session check at launch and quiet re-check | ✅ merged (#309); follow-up #340 |
-| #103 | Topic-list page N really requested as page N (tests only) | ✅ merged (#341) |
-| #106 | Message links open the page HFR serves for the message | ✅ merged (#343) |
-| #107 | Refresh reloads the current page, not page 1 | 🔜 🤝 external (Bybifok) |
+| #258 | Flag and favourite writes only in a confirmed session | ✅ merged (ezzz/HFRnow#319) |
+| #234 | `PageNavigation` exactness flag (LOT-167) | ✅ merged (ezzz/HFRnow#291) |
+| #254 | Keep the fresher `hash_check` after a concurrent login | ✅ merged (ezzz/HFRnow#315); follow-up #273 |
+| #68 | List links without `href` (tests only) | ✅ merged (ezzz/HFRnow#318) |
+| #248 | Session check at launch and quiet re-check | ✅ merged (ezzz/HFRnow#309); follow-up #272 |
+| #69 | Topic-list page N really requested as page N (tests only) | ✅ merged (ezzz/HFRnow#341) |
+| #72 | Message links open the page HFR serves for the message | ✅ merged (ezzz/HFRnow#343) |
+| #73 | Refresh reloads the current page, not page 1 | 🔜 🤝 external (Bybifok) |
 
 <details><summary>✅ Done ({len(b['done'])})</summary>
 
@@ -208,7 +207,7 @@ _Snapshot {DATE}._
 
 ### Owner / session
 
-The core orchestrator is `cloud/orch`; its live state and directive are on [#368](https://github.com/ezzz/HFRnow/issues/368). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
+The core orchestrator is `cloud/orch`; its live state and directive are on [#281]({ISSUES}/281). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
 '''
-(OUT/'m1-166.md').write_text(m1,encoding='utf-8')
+(OUT/'m1-132.md').write_text(m1,encoding='utf-8')
 print(len(post),len(m1))

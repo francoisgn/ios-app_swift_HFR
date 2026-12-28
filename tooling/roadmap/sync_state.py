@@ -6,7 +6,7 @@
 Rules (all derived, nothing hand-written):
   closed   = closed issues             ready    = open + `status: ready`
   claimed  = open + `status: claimed`  external = open + `external: ready`
-  on_hold  = open + `status: on-hold`  needs_decision = open + `status: needs-decision` (#835: states of their own,
+  on_hold  = open + `status: on-hold`  needs_decision = open + `status: needs-decision` (ezzz/HFRnow#835: states of their own,
              neither blocked nor ready)
   open PRs naming LOT-XXX (title or body) -> ongoing (draft or review, reviewer from the lot's routing)
   merged PRs on dev-swift naming LOT-XXX (title) -> merged_pr

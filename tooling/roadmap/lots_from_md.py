@@ -4,7 +4,11 @@ import re
 import sys
 from pathlib import Path
 
+from sync_state import REPO
+
 COLS = ['lot', 'scope', 'module', 'diff', 'model', 'deps', 'audit', 'prio', 'issue']
+# The issue cell: a link to an issue of this repository, whose label is that number (#1155)
+ISSUE = re.compile(r'\[#(\d+)\]\(https://github\.com/' + re.escape(REPO) + r'/issues/\1\)')
 
 
 def split_row(line):
@@ -39,9 +43,9 @@ def parse(text):
             r = dict(zip(COLS, c))
             r['star'] = r['lot'].endswith('★')
             r['lot'] = r['lot'].split()[0]
-            m = re.search(r'/issues/(\d+)', r['issue'])
+            m = ISSUE.fullmatch(r['issue'])
             if not m:
-                raise ValueError(f'no issue link: {line[:80]}')
+                raise ValueError(f'the issue cell of {r["lot"]} must be [#N](https://github.com/{REPO}/issues/N): {line[:80]}')
             r['issue'] = int(m.group(1))
             r['sec'], r['sub'] = sec, sub
             rows.append(r)

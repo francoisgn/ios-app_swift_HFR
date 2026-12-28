@@ -1,4 +1,4 @@
-"""Dry-run classification of every open `status: blocked` issue (#835 part 3). Reads the tracker, writes nothing to it.
+"""Dry-run classification of every open `status: blocked` issue (ezzz/HFRnow#835 part 3). Reads the tracker, writes nothing to it.
 
   python3 tooling/roadmap/classify_blocked.py --fetch [--json PLAN.json] [--md TABLE.md]
   python3 tooling/roadmap/classify_blocked.py ISSUES.json PULLS.json COMMENTS.json [--json …] [--md …]
@@ -12,7 +12,7 @@ One outcome per issue (AGENTS.md §7, harness METHODOLOGY §4):
   needs-decision  cannot tell: the plan carries the question for the operator
 Blockers are read from the issue's own `### Blocked by` and `### Depends on` sections, its "Blocked by" sentences, its
 lot's `Depends on` cell (lots.json) and the open captures that want it; FREE lists the external blockers read by hand.
-The JSON plan is what the apply step (#835 part 4) runs after the operator's go; it is never committed.
+The JSON plan is what the apply step (ezzz/HFRnow#835 part 4) runs after the operator's go; it is never committed.
 """
 import json
 import re
@@ -30,53 +30,53 @@ import issue_claims  # noqa: E402
 BLOCKED = 'status: blocked'
 URL = f'https://github.com/{REPO}/issues/'
 M5_DECISION = ('Held by the M5_OPEN decision: M5 opens after the M4 parity is validated, and the orchestrator opens it '
-               '(operator decisions of 2026-11-02 on #379).', URL + '379#issuecomment-6573879240')
+               '(operator decisions of 2026-11-02 on ezzz/HFRnow#379).', 'https://github.com/ezzz/HFRnow/issues/379#issuecomment-6573879240')
 # Decisions cited on the issue itself (read by hand on 2026-11-11): the issue waits on a call, not on a dependency.
 HOLD = {
-    251: ('Held by the operator\'s decision of 2026-11-11: LOT-161 is launched when the M4 lots are at 100 %; the '
+    216: ('Held by the operator\'s decision of 2026-11-11: LOT-161 is launched when the M4 lots are at 100 %; the '
           'version/build and signing questions stay with the operator (comment of 2026-11-09).',
-          URL + '251#issuecomment-6806628944'),
-    326: ('Held by the operator\'s schedule (decision of 2026-10-29, this issue\'s "When"): the audit runs after every '
-          'other lot of the M4 board (#324) and before LOT-164 (#254).', URL + '326'),
-    774: ('Held by the operator\'s schedule (request of 2026-11-10, this issue\'s "When"): the review starts when the M4 '
-          'lots are merged; the orchestrator starts it.', URL + '774'),
+          'https://github.com/ezzz/HFRnow/issues/251#issuecomment-6806628944'),
+    262: ('Held by the operator\'s schedule (decision of 2026-10-29, this issue\'s "When"): the audit runs after every '
+          'other lot of the M4 board (#261) and before LOT-164 (#219).', URL + '262'),
+    471: ('Held by the operator\'s schedule (request of 2026-11-10, this issue\'s "When"): the review starts when the M4 '
+          'lots are merged; the orchestrator starts it.', URL + '471'),
 }
 # External blockers (not an issue of this tracker), read by hand; each line goes to `### Blocked by` as written.
 FREE = {
-    143: ['ezzz\'s owner actions of EZZZ-CUTOVER step 9 (ADR 0010)'],
-    144: ['A CodeQL-compatible Xcode 27 runner on GitHub Actions (ADR 0012)'],
-    310: ['Contact with the Android app\'s maintainer: a message outside GitHub, on the operator\'s go (AGENTS.md §0)'],
-    447: ['The iCloud key-value storage capability on the App ID and the `com.apple.developer.ubiquity-kvstore-identifier` '
+    109: ['ezzz\'s owner actions of EZZZ-CUTOVER step 9 (ADR 0010)'],
+    110: ['A CodeQL-compatible Xcode 27 runner on GitHub Actions (ADR 0012)'],
+    255: ['Contact with the Android app\'s maintainer: a message outside GitHub, on the operator\'s go (AGENTS.md §0)'],
+    318: ['The iCloud key-value storage capability on the App ID and the `com.apple.developer.ubiquity-kvstore-identifier` '
           'entitlement in the app (ADR 0013 §9: a developer-portal action by the maintainer; no `.entitlements` file in `App/` yet)'],
-    635: ['The sub-domain choice of the PO'],
-    708: ['The in-place update shipped on the App Store, plus the delay the operator sets (users who skip versions must still be imported)'],
+    401: ['The sub-domain choice of the PO'],
+    438: ['The in-place update shipped on the App Store, plus the delay the operator sets (users who skip versions must still be imported)'],
 }
 # Issue numbers named in prose rather than as `#n` (read by hand): number -> blockers to add.
-EXTRA_REFS = {160: [237], 286: [285], 310: [272], 571: [567], 632: [631], 708: [255], 765: [760], 338: [255, 326], 775: [774]}
+EXTRA_REFS = {126: [202], 239: [238], 255: [227], 359: [355], 398: [397], 438: [220], 271: [220, 262], 472: [471]}
 # Numbers an issue names that are not its blockers (read by hand): number -> refs to leave out, with the reason in NOTES.
-EXCLUDE = {94: {285, 286, 449, 531}}
+EXCLUDE = {60: {238, 239, 320, 341}}
 # Cannot tell from the tracker: the exact question for the operator.
 ASK = {
-    272: ('#272 (capture of a non-empty MPStorage document) needs a **write** to an MPStorage document shared with the '
+    227: ('#227 (capture of a non-empty MPStorage document) needs a **write** to an MPStorage document shared with the '
           'user\'s other clients (its own note: "only with the operator\'s go"). Do you give that go, and on which account '
-          '(→ `ready`), or do you hold it (→ `on-hold`, with your decision sentence)? #310 waits on it.'),
-    379: ('#379 (the M5 roadmap) waits on "the contributors\' agreement on M5 (ezzz, moust4ki aka Bybifok, the operator)". '
-          'The UXD decisions are recorded (2026-11-02). Is that agreement recorded? If yes, #379 is held by the M5_OPEN '
+          '(→ `ready`), or do you hold it (→ `on-hold`, with your decision sentence)? #255 waits on it.'),
+    282: ('#282 (the M5 roadmap) waits on "the contributors\' agreement on M5 (ezzz, moust4ki aka Bybifok, the operator)". '
+          'The UXD decisions are recorded (2026-11-02). Is that agreement recorded? If yes, #282 is held by the M5_OPEN '
           'decision like its lots (→ `on-hold`); if not, it stays `blocked` on that agreement (a free-text line).'),
-    731: ('#731 (LOT-190, icon art) has an active `/claim mac/i731` (2026-11-11, art phase "parallel to #730") while its '
-          'dependency LOT-189 (#730) is open. Does the art start now (→ `status: claimed`, the dependency is soft) or does '
-          'it wait for #730 (→ `blocked` by #730, and the claim is released)?'),
+    449: ('#449 (LOT-190, icon art) has an active `/claim mac/i731` (2026-11-11, art phase "parallel to #448") while its '
+          'dependency LOT-189 (#448) is open. Does the art start now (→ `status: claimed`, the dependency is soft) or does '
+          'it wait for #448 (→ `blocked` by #448, and the claim is released)?'),
 }
 NOTES = {
-    94: 'Operator decision of 2026-11-12 (#94): LOT-168 (#286) and LOT-184 (#449) do not gate the engine parity; '
-        'LOT-070 depends on LOT-055 (#81) and LOT-057 (#83) only.',
-    254: 'Its body\'s old `Depends on` list still names LOT-110 (#201), which left LOT-164 for M5 (LOTS.md); the plan is used.',
-    105: 'LOT-028 (#56) and the AQ capture #133 are closed: the check can run.',
-    108: 'LOT-083 (#101) is closed, and the verification comment of 2026-10-28 says the bug is already fixed in SwiftHFR: '
+    60: 'Operator decision of 2026-11-12 (ezzz/HFRnow#94): LOT-168 (#239) and LOT-184 (#320) do not gate the engine parity; '
+        'LOT-070 depends on LOT-055 (#47) and LOT-057 (#49) only.',
+    219: 'Its body\'s old `Depends on` list still names LOT-110 (#166), which left LOT-164 for M5 (LOTS.md); the plan is used.',
+    71: 'LOT-028 (#22) and the AQ capture #99 are closed: the check can run.',
+    74: 'LOT-083 (#67) is closed, and the verification comment of 2026-10-28 says the bug is already fixed in SwiftHFR: '
          'the next step is that check and the closure.',
-    447: 'LOT-172 (#311) and LOT-160 (#250) are closed, but the iCloud entitlement LOT-160 was to carry is not in `App/` '
+    318: 'LOT-172 (#256) and LOT-160 (#215) are closed, but the iCloud entitlement LOT-160 was to carry is not in `App/` '
          '(ADR 0013 §9): the portal action is the real blocker.',
-    272: 'Its prerequisite #132 is closed; what holds it is the go for a write.',
+    227: 'Its prerequisite #98 is closed; what holds it is the go for a write.',
 }
 REF = re.compile(r'(?<![\w/])#(\d+)\b')
 LOT = re.compile(r'\bLOT-(\d{3})\b')
@@ -89,7 +89,7 @@ GENERATED = re.compile(r'^(?:dependencies not done(?: \(\d+\))?:|none\b.*$)', re
 def says_more(line):
     """True when a blocker line holds text beyond refs, lots, id notes and a generated prefix: a blocker of its own."""
     rest = re.sub(r'\([^()]*\)', lambda m: '' if REF.search(m.group(0)) or LOT.search(m.group(0)) else m.group(0),
-                  GENERATED.sub('', line))  # a note that names the ref, such as `(#81, blocked)`, says nothing more
+                  GENERATED.sub('', line))  # a note that names the ref, such as `(#47, blocked)`, says nothing more
     return bool(FILLER.sub('', REF.sub('', LOT.sub('', rest))))
 
 
@@ -244,7 +244,7 @@ def markdown(rows):
 
 
 def plan(rows):
-    """What #835 part 4 applies after the operator's go: one status per issue, the section or sentence to write."""
+    """What ezzz/HFRnow#835 part 4 applies after the operator's go: one status per issue, the section or sentence to write."""
     out = []
     for r in rows:
         p = {'issue': r['issue'], 'from': BLOCKED, 'to': 'status: ' + r['outcome']}

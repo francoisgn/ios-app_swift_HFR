@@ -1,23 +1,26 @@
-# Roadmap tooling (boards #166 and #324, weekly visual)
+# Roadmap tooling (boards #132 and #261, weekly visual)
 
 Imported as-is from the steward session `ext/opus-helper1` (handover of 2026-11-01), so that any session can re-render
-the milestone boards without an LLM re-deriving them ([#368](https://github.com/ezzz/HFRnow/issues/368), D.7).
+the milestone boards without an LLM re-deriving them ([ezzz/HFRnow#368](https://github.com/ezzz/HFRnow/issues/368), D.7).
 
 | File | Role |
 |---|---|
 | `lots_from_md.py` | Derives `lots.json` from [LOTS.md](../../docs/LOTS.md) (the plan): `python3 tooling/roadmap/lots_from_md.py` |
 | `lots.json` | Generated: the lots as data (scope, module, deps, routing, issue). Never edited by hand |
+| `lot_issues.py`, `lot_issues.json` | Guard (#1155): every lot row links this repository's issue of that lot. `lot_issues.json` records the check against the issue titles (`type: lot`, `LOT-XXX: …`); `scripts/tests` compares LOTS.md with it in CI. After adding a lot row: `python3 tooling/roadmap/lot_issues.py --fetch` |
 | `sync_state.py` | Builds `state.json` from the tracker (`--fetch` uses `gh api`, or give it the saved JSON of `list_issues` and `list_pull_requests`) |
 | `state.json` | Generated: closed, ready, claimed, external, on-hold and needs-decision issues, open and merged lot PRs, capture blockers |
 | `generate.py` | Milestone membership (M1–M4) and the state of each lot; writes `milestones.json` |
-| `render.py` | Renders the board comments for #166 and #324 |
+| `render.py` | Renders the board comments for #132 and #261 |
 | `unblocked.py` | After a merge: the lots whose dependencies are now all done (an M5 lot while M5 is closed and a `status: on-hold` lot are skipped) |
-| `hygiene.py` | Tracker sweep, dry-run by default (`--apply` does the routine part): unblocks (an issue whose single status is `status: blocked` and whose every `### Blocked by` line holds only `#n` (separators and a short id note such as `(LOT-057)` allowed), all closed; a line with other text keeps it blocked; never `status: on-hold`), `status: claimed` (and the other `status:` labels dropped) on an open issue an open PR closes (`Closes`), or names with `Refs` while the issue holds an active `/claim` (#826, #757: a `Refs` alone is no claim; `type: roadmap` trackers, held M5 lots and `status: on-hold`/`needs-decision` issues excepted: reported only), missing "Done in" closures, `status:*` labels left on closed issues (removed, counted), reports (claims with no open PR and no comment for 72 h are listed, never released; including the blocked lots gated only by an open capture, every lot dependency done; the `status: blocked` issues without a `### Blocked by` section; the M5 lots to relabel `status: on-hold`) |
-| `classify_blocked.py` | Dry run of #835 part 3: one outcome per open `status: blocked` issue (`on-hold`, `blocked` with its `### Blocked by` lines, `ready`, `needs-decision`), as a Markdown table and a JSON plan; reads the tracker, writes nothing to it |
-| `../docs/fold.py` | Folds the fragments of `docs/changelog-legacy.d/` and `docs/migration/gap.d/` into `docs/CHANGELOG-LEGACY.md` and the GAP report, regenerates the H.1 lists and the Counts table (`--check` is the Docs consistency step, `--dry-run` writes nothing). Tests: `scripts/tests/test_docs_fold.py` ([#612](https://github.com/ezzz/HFRnow/issues/612)) |
-| `weekly/build.py`, `weekly/progress.py`, `weekly/counts.py`, `weekly/shot.js` | The 10-slide report deck (French, #892), below: `build.py OUTDIR` fetches the tracker and writes HTML, `shot.js OUTDIR` renders 2880×1620 JPEGs with Playwright and checks them. Delivered to the maintainer, never posted |
+| `hygiene.py` | Tracker sweep, dry-run by default (`--apply` does the routine part): unblocks (an issue whose single status is `status: blocked` and whose every `### Blocked by` line holds only `#n` (separators and a short id note such as `(LOT-057)` allowed), all closed; a line with other text keeps it blocked; never `status: on-hold`), `status: claimed` (and the other `status:` labels dropped) on an open issue an open PR closes (`Closes`), or names with `Refs` while the issue holds an active `/claim` (ezzz/HFRnow#826, ezzz/HFRnow#757: a `Refs` alone is no claim; `type: roadmap` trackers, held M5 lots and `status: on-hold`/`needs-decision` issues excepted: reported only), missing "Done in" closures, `status:*` labels left on closed issues (removed, counted), reports (claims with no open PR and no comment for 72 h are listed, never released; including the blocked lots gated only by an open capture, every lot dependency done; the `status: blocked` issues without a `### Blocked by` section; the M5 lots to relabel `status: on-hold`) |
+| `classify_blocked.py` | Dry run of ezzz/HFRnow#835 part 3: one outcome per open `status: blocked` issue (`on-hold`, `blocked` with its `### Blocked by` lines, `ready`, `needs-decision`), as a Markdown table and a JSON plan; reads the tracker, writes nothing to it |
+| `../docs/fold.py` | Folds the fragments of `docs/changelog-legacy.d/` and `docs/migration/gap.d/` into `docs/CHANGELOG-LEGACY.md` and the GAP report, regenerates the H.1 lists and the Counts table (`--check` is the Docs consistency step, `--dry-run` writes nothing). Tests: `scripts/tests/test_docs_fold.py` ([ezzz/HFRnow#612](https://github.com/ezzz/HFRnow/issues/612)) |
+| `weekly/build.py`, `weekly/progress.py`, `weekly/counts.py`, `weekly/shot.js` | The 10-slide report deck (French, ezzz/HFRnow#892), below: `build.py OUTDIR` fetches the tracker and writes HTML, `shot.js OUTDIR` renders 2880×1620 JPEGs with Playwright and checks them. Delivered to the maintainer, never posted |
 
 Tests: `scripts/tests/test_roadmap.py` (run by CI with the other `scripts/tests`).
+
+Issue numbers in `LOTS.md` and these tools are this repository's; a dated citation of the old tracker is written `ezzz/HFRnow#N` (AGENTS.md §8).
 
 ## Where to run, what it reads
 
@@ -30,15 +33,16 @@ Inputs: `docs/LOTS.md` (plan), the tracker through `gh` with `GH_TOKEN` (or the 
 
 ```bash
 python3 tooling/roadmap/lots_from_md.py        # only when LOTS.md changed
+python3 tooling/roadmap/lot_issues.py --fetch  # only when LOTS.md gained a lot row
 python3 tooling/roadmap/sync_state.py --fetch  # refresh state.json from the tracker
-python3 tooling/roadmap/generate.py && python3 tooling/roadmap/render.py 324 OUTDIR   # boards for #166 and #324 (OUTDIR defaults to tooling/roadmap/out, git-ignored)
+python3 tooling/roadmap/generate.py && python3 tooling/roadmap/render.py 261 OUTDIR   # boards for #132 and #261 (OUTDIR defaults to tooling/roadmap/out, git-ignored)
 python3 tooling/roadmap/hygiene.py             # daily sweep (add --apply for the routine part)
 python3 tooling/docs/fold.py                   # daily: fold the GAP and changelog fragments, then open one docs-only PR (merged on green CI, no adversarial review; hygiene.py reports and, with --apply, runs it)
 ```
 
-M1/M2 membership is hand-kept in `generate.py`, and the whole lots moved to M5 in `m5.py`; the (b) halves of the splits are the lots of the `## M5 · UX evolutions` section of `docs/LOTS.md`. M3 is Phase 3 minus M1, M4 the rest (M4 = validated legacy parity, M5 = evolutions, operator 2026-11-02). The sweep never unblocks an M5 lot: M5 opens by the orchestrator's decision (`m5.M5_OPEN`), so while it is closed every M5 lot is `status: on-hold` and the sweep reports one that is not (#835).
+M1/M2 membership is hand-kept in `generate.py`, and the whole lots moved to M5 in `m5.py`; the (b) halves of the splits are the lots of the `## M5 · UX evolutions` section of `docs/LOTS.md`. M3 is Phase 3 minus M1, M4 the rest (M4 = validated legacy parity, M5 = evolutions, operator 2026-11-02). The sweep never unblocks an M5 lot: M5 opens by the orchestrator's decision (`m5.M5_OPEN`), so while it is closed every M5 lot is `status: on-hold` and the sweep reports one that is not (ezzz/HFRnow#835).
 
-Owner: `cloud/docs-steward` (see #368).
+Owner: `cloud/docs-steward` (see #281).
 
 ## Weekly deck
 
@@ -52,7 +56,7 @@ node tooling/roadmap/weekly/shot.js OUTDIR                                  # OU
 reuses a saved state, refused when its `generated_at` is older than 6 h. Never commit a regenerated `state.json` or
 `milestones.json` from a deck run.
 
-The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides, in order:
+The routine runs it on Monday and Thursday at 05:30 Europe/Paris (ezzz/HFRnow#892). Slides, in order:
 
 1. **Où en est SwiftHFR**: KPI strip (lots planned and done, merged PRs, commits, tests, issues), commits per day, three cards
    (feedback de test, fixing de l'app courante, backport dans Swift: open and closed, and a completion ring of the closed share,
@@ -66,23 +70,23 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (#892). Slides,
 5. **M4 en détail**: the M4 lots (done, in progress, to do) and the M4 issues outside lots; the M4 lots closed since the
    `--since` date; the test feedback (every `beta-test finding` issue, as on slide 1) by status (`counts.issue_status`: ouvert, réclamé, fait,
    écarté) and the ones added since; a radar of where it concentrates (all and open); bottom right, one tile per end-of-M4
-   review (`REVIEWS`: #774, #775, #836, #326, #866) with its goal and the issues labelled with its `m4-review:` label.
+   review (`REVIEWS`: #471, #472, #502, #262, #519) with its goal and the issues labelled with its `m4-review:` label.
 6. **M5 en détail**: the M5 lots and issues as tiles by category (the radar axes; past six categories the smallest share
    the last tile, none is dropped; a `FEAT-0xx` intake issue is left out, its lot stands for it), a category radar, and a bottom band
    listing the open SwiftHFR issues outside every milestone, by kind, hidden when there is none.
 
 7. **Écarts app courante / Swift**: the orientation in words (`docs/THEMES.md` §3: one stylesheet per theme, every theme
    free, no Legacy theme since #1026), the gap register by class (`counts.gap_classes`, the `## Counts` table) with the
-   changelog count, and the live status (issue and newest PR) of `PARITY_ISSUES` (#1829, #1832, #1833, #1842, #1843, #1846–#1849).
+   changelog count, and the live status (issue and newest PR) of `PARITY_ISSUES` (#976, #979, #980, #982, #983, #985–#988).
 8. **Feedback de test**: `beta-test finding` issues only, open / done / set aside (closed `not_planned` only; a `duplicate` is left out of every count of the slide) now and at the `--since`
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
    par #N, pas une régression, non reproduit, limite du système, fallback « décision de l'opérateur »), and the open ones.
 
 9. **Fonctionnalités expérimentales**: one card per option of `ExperimentalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
-   the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (#1826) read from
+   the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (ezzz/HFRnow#1826) read from
    `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `searchTab.png`; anonymized fixtures only;
    a crop zoomed on the feature is fine, drawn whole and unframed). While a capture is missing the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.
-10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (#1381: paper, ink, orange, mono kicker; original art): every icon of
+10. **Nouvelles icônes et nouveaux thèmes**: App Store card look (ezzz/HFRnow#1381: paper, ink, orange, mono kicker; original art): every icon of
    the app's picker, no phone frame, one grid per pack titled with the app's pack name, packs and icons in the picker's order, read by
    `build.icon_catalogue()` from `App/SwiftHFR/Settings/AppIconOption.swift` (a new icon appears by itself; a test compares the deck's list
    with the catalogue) with the app's own renders `App/SwiftHFR/Assets.xcassets/IconPreviews/IconPreview-<name>.imageset/default.png`; and one mini phone per theme drawn from its `*.theme.json`

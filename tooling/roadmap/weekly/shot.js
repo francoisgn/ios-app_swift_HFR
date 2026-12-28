@@ -65,7 +65,7 @@ function audit(minPx) {
       }
     }
   }
-  // tiles pile up with a slight overlap (#892): only their edges may be covered, never their text. A tile painted
+  // tiles pile up with a slight overlap (ezzz/HFRnow#892): only their edges may be covered, never their text. A tile painted
   // after another (later in the document, no z-index in the deck) is drawn above it.
   const tiles = [...document.querySelectorAll('.tile')];
   for (let i = 0; i < tiles.length; i++) {
