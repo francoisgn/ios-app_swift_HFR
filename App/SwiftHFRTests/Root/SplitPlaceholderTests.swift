@@ -4,6 +4,7 @@ import HFRStorage
 import SwiftUI
 import Foundation
 import Testing
+import UIKit
 
 /// #1872: a detail placeholder is never shown alone, full width, with the list column hidden. The detail « has content » only when
 /// its view shows a reader (`RootModel.splitDetailTopic`), and `DuoSplitColumns.visibility` brings the list back otherwise
@@ -157,6 +158,23 @@ struct SplitPlaceholderTests {
         #expect(DuoSplitColumns.usesList(.tab(.categories)) && DuoSplitColumns.usesList(.tab(.favorites)))
     }
 
+    // MARK: The system's write while the window is away (#1200)
+
+    @Test func aPhonesSplitWritesNothingWhileItsWindowIsAway() {
+        let cases: [(Bool, UIUserInterfaceIdiom, NavigationSplitViewVisibility)] = [
+            (true, .phone, .detailOnly), (false, .phone, .doubleColumn), (true, .pad, .doubleColumn), (false, .pad, .doubleColumn)
+        ]
+        for (isAway, idiom, written) in cases {
+            let stored = StoredVisibility()
+            let binding = DuoSplitColumns.splitBinding(
+                Binding(get: { stored.value }, set: { stored.value = $0 }), isAway: isAway, idiom: idiom
+            )
+            #expect(binding.wrappedValue == .detailOnly)
+            binding.wrappedValue = .doubleColumn
+            #expect(stored.value == written, "away \(isAway), \(idiom)")
+        }
+    }
+
     // MARK: `ReaderSlot.hasReader` is the one « has a reader » rule
 
     @Test func theSlotKnowsWhetherAReaderCanBeBuiltWithoutBuildingOne() {
@@ -184,4 +202,9 @@ struct SplitPlaceholderTests {
         #expect(source.contains(".onAppear { ensureVisibleList() }"))
         #expect(source.contains("destinationChanged: old.destination != new.destination"))
     }
+}
+
+/// What a `Binding` writes to, whose closures are `@Sendable`.
+private final class StoredVisibility: @unchecked Sendable {
+    var value = NavigationSplitViewVisibility.detailOnly
 }

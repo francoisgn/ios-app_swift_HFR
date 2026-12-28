@@ -96,7 +96,8 @@ struct DuoComposerHost {
         if let phase { view = AnyView(DuoPhaseHost(phase: phase, content: view)) }
         let controller = UIHostingController(rootView: view)
         window.rootViewController = controller
-        shape(window, controller, as: layout)
+        // On the Duo simulator the cover is its own screen, left as it is.
+        if layout != .cover || !ReaderDuoDockedComposerHostedTests.isAFoldable { shape(window, controller, as: layout) }
         window.isHidden = false
         window.layoutIfNeeded()
         return window
@@ -173,8 +174,7 @@ struct DuoComposerHost {
         window.layoutIfNeeded()
     }
 
-    /// The window's size and size classes for `layout` (LOT-147's measured windows); on the Duo simulator the cover is its own
-    /// screen, left as it is.
+    /// The window's size and size classes for `layout` (LOT-147's measured windows).
     private static func shape(_ window: UIWindow, _ controller: UIViewController, as layout: ReaderDuoDockedComposerHostedTests.Layout) {
         let (size, horizontal): (CGSize, UIUserInterfaceSizeClass) = switch layout {
         case .cover: (CGSize(width: 466, height: 678), .compact)
@@ -182,7 +182,6 @@ struct DuoComposerHost {
         case .innerPortrait: (CGSize(width: 1004, height: 1427), .regular)
         case .regularIPhone: (CGSize(width: 402, height: 874), .compact)
         }
-        if layout == .cover, ReaderDuoDockedComposerHostedTests.isAFoldable { return }
         window.frame = CGRect(origin: .zero, size: size)
         // The cover's column as a side inset (`CoverScreenThumbActionsTests`).
         controller.additionalSafeAreaInsets = layout == .cover ? UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 44) : .zero
@@ -269,7 +268,6 @@ extension DuoComposerHost {
 @Observable
 final class DuoWindowPhase {
     var value: ScenePhase = .active
-    var fixes: Set<String> = [] // MEASUREMENT (#1200)
 }
 
 /// The roots under `phase`, with the tracking `RootNavigationView` puts above them.
@@ -281,7 +279,6 @@ private struct DuoPhaseHost<Content: View>: View {
         content
             .tracksSceneAway { false }
             .environment(\.scenePhase, phase.value)
-            .environment(\.probe1200, phase.fixes)
     }
 }
 

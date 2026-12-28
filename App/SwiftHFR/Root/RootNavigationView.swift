@@ -161,8 +161,6 @@ struct RootNavigationView: View {
 }
 
 extension EnvironmentValues {
-    /// MEASUREMENT (#1200), removed before review: the candidate fixes in force ("shape", "classes", "visibility"); nil logs nothing.
-    @Entry var probe1200: Set<String>?
     /// The idiom `TabSplitWidth` decides for; nil is the device's. Tests set it to check both rules on one simulator.
     @Entry var tabSplitIdiom: UIUserInterfaceIdiom?
     /// The idiom of the scene; nil is the device's. Tests set it to check the iPhone Duo rules on any simulator, and `RootLayout`
@@ -182,13 +180,7 @@ struct RootLayout: View {
     /// Orientation and side inset, kept here, not in the split root, so an unfold builds the split already knowing the orientation
     /// (legacy `isPortraitLayout` and `windowShape`, `MainWindow.swift:1361-1363`, `:1677-1684` @ 87fe0d1c), and a fold knows the
     /// cover screen (GAP-713).
-    @State private var measuredShape = WindowShape()
-    @State private var keptShape: WindowShape?
-    @State private var keptClasses: [UserInterfaceSizeClass?]?
-    @Environment(\.probe1200) private var probe
-    private var windowShape: WindowShape {
-        isAway && probe?.contains("shape") == true ? keptShape ?? measuredShape : measuredShape
-    }
+    @State private var windowShape = WindowShape()
     /// The split root was shown on a `.phone` since launch: only a foldable does that (`hasShownExpandedPhoneLayout`,
     /// `MainWindow.swift:1365`, `:1685-1691` @ 87fe0d1c; memory only, see `PhoneDisplayPolicy.displayKind`).
     @State private var hasShownExpandedPhoneLayout = false
@@ -211,7 +203,6 @@ struct RootLayout: View {
             isFoldableModel: modelOverride.map(PhoneDisplayPolicy.isFoldableModel) ?? Self.isFoldableModel,
             window: windowShape, hasShownExpandedLayoutThisLaunch: hasShownExpandedPhoneLayout
         )
-        let kept = isAway && probe?.contains("classes") == true ? keptClasses : nil
         Group {
             if usesSidebarRoot {
                 RootSidebarView(
@@ -222,8 +213,6 @@ struct RootLayout: View {
                 RootTabsView(model: model, environment: environment)
             }
         }
-        .environment(\.horizontalSizeClass, kept?[0] ?? horizontal)
-        .environment(\.verticalSizeClass, kept?[1] ?? vertical)
         .environment(\.rootHasTabBar, !usesSidebarRoot)
         // The idiom this root decided on, for the placements below it (the composer's, #1549): not a second read of the device.
         .environment(\.rootLayoutIdiom, idiom)
@@ -245,19 +234,8 @@ struct RootLayout: View {
                         horizontalSafeAreaInset: max(insets.leading, insets.trailing),
                         hasOneSidedInset: (insets.leading > 0) != (insets.trailing > 0)
                     )
-                } action: { shape in
-                    if probe != nil { print("[1200]   measured portrait \(shape.isPortrait), away \(isAway)") }
-                    measuredShape = shape
-                }
+                } action: { windowShape = $0 }
                 .ignoresSafeArea(.keyboard)
-        }
-        .onChange(of: isAway) { _, away in
-            if probe != nil { print("[1200]   away \(away), portrait \(measuredShape.isPortrait)") }
-            keptShape = away ? measuredShape : nil
-            keptClasses = away ? [horizontal, vertical] : nil
-        }
-        .onChange(of: horizontal) { _, new in
-            if probe != nil { print("[1200]   horizontal \(String(describing: new)), away \(isAway)") }
         }
         .onChange(of: usesSidebarRoot, initial: true) { _, isSidebarRoot in
             builtSidebarRoot = isSidebarRoot
