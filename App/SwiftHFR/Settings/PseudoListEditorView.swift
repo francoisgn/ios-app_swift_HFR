@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (ProfileFilterListEditorView, `:581-700`) @ 2440d79. Differences: see

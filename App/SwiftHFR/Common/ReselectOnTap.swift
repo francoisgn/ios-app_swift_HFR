@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // Port of HFRswift/Swift/MainWindow.swift (selectTopic) @ 87fe0d1c, `:2213-2217`: legacy acts on every tap of a row, the selected one

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// One button of the clipboard question (#1180): a verb that names what it does, and a real « Annuler ». Legacy's alert answered

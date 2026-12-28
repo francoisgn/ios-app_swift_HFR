@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The relative date of a row, as legacy words it (`Classes/AQTableViewController.m:293-330` @ 87fe0d1c, the same thresholds as

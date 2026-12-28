@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// EXPERIMENTAL(denseRows, #1107): the dense look of every list (`ListLook.dense`), the edge-to-edge look of a plain list: no card,

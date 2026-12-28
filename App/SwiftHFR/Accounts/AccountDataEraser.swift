@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRStorage
 
 /// A store of one account's data on this device (ADR 0013 appendix), as the deletion screen names it (LOT-157).

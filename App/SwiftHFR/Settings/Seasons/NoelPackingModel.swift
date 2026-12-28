@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The elves of the packing (THEMES.md §5), one for the app: on the first launch 27/12–02/01 with a Noël theme on and animations

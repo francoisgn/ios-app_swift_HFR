@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import Foundation
 
 // Port of Classes/HFRplusAppDelegate.m (applicationDidBecomeActive, the "Noel" dates) @ 87fe0d1c. Differences: yearly windows on

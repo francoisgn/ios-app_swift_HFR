@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import HFRModels
 
 // Port of HFRswift/Swift/MessagesView.swift (bottom-bar reply button :5680-5691, its flag :3276-3279) @ 87fe0d1c. Differences:

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The checks of Réglages › Notifications MP against iOS's settings (#1060), hung on the whole Réglages screen: a row of the

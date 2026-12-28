@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 /// When the reader is on screen (issue #750): SwiftUI's `onAppear` and `onDisappear`, checked against the web view's window.

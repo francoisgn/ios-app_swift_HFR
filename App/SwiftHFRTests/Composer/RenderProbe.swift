@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// Counts a hosted view's rendered updates (#1194): a negative checked after `settled()` covers at least the update it asked

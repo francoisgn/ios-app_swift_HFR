@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// French plural rule: zero and one are singular.
 enum FrenchPlural {
     /// "1 réponse", "0 réponse", "2 réponses".

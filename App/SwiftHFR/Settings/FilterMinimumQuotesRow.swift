@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The « Minimum de citations » row of Réglages › Filtrer les posts: the picker and an ⓘ that shows, under the row, what the filter

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The words of the upload history's swipe and its confirmation (#1869): « Retirer » alone left open whether the image went
 /// from the list or from the host (operator, 2026-12-10). The delete from the host is `UploaderV2.deleteActionTitle`.
 enum UploadHistoryActions {

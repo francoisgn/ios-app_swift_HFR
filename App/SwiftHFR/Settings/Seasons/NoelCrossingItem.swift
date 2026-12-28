@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import CoreGraphics
 
 /// The art that crosses the screen in Noël soft and Spooktober soft (THEMES.md §4 rule 4, §5), from the operator's validated

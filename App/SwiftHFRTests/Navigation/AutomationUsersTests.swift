@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Testing
 
 /// The shared accessibility switch of the hosted tests goes off only with its last user (#1083 review: parallel suites).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 /// The page on screen, kept over the web view while a refresh's new document is put where the reader was (#1421).

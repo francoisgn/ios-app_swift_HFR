@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import HFRModels
 
 // Port of HFRswift/Swift/Favorites.swift (trailing swipe « Supprimer », `:1198-1211`; super-favourite menu entry, `:1150-1158`) and

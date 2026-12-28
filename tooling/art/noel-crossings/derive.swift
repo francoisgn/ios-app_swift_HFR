@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // Derives the app's Noël soft images (LOT-166) from the operator's validated renders in docs/assets/themes/renders/
 // (2026-11-10): trims the transparent margin, scales so the longest side is at most the given size, writes a transparent PNG.
 // No pixel is drawn here. Usage, from the repository root (macOS):

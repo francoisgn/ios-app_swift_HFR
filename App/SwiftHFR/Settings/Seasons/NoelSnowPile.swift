@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// Where Noël soft piles its snow (THEMES.md §2, §4 rules 7 and 9): small caps sitting on the top edge of the first card, in the

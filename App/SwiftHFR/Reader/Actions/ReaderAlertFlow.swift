@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // Port of HFRswift/Swift/MessagesView.swift (the progress "Chargement de l'alerte...", `:5368-5375`; the composer sheet,

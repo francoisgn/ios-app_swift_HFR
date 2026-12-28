@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 /// The idiom of the device a test runs on, for a test trait (#1371, #1740). A trait's condition closure is `Sendable` and

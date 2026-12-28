@@ -26,7 +26,7 @@ repos:
       - id: gitleaks
   - repo: local
     hooks:
-      # Every tracked Swift file of the engine starts with the licence header (#1181); the folders are in the script.
+      # Every tracked Swift file starts with the licence header (#1181, #1202); the folders and the rule are in the script.
       - id: swift-headers
         name: Swift licence headers
         entry: python3 scripts/check-swift-headers.py

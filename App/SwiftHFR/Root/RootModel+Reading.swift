@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // What a relaunch brings back (LOT-145), read from the one selection of the window.
 extension RootModel {
     /// The reader of the destination on screen, at the root of its stack; nil when it shows a list, a placeholder or a screen that is

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 // New in SwiftHFR (#1690, operator 2026-12-07): legacy's bottom bar has no page bubble (`MessagesView.swift:5639-5690` @ 87fe0d1c).

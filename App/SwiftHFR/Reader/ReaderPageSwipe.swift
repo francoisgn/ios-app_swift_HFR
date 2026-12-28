@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import CoreGraphics
 
 // Port of HFRswift/Swift/MessagesView.swift (the topic view's `DragGesture`, `master` @21173e7 lines 5295-5320; the key is

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import WebKit
 
 /// The selection menu of the reader (LOT-086): the native entries live in `QuoteMenuWebView`, the reading of the selection in

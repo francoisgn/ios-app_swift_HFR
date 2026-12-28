@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The « Thème » choice as three image tiles, Clair, Sombre and Système (#1213): each a small mock screen drawn with SwiftUI shapes

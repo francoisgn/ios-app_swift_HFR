@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 // Port: none @ 87fe0d1c (legacy's app delegate runs this work once; `HFRswiftApp.swift:25-35` @ 87fe0d1c attaches the scene phase

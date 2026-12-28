@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 /// Where the three columns of a hosted split view are, for the pixel checks (#954). A fixed point is no column: on iOS 26 the

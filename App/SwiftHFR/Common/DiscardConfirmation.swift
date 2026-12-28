@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The guard of a sheet holding typed text (#1169; HIG › Sheets: "If people have unsaved changes in the sheet when they begin

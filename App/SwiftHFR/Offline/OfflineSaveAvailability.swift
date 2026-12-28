@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// Offline save is disabled (operator, 2026-11-14, #822: legacy removed it for low use and maintenance cost): its code and the
 /// pages testers saved are kept for a later design (#846), but no entry reaches it, and there is no setting for it.
 enum OfflineSaveAvailability {
