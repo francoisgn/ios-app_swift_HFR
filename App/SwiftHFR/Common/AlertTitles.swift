@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 /// The titles of the error and question alerts (#1175, HIG › Alerts: a title says what failed or what is asked,
 /// never « Erreur »).

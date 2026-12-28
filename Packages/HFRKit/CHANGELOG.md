@@ -19,6 +19,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 - The copyright line of the Swift files that port legacy code also names the legacy authors in `CREDITS.md`; no code
   change (#1207, upstream).
+- Licence headers say what each file takes from the legacy app: the copyright line names the legacy authors only where
+  legacy code, tables or strings are reused; a file that rewrites legacy logic says so in a note under the default line;
+  no code change (#1209, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1160, upstream) — persisted format: the field is optional, a copy

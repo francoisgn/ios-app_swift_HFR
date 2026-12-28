@@ -10,6 +10,8 @@ LICENCE = "// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0\n"
 COPYRIGHT = "// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors\n"
 HEADER = LICENCE + COPYRIGHT
 LEGACY_HEADER = LICENCE + COPYRIGHT.rstrip("\n") + " and the legacy authors in CREDITS.md\n"
+ENGINE_NOTE = "// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn\n"
+APP_NOTE = "// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn\n"
 TOOLS = "// swift-tools-version: 6.2\n"
 SOURCE = "Packages/HFRKit/Sources/K/A.swift"
 MANIFEST = "Packages/HFRKit/Package.swift"
@@ -175,7 +177,7 @@ class PortRuleTests(unittest.TestCase):
                 self.write(self.path, f"{HEADER}\n{body}\n")
                 result = self.run_check()
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn(f"leave out the legacy authors:\n  {self.path}\n", result.stdout)
+                self.assertIn(f"without a legacy header:\n  {self.path}\n", result.stdout)
                 self.assertIn(LEGACY_HEADER.split("\n")[1], result.stdout)
 
     def test_a_port_with_the_legacy_line_passes(self):
@@ -199,6 +201,58 @@ class PortRuleTests(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(LEGACY_HEADER, result.stdout)
+
+
+class RewriteHeaderTests(unittest.TestCase):
+    """The headers of a rewrite: the default line, then where the legacy logic or UI comes from (#1209)."""
+
+    setUp = CheckSwiftHeadersTests.setUp
+    write = CheckSwiftHeadersTests.write
+    run_check = CheckSwiftHeadersTests.run_check
+    assert_passes = CheckSwiftHeadersTests.assert_passes
+    engine = SOURCE
+    app = "App/SwiftHFR/A.swift"
+    port = "\n// Port of Classes/Forum.m @ 87fe0d1c.\n"
+
+    def assert_fails(self, path, text, message):
+        self.write(path, text)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(message, result.stdout)
+        self.assertIn(f"  {path}\n", result.stdout)
+        self.write(path, HEADER)
+
+    def test_a_port_passes_with_the_note_of_its_folder(self):
+        self.write(self.engine, HEADER + ENGINE_NOTE + self.port)
+        self.write(self.app, HEADER + APP_NOTE + self.port)
+        self.write(MANIFEST, TOOLS + HEADER + ENGINE_NOTE)
+        self.assert_passes()
+
+    def test_a_rewrite_need_not_say_it_is_a_port(self):
+        self.write(self.engine, HEADER + ENGINE_NOTE + "\nlet a = 1\n")
+        self.assert_passes()
+
+    def test_a_note_outside_its_folder_is_refused(self):
+        for path, note in ((self.engine, APP_NOTE), (self.app, ENGINE_NOTE), ("tooling/art/a.swift", APP_NOTE),
+                           ("tooling/art/a.swift", ENGINE_NOTE)):
+            with self.subTest(path=path, note=note):
+                self.assert_fails(path, HEADER + note, "wrong legacy note")
+
+    def test_a_misspelt_or_misplaced_note_is_refused(self):
+        for text in (HEADER + APP_NOTE.replace("francoisgn", "someone"), HEADER + "\n" + APP_NOTE,
+                     LEGACY_HEADER + APP_NOTE, HEADER + APP_NOTE + ENGINE_NOTE):
+            with self.subTest(text):
+                self.assert_fails(self.app, text, "wrong legacy note")
+
+    def test_a_port_without_header_is_told_the_headers_of_its_folder(self):
+        for path, note, other in ((self.engine, ENGINE_NOTE, APP_NOTE), (self.app, APP_NOTE, ENGINE_NOTE)):
+            with self.subTest(path):
+                self.write(path, "// Port of Classes/Forum.m @ 87fe0d1c.\n")
+                result = self.run_check()
+                self.assertIn(LEGACY_HEADER, result.stdout)
+                self.assertIn(note, result.stdout)
+                self.assertNotIn(other, result.stdout)
+                self.write(path, HEADER)
 
 
 if __name__ == "__main__":

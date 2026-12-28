@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 /// The `reply_button_behavior` setting: what the reader's reply ("+") button does. Raw values are legacy's
 /// (`AppReplyButtonBehavior`, `HFRswift/Swift/Common.swift:243-263` on `master` @21173e7), kept so an import reads them.
