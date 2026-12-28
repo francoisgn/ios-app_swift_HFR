@@ -15,7 +15,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 - Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
-  (`R1174a`, `R1174b`), no parser change (#1174, upstream).
+  (`R1174a`, `R1174b`), read by the parser and posting tests; no parser change (#1183, upstream).
 
 ## [1.0.1] - 2026-12-25
 
