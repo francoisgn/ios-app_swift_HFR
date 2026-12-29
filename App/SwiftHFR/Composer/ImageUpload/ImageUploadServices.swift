@@ -8,20 +8,13 @@ import HFRStorage
 
 /// Uploads prepared JPEG bytes to the image host; `RehostClient` in the app, a script in tests.
 protocol ImageUploading: Sendable {
-    /// Uploads `jpeg` and returns the hosted image, or throws the host's own refusal.
-    func upload(jpeg: Data) async throws(RehostError) -> RehostedImage
-    /// Uploads with a retention (#1754) and returns the delete link too.
+    /// Uploads `jpeg` with a retention and returns the hosted image with its delete link (#1754), or throws the host's own refusal.
     func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload
     /// Deletes an upload through its link (#1754), after the user confirmed.
     func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion
 }
 
 extension ImageUploading {
-    /// An uploader without retention support uploads with no limit and returns no link.
-    func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
-        RehostUpload(image: try await upload(jpeg: jpeg), deleteLink: nil)
-    }
-
     /// An uploader without delete support sends nothing.
     func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion { .refused }
 }

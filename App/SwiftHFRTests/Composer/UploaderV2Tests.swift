@@ -14,7 +14,7 @@ import Testing
 private final class RetentionUploader: ImageUploading {
     private struct Log {
         var uploads: [RehostUpload]
-        var retentions: [RehostRetention?] = []
+        var retentions: [RehostRetention] = []
         var deletes: [URL] = []
     }
 
@@ -26,14 +26,8 @@ private final class RetentionUploader: ImageUploading {
         self.deletion = deletion
     }
 
-    /// `nil` for an upload through the default path (`upload(jpeg:)`).
-    var retentions: [RehostRetention?] { state.withLock { $0.retentions } }
+    var retentions: [RehostRetention] { state.withLock { $0.retentions } }
     var deletedImages: [URL] { state.withLock { $0.deletes } }
-
-    func upload(jpeg: Data) async throws(RehostError) -> RehostedImage {
-        state.withLock { $0.retentions.append(nil) }
-        return try next().image
-    }
 
     func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
         state.withLock { $0.retentions.append(retention) }
