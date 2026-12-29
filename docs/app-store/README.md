@@ -17,7 +17,7 @@ review, nothing is changed on it.
 | Part | Where in App Store Connect | State |
 |---|---|---|
 | Submission | App Review | `WAITING_FOR_REVIEW`; release type **manual**: after approval the operator releases it by hand; no phased release |
-| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165, [DELIVERY](../DELIVERY.md) §3) |
+| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165, [DELIVERY](../DELIVERY.md) §1 « Builds so far » and §3.1) |
 | [`fiche.json`](fiche.json) | version page and App Information, fr-FR | all nine texts and URLs identical to the file; « Nouveautés » empty, as for any first version |
 | [Review notes](#app-review-notes) | version page › App Review Information | identical to the text below; sign-in not required, no demo account |
 | App Review contact | same place | filled in: name, phone and e-mail (the details stay out of this file) |
@@ -40,7 +40,10 @@ The review notes describe four changes that build 1.0.0 (1) lacked. Their commit
 
 Asked on #622, answered on 2026-12-28 and, for App Privacy, 2026-12-29.
 
-- **Trader status** (EU Digital Services Act): **not a trader**. The status was not found in the API (2026-12-25).
+- **Trader status** (EU Digital Services Act): **not a trader**. Not found in the API on 2026-12-25: `traderStatus`,
+  `traderStatuses`, `digitalServicesAct` and `appCompliance` under the app answer 404. Apple's OpenAPI specification (4.6.1) names traders
+  only in three per-country statuses (`TRADER_STATUS_NOT_PROVIDED`, `TRADER_STATUS_VERIFICATION_FAILED`,
+  `TRADER_STATUS_VERIFICATION_STATUS_MISSING`); none is returned for the 175 countries and regions.
 - **Content rights** (guideline 5.2.2): the forum is publicly accessible, and the client apps are developed in coordination and
   cooperation with the forum's developers and maintainers. No written agreement is recorded in the repository: if App Review asks for a
   proof, it comes from the operator.
@@ -60,7 +63,8 @@ Asked on #622, answered on 2026-12-28 and, for App Privacy, 2026-12-29.
 
 ### For the next version
 
-- **Keywords**: replace `pc` and `mp`, two letters each, and `hfr`, already in the app's name.
+- **Keywords**, a proposal, not decided: replace `pc` and `mp` (very short) and `hfr` (already in the app's name). The operator decides,
+  and Apple's rules on keywords are to be read first.
 - **iPhone Duo inner screen**: the screenshots above.
 
 ## App Review notes
