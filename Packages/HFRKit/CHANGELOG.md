@@ -28,6 +28,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
   saved before decodes unchanged.
+- Tests only: captures of HFR's preview of six quotes of three kinds one inside the other, with its BBCode source, and of the
+  forms of an author quote (`R955a`-`R955c`); no parser or renderer change (#1239, upstream).
 
 ### Fixed
 
