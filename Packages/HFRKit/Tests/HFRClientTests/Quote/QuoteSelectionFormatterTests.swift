@@ -173,6 +173,17 @@ struct QuoteSelectionFormatterTests {
         ("[FIXED]x [b]y[/b][/FIXED]", "x [b]y"),
         ("[fixed=x]x [b]y[/b][/fixed]", "x [b]y"),
         ("[code=]x [b]y[/b][/code]", "x [b]y"),
+        // The block `[fixed=x]` opens is skipped whole, the one inside it included.
+        ("[fixed=x][code]a[1][/code][/fixed]", "a[1]"),
+        // What stays a tag in [code] and [cpp] (`isKnownTag`), in any letter case.
+        ("[code]x[*]y[/code]", "x[*]y"),
+        ("[code]x [I]y[/code]", "x [I]y"),
+        ("[code]x [u]y[/code]", "x [u]y"),
+        ("[code]x [strike]y[/code]", "x [strike]y"),
+        ("[code]x [email]y[/code]", "x [email]y"),
+        ("[code]x [img]y[/code]", "x [img]y"),
+        ("[code]x [quote]y[/code]", "x [quote]y"),
+        ("[code]x [quotemsg=1,1,1]y[/code]", "x [quotemsg=1,1,1]y"),
         ("[fixed]x [b]y[/b]", "x [b]y"),
         // Over a block's own tag: the reader does not show it (#331).
         ("avant [fixed]dedans[/fixed]", "avant [fixed]dedans"),
@@ -192,7 +203,7 @@ struct QuoteSelectionFormatterTests {
         #expect(format(Self.pair("[fixed][b]gras[/b][/fixed]", "b"), "[b]", bold: false) == "[quotemsg=1,2,3][b][/quotemsg]\n")
     }
 
-    @Test("Bolding: in [code] and [cpp] a shown bracket is bolded; never inside [fixed] or [code=<lang>]")
+    @Test("Bolding: a shown bracket is bolded in [code] and [cpp]; a selection holding one is not in [fixed] or [code=<lang>]")
     func boldAroundBrackets() {
         #expect(
             format("[quotemsg=1,2,3][code]a[1] = 1; a[1][/code][/quotemsg]", "a[1]", bold: true)
@@ -202,10 +213,57 @@ struct QuoteSelectionFormatterTests {
             let prefill = "[quotemsg=1,2,3]\(block)[/quotemsg]\n"
             #expect(format(prefill, "a[1]", bold: true) == prefill)
         }
+        // A selection with no bracket is bolded there as before, although that [b] is shown as text (legacy too).
+        #expect(
+            format("[quotemsg=1,2,3][fixed]mot[/fixed][/quotemsg]", "mot", bold: true)
+                == "[quotemsg=1,2,3][fixed][b]mot[/b][/fixed][/quotemsg]\n"
+        )
         // The second block's occurrence can be bolded, the first one's cannot.
         #expect(
             format(Self.pair("[fixed]a[1][/fixed]", "[code]a[1][/code]"), "a[1]", bold: true)
                 == "[quotemsg=4,5,6][code][b]a[1][/b][/code][/quotemsg]\n"
         )
+    }
+
+    // MARK: - Bounded work (#1242)
+
+    /// Prefills `count` repeats long, of text a member can post, each with a selection that bolds nothing in it.
+    private static func shapes(_ count: Int) -> [(prefill: String, selection: String)] {
+        func one(_ text: String) -> String { "[quotemsg=1,2,3]\(text)[/quotemsg]\n" }
+        func repeated(_ text: String) -> String { String(repeating: text, count: count) }
+        return [
+            (one(repeated("[fixed]")), "absent"),
+            (one(repeated("[code=c]")), "absent"),
+            (one(repeated("[fixed]x[/fixed]")), "absent"),
+            (one("[cpp]" + repeated("a[1] [b]") + "[/cpp]"), "absent"),
+            (one("x") + repeated("[quotemsg=1,2,3]"), "absent"),
+            // Found in every tag, so each occurrence is checked against the tags.
+            (one(repeated("[a]")), "a")
+        ]
+    }
+
+    @Test("One forward pass: each shape costs about 4x more at 4x the size (asserted under 6x plus half a second)")
+    func linearWork() {
+        /// This thread's CPU time, not the clock on the wall, as `HFRBBCodeWriterTests.linearWork` (#1740).
+        func cpuTime() -> Duration {
+            var now = timespec()
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now)
+            return .seconds(now.tv_sec) + .nanoseconds(now.tv_nsec)
+        }
+        func time(_ prefill: String, _ selection: String) -> Duration {
+            var best = Duration.seconds(1_000)
+            for _ in 0..<2 {
+                let start = cpuTime()
+                // « gras » looks for the selection, so the whole text is read, one block or several.
+                let result = format(prefill, selection, bold: true)
+                best = min(best, cpuTime() - start)
+                #expect(result == prefill)
+            }
+            return best
+        }
+        for (small, large) in zip(Self.shapes(1_000), Self.shapes(4_000)) {
+            let smallTime = time(small.prefill, small.selection), largeTime = time(large.prefill, large.selection)
+            #expect(largeTime < smallTime * 6 + .milliseconds(500), "\(large.prefill.prefix(40))… \(smallTime) then \(largeTime)")
+        }
     }
 }

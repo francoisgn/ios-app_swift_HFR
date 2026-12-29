@@ -23,17 +23,16 @@ public enum QuoteSelectionFormatter {
     public static func format(_ prefill: String, selection: String, bold: Bool) -> String {
         let selected = selection.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !selected.isEmpty else { return prefill }
-        let pattern = /(\[quotemsg=[0-9]+,[0-9]+,[0-9]+\])(.*?)(\[\/quotemsg\])/.ignoresCase().dotMatchesNewlines()
-        let blocks = prefill.matches(of: pattern)
+        let blocks = quoteBlocks(in: prefill)
         if blocks.count > 1 {
             let shows = { (text: Substring) in visibleRange(of: selected, in: String(text), bold: bold) != nil }
-            guard let block = blocks.first(where: { shows($0.output.2) }) else { return prefill }
-            let (_, opening, text, closing) = block.output
-            let formatted = bold ? bolded(String(text), selection: selected) ?? String(text) : selected
-            return String(opening) + formatted + String(closing) + "\n"
+            guard let block = blocks.first(where: { shows(prefill[$0.text]) }) else { return prefill }
+            let text = String(prefill[block.text])
+            let formatted = bold ? bolded(text, selection: selected) ?? text : selected
+            return String(prefill[block.opening]) + formatted + String(prefill[block.closing]) + "\n"
         }
         guard let block = blocks.first else { return prefill }
-        let (_, opening, text, closing) = block.output
+        let (opening, text, closing) = (prefill[block.opening], prefill[block.text], prefill[block.closing])
         guard bold else { return String(opening) + selected + String(closing) + "\n" }
         guard let formatted = bolded(String(text), selection: selected) else { return prefill }
         var result = prefill
@@ -52,37 +51,139 @@ public enum QuoteSelectionFormatter {
     /// meant, not the attribute.
     private static func visibleRange(of selection: String, in text: String, bold: Bool) -> Range<String.Index>? {
         let tags = tags(in: text, bold: bold)
+        var next = tags.startIndex
         var start = text.startIndex
         while let range = text.range(of: selection, options: .caseInsensitive, range: start..<text.endIndex) {
-            if !tags.contains(where: { $0.overlaps(range) }) { return range }
+            // Tags and occurrences both go forward: a tag left behind is never looked at again.
+            while next < tags.endIndex, tags[next].upperBound <= range.lowerBound { next += 1 }
+            if next == tags.endIndex || tags[next].lowerBound >= range.upperBound { return range }
             start = text.index(after: range.lowerBound)
         }
         return nil
     }
 
     /// The brackets of `text` that are tags: all of them, except those a closed raw block shows as text (#1242).
-    /// - `[fixed]` and `[code=<lang>]` show every bracket (`R1739a`). `bold` still skips them there: the `[b]` it adds
-    ///   would be shown as text too.
-    /// - `[code]` and `[cpp]` render the tags HFR knows (`R1739a`, `R443n`) and show any other bracket, as in `a[1]`.
-    /// - A block that holds another block's opening tag is left as before: HFR may render it another way (`R443n`).
+    /// - `[fixed]` and `[code=<lang>]` show every bracket (`R1739a`). With `bold` they all stay tags there, since the
+    ///   `[b]` added would be shown as text too: a selection holding a bracket is not bolded. One holding none still is,
+    ///   as legacy did, and its `[b]` is shown as text.
+    /// - In `[code]` and `[cpp]`, the tags of ``isKnownTag(_:)`` stay tags and any other bracket is text, as in `a[1]`.
+    ///   A cautious choice: captured are `[url]` in `[cpp]` (`R1739a`) and `[b]` in `[code]` (`R443j`), not the rest.
+    /// - A block that holds the opening tag of a raw block is left as before: HFR may render it another way (`R443n`).
     private static func tags(in text: String, bold: Bool) -> [Range<String.Index>] {
-        var tags = text.matches(of: /\[[^\[\]]*\]/).map(\.range)
+        let all = brackets(in: text)
         // Case-sensitive: HFR leaves `[B]` as text (`R443n`), so an upper-case block tag is not trusted either.
-        for block in text.matches(of: /\[(fixed|cpp|code)(=[^\[\]]+)?\](.*?)\[\/\1\]/.dotMatchesNewlines()) {
-            let (_, name, language, content) = block.output
-            guard name == "code" || language == nil, content.firstMatch(of: /\[(fixed|cpp|code)[=\]]/) == nil else { continue }
-            let isRaw = name == "fixed" || language != nil
+        let blocks = pairs(all.count, opening: { rawOpening(text[all[$0]]) }, closing: { rawClosing(text[all[$0]]) })
+        let rawOpenings = text.matches(of: /\[(fixed|cpp|code)[=\]]/).map(\.range.lowerBound)
+        var nextRawOpening = rawOpenings.startIndex
+        var tags: [Range<String.Index>] = []
+        var copied = all.startIndex
+        for block in blocks {
+            let contentStart = all[block.opening].upperBound
+            while nextRawOpening < rawOpenings.endIndex, rawOpenings[nextRawOpening] < contentStart { nextRawOpening += 1 }
+            if nextRawOpening < rawOpenings.endIndex, rawOpenings[nextRawOpening] < all[block.closing].lowerBound { continue }
+            let hasLanguage = text[all[block.opening]].contains("=")
+            guard block.name == "code" || !hasLanguage else { continue }
+            let isRaw = block.name == "fixed" || hasLanguage
             if isRaw && bold { continue }
-            tags.removeAll { tag in
-                content.startIndex <= tag.lowerBound && tag.upperBound <= content.endIndex && (isRaw || !isKnownTag(text[tag]))
-            }
+            tags += all[copied...block.opening]
+            if !isRaw { tags += all[(block.opening + 1)..<block.closing].filter { isKnownTag(text[$0]) } }
+            copied = block.closing
         }
+        tags += all[copied...]
         return tags
     }
 
-    /// Whether `bracket` is written as a BBCode tag HFR renders (HFR-PROTOCOL §6c, `R443`, `R955`).
+    /// Every `[…]` of `text` with no bracket inside, in order.
+    private static func brackets(in text: String) -> [Range<String.Index>] {
+        text.matches(of: /\[[^\[\]]*\]/).map(\.range)
+    }
+
+    /// An opening bracket and its closing one, as positions among the brackets of a text.
+    private struct Pair {
+        let name: Substring
+        let opening: Int
+        let closing: Int
+    }
+
+    /// Every opening bracket with the first closing bracket of its name after it, left to right, a pair never starting
+    /// inside another; an opening without close stays alone. One forward pass, the next close of each name remembered,
+    /// so the cost is linear whatever member text holds (ADR 0014, "Bounded work").
+    private static func pairs(_ count: Int, opening: (Int) -> Substring?, closing: (Int) -> Substring?) -> [Pair] {
+        var closes: [Substring: [Int]] = [:]
+        for index in 0..<count {
+            if let name = closing(index) { closes[name, default: []].append(index) }
+        }
+        var passed: [Substring: Int] = [:]
+        var pairs: [Pair] = []
+        var index = 0
+        while index < count {
+            if let name = opening(index), let candidates = closes[name] {
+                var next = passed[name, default: 0]
+                while next < candidates.count, candidates[next] < index { next += 1 }
+                passed[name] = next
+                if next < candidates.count {
+                    pairs.append(Pair(name: name, opening: index, closing: candidates[next]))
+                    index = candidates[next]
+                }
+            }
+            index += 1
+        }
+        return pairs
+    }
+
+    /// The ranges of one quote block: its two tags, and the text between them.
+    private struct QuoteBlock {
+        let opening: Range<String.Index>
+        let text: Range<String.Index>
+        let closing: Range<String.Index>
+    }
+
+    /// The `[quotemsg=…]…[/quotemsg]` blocks of `prefill`, in any letter case.
+    private static func quoteBlocks(in prefill: String) -> [QuoteBlock] {
+        let all = brackets(in: prefill)
+        let blocks = pairs(
+            all.count,
+            opening: { isQuoteOpening(prefill[all[$0]]) ? "quotemsg" : nil },
+            closing: { prefill[all[$0]].lowercased() == "[/quotemsg]" ? "quotemsg" : nil }
+        )
+        return blocks.map { block in
+            let (opening, closing) = (all[block.opening], all[block.closing])
+            return QuoteBlock(opening: opening, text: opening.upperBound..<closing.lowerBound, closing: closing)
+        }
+    }
+
+    /// Whether `bracket` is `[quotemsg=<digits>,<digits>,<digits>]`.
+    private static func isQuoteOpening(_ bracket: Substring) -> Bool {
+        let inner = bracket.dropFirst().dropLast()
+        guard inner.prefix(9).lowercased() == "quotemsg=" else { return false }
+        let numbers = inner.dropFirst(9).split(separator: ",", omittingEmptySubsequences: false)
+        return numbers.count == 3 && numbers.allSatisfy { !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }
+    }
+
+    /// The name of the raw block `bracket` opens: `[fixed]`, `[cpp]`, `[code]` or `[code=<lang>]`.
+    private static func rawOpening(_ bracket: Substring) -> Substring? {
+        let inner = bracket.dropFirst().dropLast()
+        let name = inner.prefix { $0 != "=" }
+        // `[fixed=x]` and `[cpp=x]` count too: the block they open is skipped whole, not read.
+        return rawNames.contains(name) && inner.count != name.count + 1 ? name : nil
+    }
+
+    private static func rawClosing(_ bracket: Substring) -> Substring? {
+        let inner = bracket.dropFirst().dropLast()
+        return inner.hasPrefix("/") && rawNames.contains(inner.dropFirst()) ? inner.dropFirst() : nil
+    }
+
+    private static let rawNames: Set<Substring> = ["fixed", "cpp", "code"]
+
+    private static let knownTags: Set<String> = ["b", "i", "u", "strike", "url", "email", "img", "quote", "quotemsg"]
+
+    /// Whether `bracket` is written as an inline, link, image, list-item or quote tag (HFR-PROTOCOL §6c, `R443`):
+    /// `[*]`, or a name of ``knownTags`` in any letter case, closing or not, with or without a `=…` on one line.
     private static func isKnownTag(_ bracket: Substring) -> Bool {
-        let tag = /\[(\*|\/?(b|i|u|strike|url|email|img|quote|quotemsg|citation|nom|spoiler|fixed|code|cpp|#[0-9a-f]+)(=.*)?)\]/
-        return bracket.wholeMatch(of: tag.ignoresCase()) != nil
+        let inner = bracket.dropFirst().dropLast()
+        if inner == "*" { return true }
+        let tag = inner.hasPrefix("/") ? inner.dropFirst() : inner
+        let name = tag.prefix { $0 != "=" }
+        return knownTags.contains(name.lowercased()) && !tag.dropFirst(name.count).contains(where: \.isNewline)
     }
 }
