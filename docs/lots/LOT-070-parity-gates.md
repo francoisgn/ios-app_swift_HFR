@@ -58,7 +58,6 @@ An empty last line means every oracle was opened. Rerun with `--skip HFRLinkRout
 **After**: **195 of 195** oracles opened and owned, every new comparison passing. Each new test was shown to fail with its change reverted: `W73` dropped from the case list, `R140` dropped from the M2 topic cases, `R123g` dropped from the favourites cases (each caught by its coverage test), a signature changed by the normalizer (caught on `R26-sig`); and `OracleOwnershipTests` fails on the three probes of round 1 (an `mp` case added to `M2-writes`, a `response` case to `M2-readonly`, an oracle file without a map entry in `LOT-002`).
 
 **Owned but not compared field by field**, each pinned where it is owned:
-- `LOT-002/R73b` (favourites, `defaut` theme): `FavoritesDifferentialTests.pendingCases`, #384.
 - `LOT-002/R12`, `R70b` (legacy raised): their own tests in `FavoritesDifferentialTests` check the exception and the port's notice.
 - `LOT-002/R50a` (the search waiting page, a redirect for the list parser): compared as LOT-005 `R50a` by `SmallParsersOracleTests`.
 - `LOT-003-settings/R28-noimg-novid` and the image and video halves of `R21-sig-noimg-novid` (LESSONS 51): `display_images=no` and `embedded_videos=no` are rendering policies of the app (LOT-107 image loading setting, LOT-108 video placeholder; ADR 0006); the engine's `MessageContent` does not depend on them. The two lot specs now name these oracles.
