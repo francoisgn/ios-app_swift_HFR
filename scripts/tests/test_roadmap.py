@@ -260,7 +260,10 @@ class ThisRepository(unittest.TestCase):
                 text = "".join((Path(d) / n).read_text(encoding="utf-8") for n in ("post-mvp.md", "m1-132.md"))
                 self.assertIn(f"[#{post}](https://github.com/{self.HERE}/issues/{post})", text)
                 self.assertIn(f"[#132](https://github.com/{self.HERE}/issues/132)", text)  # the MVP board, ezzz/HFRnow#166
-                self.assertIn(f"[#281](https://github.com/{self.HERE}/issues/281)", text)  # the orchestrator's state, ezzz/HFRnow#368
+                # The shared state is the open sync issue, which rotates: a search, never a closed thread (#1213).
+                self.assertIn(f"(https://github.com/{self.HERE}/issues?q=is%3Aissue+is%3Aopen+%22Sessions+sync%22)", text)
+                self.assertNotIn("#281", text)
+                self.assertNotIn("cloud/orch", text)
                 self.assertIn(f"#{lot_001}", text)
                 self.assertIn(f"https://github.com/{self.HERE}/blob/dev-swift/AGENTS.md", text)
                 self.assertIn(f"https://raw.githubusercontent.com/{self.HERE}/dev-swift/docs/assets/", text)
@@ -268,6 +271,12 @@ class ThisRepository(unittest.TestCase):
                 # An ezzz/HFRnow link left on a board is a dated citation, written as one.
                 for label in re.findall(rf"\[([^\]]*)\]\(https://github\.com/{self.OLD}/", text):
                     self.assertTrue(label.startswith(f"{self.OLD}#"), label)
+
+    def test_weekly_deck_organisation_names_the_sync_issue(self):
+        import build
+        cloud = next(text for _, title, text in build.ORCH if title == "Orchestrateur dans le cloud")
+        self.assertIn("Sessions sync", cloud)
+        self.assertNotIn("#281", cloud)
 
     def test_render_default_board_is_the_post_mvp_issue_of_this_repository(self):
         # render.py writes on import and takes the output directory after the board number: read the default in its source
