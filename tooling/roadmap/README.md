@@ -43,7 +43,7 @@ python3 tooling/docs/fold.py                   # daily: fold the GAP and changel
 
 M1/M2 membership is hand-kept in `generate.py`, and the whole lots moved to M5 in `m5.py`; the (b) halves of the splits are the lots of the `## M5 · UX evolutions` section of `docs/LOTS.md`. M3 is Phase 3 minus M1, M4 the rest (M4 = validated legacy parity, M5 = evolutions, operator 2026-11-02). M5 is open since 2026-12-29 (`m5.M5_OPEN`, operator, #1036): M5 lots follow the ordinary rules, and one the operator keeps `status: on-hold` is moved by no tool; the sweep lists those still on hold. (While it was closed, the sweep never unblocked an M5 lot and reported one that was not `status: on-hold`, ezzz/HFRnow#835.)
 
-Owner: `cloud/docs-steward` (see #281).
+Owner: `cloud/docs-steward` (who does what: the open `[SwiftHFR] Sessions sync` issue).
 
 ## Weekly deck
 

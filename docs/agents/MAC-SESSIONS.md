@@ -41,7 +41,7 @@ You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo franco
 3. Claim with one comment `/claim mac/capture-batch` on each capture issue of the batch you are starting (not on the whole backlog at once). `issue-claims.yml` sets `status: claimed`; remove `status: ready` yourself.
 
 ## 2. Plan the batches (before any HFR request)
-- Order: Tier 1 of #270, then Tier 3 (#226, the oracle re-run, first: its LOT-003 export also serves the parser of HFRnow PR 332, merged), then Tier 2, then Tier 4. Within a tier, put first the captures whose lots are M1 or M2.
+- Order: Tier 1 of #270, then Tier 3 (#226: only the deepest-nesting capture is left), then Tier 2, then Tier 4. Within a tier, put first the captures whose lots are M1 or M2.
 - Group captures that visit the same pages or the same flow (same account, same topic, same MP thread) into one batch: one login, one walk, several captures. A batch holds 3 to 8 captures and becomes ONE PR on its own branch `capture/<theme>`.
 - Write the plan as a comment on #270 ("Batch plan, mac/capture-batch, <date>": the batches, their issues and the skipped ✍️ ones). Do not wait for any answer.
 
@@ -80,7 +80,7 @@ No report comment on a tracker issue: every capture result, lot state and questi
 - Mac lots: PR and state;
 - skipped items and the decisions needed;
 - what the next Mac session should start with.
-Then put what is still open for the others (skipped items, decisions needed, what comes next) into the description of the open `[SwiftHFR] Sessions sync` issue (#1225 on 2026-12-29), by its own rules: rewritten in place, no comment, what is done removed. Re-read it just before and just after, and leave the other sessions' lines as they are.
+Then put what is still open for the others (skipped items, decisions needed, what comes next) into the description of the open `[SwiftHFR] Sessions sync` issue (#1225 on 2026-12-29), by its own rules: rewritten in place, no comment, what is done removed. Both sessions keep this description together (operator, 2026-12-29, the rules of #1225): each rewrites it in place and re-reads it just before, so this edit needs no confirmation. Leave the other sessions' lines as they are.
 ```
 
 ---
@@ -96,28 +96,30 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 - Follow AGENTS.md, docs/agents/ORCHESTRATION.md, REVIEW-ROUNDS.md and LESSONS.md. Never @mention anyone in GitHub text.
 - Inside an issue copied from ezzz/HFRnow, `#N` is still the ezzz/HFRnow number: translate it with `issue-map.json` (branch `tracker-archive`) and check the title before you act on it.
 - Keep tool output short (filter build and test logs to errors and the final status).
-- Stop when every open check below is done, or after 3 hours.
+- Stop when every unticked box of #795 has been tried or set aside, or after 3 hours.
 
 ## 1. Find the checks owed
 1. `git fetch origin dev-swift && git switch dev-swift && git pull --ff-only`.
-2. List the open issues with the label `host: mac` whose title contains "hand check", "Mac check", "Post-capture review" or "checks on the Mac". Also search the merged PRs of the last 14 days for "Mac check" or "hand check" in their body or comments, in case a check has no issue yet. If so, add it to the general-review list on #529 instead of opening an issue (since 2026-11-16 a check owed by a merge goes to the operator's general review, AGENTS.md §7).
-3. Claim each one (`/claim mac/verify-merges`, then remove `status: ready`).
+2. Read #795 (« Device test session »), the single source of owed device checks: its description and every comment. The checks owed are its unticked boxes and the checks a comment lists without a box; skip the struck ones. Its Setup section gives the devices and the accounts.
+3. Also search the merged PRs of the last 14 days for "Mac check", "hand check" or "device check" in their body or comments. A check that #795 does not list yet is added to it as a comment with an unticked box, never as a new issue (a check owed by a merge goes to the general review, AGENTS.md §7).
+4. Claim the list with `/claim mac/verify-merges` on #795.
 
 ## 2. Run the checks (the app on the iOS 27 simulator, and on an iOS 26 one since the minimum is 26, #917; then a device if one is connected)
+- Run every line a simulator can prove. A line that needs a device is run only if one is connected; one that needs the operator's judgement is not decided for them. Leave those unticked and list them in the report.
 - Build once from the current dev-swift head (Debug, simulator), install, then run every check that uses this build in a row; that is what will ship. Group checks by screen to save launches. Record the build SHA and, for each check, the merge commit it covers.
 - A check that fails on the head is reproduced on a build at the SHA of the merge it covers before anything is blamed or reverted: if it passes there, a later merge broke it, so find that merge (`git bisect` between the two) and name it instead.
-- For each check: the steps from the issue, what you saw, and a screenshot saved under `docs/assets/checks/<issue>-<n>.png` (light mode; dark mode and Dynamic Type XL too when the issue asks). Never commit a screenshot that shows a real pseudo, a private message or a cookie. Use the operator's fixture accounts and fixture MP threads only.
-- A check that needs a real HFR session uses the operator's own accounts, read-only. A check that would post publicly is skipped and listed.
+- For each check: the steps from its line and the issue it names, what you saw, and a screenshot saved under `docs/assets/checks/<issue>-<n>.png` (light mode; dark mode and Dynamic Type XL too when the issue asks). Never commit a screenshot that shows a real pseudo, a private message or a cookie. Use the operator's fixture accounts and fixture MP threads only.
+- A check that needs a real HFR session uses the test accounts and write limits of #795's Setup, never the operator's own login. A check that would post publicly is skipped and listed.
 
 ## 3. Results
-- Pass: comment "Mac check passed" on the issue, with the steps, the build SHA and the screenshots (link the files of the PR below). Close the issue once that PR is merged, or at once if there are no files to commit.
-- Fail: decide where the fix belongs.
+- Pass: tick the box on #795 and record the result in a comment there, with the steps, the build SHA and the screenshots (link the files of the PR below). A check listed without a box gets the comment only. Do not close the issue a line names: list it in the report.
+- Fail: open a `beta-test finding` issue (`[SwiftHFR] …`, `### Summary` first; `type: bug`, a priority, a difficulty, an area, `status: ready`, `origin: swift-feedback`, no `host: mac`) with the reproduction steps, the expected and actual results, the screenshot and the suspected file, and link it from that line of #795; the box stays unticked. Then decide where the fix belongs.
   - Small and app-side (one view, under about 30 lines): fix it now on a branch `fix/<issue>-<slug>`. Write a test where one is possible, open the PR, get an adversarial review by a Sonnet sub-agent (Fable if the flow is risky: session, cookies, posting, deletion), and merge it once that review is APPROVED on the head (or on a head followed only by `dev-swift` merges), CI is green, no thread is open and `merge-gate.py` says `may merge` (AGENTS.md §8). A risky flow is left for the orchestrator.
-  - Larger, or engine-side (HFRKit): open a NEW issue `[SwiftHFR] Fix: <symptom> (found by the Mac check of #N)`, without `host: mac`, with the reproduction steps, the expected and actual results, the screenshot and the suspected file. A cloud session or an outside contributor fixes it. Do not bounce between the Mac and the cloud for a small fix.
+  - Larger, or engine-side (HFRKit): leave it on that issue; a cloud session or an outside contributor fixes it. Do not bounce between the Mac and the cloud for a small fix.
   - Severe (a crash, data loss, a security or privacy leak, a forum write that is wrong): also open a revert PR of the faulty merge at once, labelled `priority: high`, and say so first in the report.
-- Screenshots and check notes go in ONE PR (`Mac checks: #a, #b, …`), merged under the same rule (an adversarial APPROVED on the head, green CI, no open thread, `merge-gate.py` says `may merge`).
+- Screenshots and check notes go in ONE PR (`Mac checks: #a, #b, …`, `Refs #795`, `Claim: mac/verify-merges`), merged under the same rule (an adversarial APPROVED on the head, green CI, no open thread, `merge-gate.py` says `may merge`).
 
 ## 4. Housekeeping and report
 - Erase the simulator content you created (`xcrun simctl erase` on clones only), remove worktrees and DerivedData you made, and leave the checkout on dev-swift, clean.
-- No report comment on a tracker issue: each result is already on its issue. Print the report in the terminal (each check → pass or fail, the fixes merged, the issues opened, the reverts, the decisions needed), then put what is still open for the others into the description of the open `[SwiftHFR] Sessions sync` issue (#1225 on 2026-12-29), by its own rules: rewritten in place, no comment. Re-read it just before and just after, and leave the other sessions' lines as they are.
+- No report comment on a tracker issue: each result is already on its issue. Print the report in the terminal (each check → pass or fail, the fixes merged, the issues opened, the reverts, the decisions needed), then put what is still open for the others into the description of the open `[SwiftHFR] Sessions sync` issue (#1225 on 2026-12-29), by its own rules: rewritten in place, no comment. Both sessions keep this description together (operator, 2026-12-29, the rules of #1225): each rewrites it in place and re-reads it just before, so this edit needs no confirmation. Leave the other sessions' lines as they are.
 ```
