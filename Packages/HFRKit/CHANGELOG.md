@@ -30,7 +30,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   saved before decodes unchanged.
 - Tests only: the favourites differential test compares the `defaut`-theme list R73b (26 poll rows) instead of parking
   it; the one difference from legacy, whose favourites parser finds a poll only on the `images_forum/1` icon, is asserted
-  (LOT-024 D11). The parser's comment names both legacy rules. No behaviour change (#284, upstream).
+  (LOT-024 D11). The parser's comment names both legacy rules. No behaviour change (#1243, upstream).
 
 ### Fixed
 
