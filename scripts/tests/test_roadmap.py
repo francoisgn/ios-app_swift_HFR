@@ -153,6 +153,14 @@ class Boards(unittest.TestCase):
             states = [generate.state(l)[1] for l in generate.M5 if not generate.done(l)]
         self.assertFalse(any(x.startswith("⏸️") for x in states))
 
+    def test_a_lot_closed_not_planned_is_never_offered_for_triage(self):
+        lot = sorted(generate.M5)[0]
+        n = generate.rows[lot]["issue"]
+        st = sync_state.build([issue(n, "closed") | {"state_reason": "not_planned"}], [], [])
+        self.assertEqual((st["dropped"], st["closed"]), ([n], []))
+        with mock.patch.multiple(generate, PRS={}, CLAIMED=set(), CLOSED=set(), CAPTURE={}, ON_HOLD=set(), READY=set(), DROPPED={n}):
+            self.assertEqual(generate.state(lot), ("todo", "🚫 closed, not planned"))
+
     def test_closed_m5_lot_labelled_ready_is_not_advertised_as_ready(self):
         lot = "LOT-175"
         issue = generate.rows[lot]["issue"]
@@ -196,12 +204,33 @@ class Boards(unittest.TestCase):
         self.assertNotIn(f"{lot} #{n}", outs[1])
         self.assertNotIn(f"{lot} #{n}", outs[2])
 
-    def test_unblocked_helper_knows_m5_and_skips_it_while_closed(self):
-        import subprocess, sys, pathlib
-        root = pathlib.Path(generate.__file__).parent
-        out = subprocess.run([sys.executable, str(root / "unblocked.py"), "LOT-084"], capture_output=True, text=True, cwd=root)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertNotIn("[M5]", out.stdout)
+    def test_unblocked_helper_skips_m5_only_while_closed_and_keeps_an_on_hold_m5_lot_held(self):
+        import os
+        import tempfile
+        lot, dep = next((l, generate.deps(generate.rows[l])[0]) for l in sorted(generate.M5) if len(generate.deps(generate.rows[l])) == 1)
+        n, dn = generate.rows[lot]["issue"], generate.rows[dep]["issue"]
+        root = Path(generate.__file__).parent
+        base = {"closed": [dn], "ready": [], "claimed": [], "external": [], "prs": {}, "merged_pr": {}, "capture": {}}
+        closed_lock = "import m5, runpy, sys; m5.M5_OPEN = False; sys.argv = ['x', sys.argv[1]]; runpy.run_path('unblocked.py')"
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "state.json"
+            outs = []
+            for hold, cmd in (([], ["unblocked.py"]), ([n], ["unblocked.py"]), ([], ["-c", closed_lock])):
+                f.write_text(json.dumps({**base, "on_hold": hold}))
+                r = subprocess.run([sys.executable, *cmd, dep], capture_output=True, text=True, cwd=root,
+                                   env={**os.environ, "ROADMAP_STATE": str(f)})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                outs.append(r.stdout)
+        self.assertIn(f"{lot} #{n} [M5]", outs[0])
+        self.assertNotIn(f"{lot} #{n}", outs[1])  # the operator keeps it on hold: its label, not the lock
+        self.assertNotIn(f"{lot} #{n}", outs[2])
+
+    def test_m5_is_open_and_an_on_hold_m5_lot_is_still_shown_on_hold(self):
+        self.assertIs(m5.M5_OPEN, True)  # operator, 2026-12-29 (#1036)
+        lot = sorted(generate.M5)[0]
+        n = generate.rows[lot]["issue"]
+        with mock.patch.multiple(generate, PRS={}, CLAIMED=set(), CLOSED=set(), CAPTURE={}, ON_HOLD={n}, READY=set()):
+            self.assertEqual(generate.state(lot), ("todo", "⏸️ on hold (decision)"))
 
     def _closed_m5_assertions(self):
         self.assertTrue(all(m in ("M1", "M2", "M3", "M4") for m, _ in m5.FOLLOWUPS.values()))  # not lots: never M5-only
@@ -719,7 +748,19 @@ class Hygiene(unittest.TestCase):
         lots = lots_from_md.parse("## M5 · UX evolutions\n\n" + HEAD + md_row("001", 1, module="App"))
         actions, reports = hygiene.analyze([issue(1, labels=["status: on-hold"])], [], lots, {}, NOW)
         self.assertEqual(actions, [])
-        self.assertTrue(any("M5 is open" in r and "LOT-001 #1" in r for r in reports))
+        kept = next(r for r in reports if "M5 is open" in r and "LOT-001 #1" in r)
+        self.assertIn("operator", kept)  # a decision holds them: the report never asks to move them
+        self.assertNotIn("moves them", kept)
+
+    def test_an_m5_lot_kept_on_hold_is_never_moved_now_that_m5_is_open(self):
+        """The lock is off (the committed `m5.M5_OPEN`): the operator's `status: on-hold` alone holds the issue."""
+        lots = lots_from_md.parse("## M5 · UX evolutions\n\n" + HEAD + md_row("001", 1) + md_row("002", 2, deps="001", module="App"))
+        pulls = [pr(10, body="Closes #1", merged_at="2026-10-30T00:00:00Z"), pr(11, body="Closes #2", state="open")]
+        for kept in (["status: on-hold"], ["status: on-hold", "status: blocked"]):
+            issues = [issue(1, "closed"), issue(2, labels=kept, body="### Blocked by\n\n#1\n")]
+            actions, reports = hygiene.analyze(issues, pulls, lots, {}, NOW)
+            self.assertEqual(actions, [], kept)
+            self.assertIn("#2: `status: on-hold` but PR #11 cites it", "\n".join(reports))
 
     def test_blocked_by_section_is_read_like_the_harness_check(self):
         b = hygiene.blockers_of
@@ -953,6 +994,11 @@ class ClassifyBlocked(unittest.TestCase):
         for line in ("dependencies not done: LOT-001 (#1)", "none: every dependency is merged (unblocked 2026-10-29)", "#1 (LOT-001)"):
             rows = self.run_it([issue(1, "closed"), issue(2, labels=["status: blocked"], body="### Blocked by\n\n" + line + "\n")])
             self.assertEqual(rows[2]["outcome"], "ready", line)  # LOT-002 waits on LOT-001; generated lines and bare refs say nothing more
+
+    def test_classify_never_proposes_a_status_for_an_issue_a_decision_holds(self):
+        for held in ("status: on-hold", "status: needs-decision"):
+            rows = self.run_it([issue(1, "closed"), issue(2, labels=["status: blocked", held], body="### Blocked by\n\n#1\n")])
+            self.assertNotIn(2, rows, held)
 
     @mock.patch.object(m5, "M5_OPEN", False)
     def test_m5_items_are_on_hold_with_the_decision_and_the_plan_says_what_to_write(self):
