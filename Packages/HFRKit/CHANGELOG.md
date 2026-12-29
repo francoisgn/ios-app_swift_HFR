@@ -38,6 +38,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
+- `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
+  the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as
+  they did with an edit waiting; `detect` still answers `.found` and keeps the copy's items (#1228, upstream).
 
 ## [1.0.1] - 2026-12-25
 
