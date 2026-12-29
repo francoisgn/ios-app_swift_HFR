@@ -25,8 +25,8 @@ extension HFREndpoint {
     /// Always `forum2.php?config=hfr.inc&cat=..&post=..&page=..`, which HFR redirects (301) to the canonical
     /// `/hfr/<forum>[/<sub-category>]/<slug>-sujet_<post>_<page>.htm` (HFR-PROTOCOL §6). The canonical path is never
     /// built from ids, because its sub-category segment cannot be derived; once a page was served, use
-    /// `topicPage(topic:page:servedAt:)`. Redirects are followed, so the final URL tells the page. `anchor` is the message
-    /// number, added as the `#t<number>` fragment.
+    /// `topicPage(topic:page:servedAt:)`. Redirects are followed, so the final URL tells the page (without `numreponse`, see
+    /// below). `anchor` is the message number, added as the `#t<number>` fragment.
     ///
     /// `numreponse` is the shape of a link to a message whose page is not known (`page=1&numreponse=M`): the server ignores
     /// `page` then, so pass page 1. A public topic redirects to the page holding the message (`R25`); a private conversation

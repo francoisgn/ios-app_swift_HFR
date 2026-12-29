@@ -74,6 +74,13 @@ struct TopicPageMetadataParserTests {
         #expect(try parse(capture, url: base + "&amp;numreponse=1980898711").currentPage == 3)
     }
 
+    /// `R61e`: page 30 after its only post was deleted. Its pager links 1 to 29 and bolds no number.
+    @Test("a URL naming a message on a pager without a bold page is the page after the highest linked one")
+    func messageURLOnPagerWithoutBoldPage() throws {
+        let page = try parse("R61e-public-topic-after-delete", url: "/forum2.php?config=hfr.inc&cat=13&post=6510&page=1&numreponse=5")
+        #expect((page.currentPage, page.maxPage) == (30, 29))
+    }
+
     @Test("a URL naming a message on a page without a pager is page 1, whatever its page= says")
     func messageURLWithoutPager() throws {
         let page = try parse("R23-topic-single-page-anon", url: "/forum2.php?config=hfr.inc&cat=13&post=91031&page=2&numreponse=5")

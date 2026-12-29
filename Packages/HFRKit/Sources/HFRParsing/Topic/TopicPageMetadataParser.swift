@@ -19,7 +19,8 @@ public enum TopicPageMetadataParser {
     ///   - html: the page, decoded as UTF-8.
     ///   - pageURL: the URL the page was finally served from, after redirects (HFR redirects a page beyond the last one to
     ///     the last page, `R24`). Relative or absolute; it gives `currentPage` (unless it names a message, `numreponse=M`:
-    ///     the pager's bold page then does, 1 without a pager) and, as a last resort, the topic identity.
+    ///     the pager then does: its bold page, the highest number + 1 when none is bold, 1 without a pager) and, as a last
+    ///     resort, the topic identity.
     /// - Throws: `malformedDocument` when the HTML backend cannot read the document.
     public static func parse(html: String, pageURL: String) throws(ParsingError) -> TopicPageMetadata {
         parse(document: try HTMLDocumentLoader.document(from: html), pageURL: pageURL)
@@ -82,14 +83,16 @@ public enum TopicPageMetadataParser {
     /// The page the URL names (legacy `ObjCTopicPageWorker.m:127`, `MessagesTableViewController.m:571-596` @ 87fe0d1c).
     ///
     /// Unlike legacy, a URL naming a message is not believed: HFR serves a private conversation in place, so `page=1&numreponse=M`
-    /// stays in the URL while the body is the page holding `M` (`R1315c`, #736). The pager prints that page in `<b>`.
+    /// stays in the URL while the body is the page holding `M` (`R1315c`, #736). The pager prints that page in `<b>`, except
+    /// past the last page (`R61e`: page 30 after its only post was deleted links 1 to 29 and bolds no number), where the page
+    /// is the one after the highest linked.
     private static func currentPage(in body: Element, pageURL: String) -> Int {
         guard HFRURL.numreponse(in: pageURL) != nil else { return HFRURL.page(in: pageURL) ?? 1 }
         // The pager's label « Page : » is in `<b>` too: it is no number.
-        return pagerBlock(in: body)?.children().array()
-            .filter { $0.tagName() == "b" }
-            .compactMap(pageNumber(of:))
-            .first ?? 1
+        guard let children = pagerBlock(in: body)?.children().array() else { return 1 }
+        if let bold = children.filter({ $0.tagName() == "b" }).compactMap(pageNumber(of:)).first { return bold }
+        // `min`: a hostile page number cannot overflow.
+        return children.compactMap(pageNumber(of:)).max().map { min($0, Int.max - 1) + 1 } ?? 1
     }
 
     /// The `left` block of the top pager; nil when the page has none.
