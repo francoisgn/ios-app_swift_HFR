@@ -14,6 +14,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   shape names a message of the page's topic (#1176, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
+- `MessageContent.quotes`: the quote blocks of the content, filled by `MessageContentNormalizer`. A message is now parsed
+  once: its quotes and its embeds are read on the normalizer's output tree, not by parsing `MessageContent.html` again. An
+  app that calls `MessageQuoteAnalyzer` on that HTML can read this field instead; a content it builds itself has none
+  unless it passes them. A content encoded before the field decodes with no quotes (#1235, upstream).
 - `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were
   made on, another storage thread's (#1203, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
