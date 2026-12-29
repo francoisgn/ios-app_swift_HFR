@@ -12,6 +12,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).
+- `PostsPerPageFlow` and `ProfileEditPageParser.postsPerPage(_:)`: the account's posts per page (`topicpp`, profile
+  page 3), for the page counts of `RESTFlagBucketClient`; nil when unknown, then `PostsPerPageFlow.whenUnknown` (40).
+  `EditProfilePage` gains `display`, which an exhaustive `switch` must handle (#500, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 - `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were

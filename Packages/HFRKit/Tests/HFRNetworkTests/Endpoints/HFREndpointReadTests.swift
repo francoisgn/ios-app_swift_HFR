@@ -107,7 +107,8 @@ struct HFREndpointReadTests {
 
     @Test(arguments: [
         (EditProfilePage.hashAndAvatar, "/user/editprofil.php?config=hfr.inc&page=5"),
-        (EditProfilePage.cookieRefresh, "/user/editprofil.php?config=hfr.inc&page=1")
+        (EditProfilePage.cookieRefresh, "/user/editprofil.php?config=hfr.inc&page=1"),
+        (EditProfilePage.display, "/user/editprofil.php?config=hfr.inc&page=3")
     ])
     func editProfile(page: EditProfilePage, expected: String) throws {
         #expect(try HFREndpoint.editProfile(page: page).url.absoluteString == Self.host + expected)
