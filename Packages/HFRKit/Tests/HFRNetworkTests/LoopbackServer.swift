@@ -14,6 +14,8 @@ struct ReceivedRequest: Sendable {
     let path: String
     let headers: [String: String]  // lowercased names
     let body: Data
+    /// Which accepted connection carried it, counted from 0.
+    var connection = 0
 }
 
 /// What `LoopbackServer` answers.
@@ -33,6 +35,8 @@ struct ServerReply: Sendable {
     /// With a dripped body: sends the first piece, then goes silent until the client closes the connection, to exercise an
     /// idle limit.
     var stallsAfterFirstChunk = false
+    /// Leaves the connection open for the client's next request instead of answering `Connection: close`.
+    var keepsAlive = false
 }
 
 /// Minimal HTTP/1.1 server on 127.0.0.1 (no external network), because swift-corelibs-foundation
@@ -121,6 +125,7 @@ final class LoopbackServer: @unchecked Sendable {
             close(descriptor)
             closed.signal()
         }
+        var accepted = 0
         while true {
             let client = accept(descriptor, nil, nil)
             if isStopped {
@@ -128,40 +133,48 @@ final class LoopbackServer: @unchecked Sendable {
                 return
             }
             if client < 0 { return }
-            Thread.detachNewThread { [self] in serve(client) }
+            let connection = accepted
+            accepted += 1
+            Thread.detachNewThread { [self] in serve(client, connection: connection) }
         }
     }
 
-    private func serve(_ client: Int32) {
+    private func serve(_ client: Int32, connection: Int) {
         defer { close(client) }
-        guard let request = readRequest(client) else { return }
+        while answerNextRequest(client, connection: connection) {}
+    }
+
+    /// Reads and answers one request; true when the connection stays open for another.
+    private func answerNextRequest(_ client: Int32, connection: Int) -> Bool {
+        guard var request = readRequest(client) else { return false }
+        request.connection = connection
         lock.lock()
         received.append(request)
         lock.unlock()
         let reply = route(request)
         if reply.hangs {
             holdOpen(client)
-            return
+            return false
         }
         let length = reply.omitsContentLength ? "" : "Content-Length: \(reply.body.count)\r\n"
-        var head = "HTTP/1.1 \(reply.status) X\r\n\(length)Connection: close\r\n"
+        var head = "HTTP/1.1 \(reply.status) X\r\n\(length)Connection: \(reply.keepsAlive ? "keep-alive" : "close")\r\n"
         for (name, value) in reply.headers { head += "\(name): \(value)\r\n" }
         let headData = Data(head.utf8) + Data("\r\n".utf8)
         guard reply.dripChunks > 1 else {
-            write(client, headData + reply.body)
-            return
+            return write(client, headData + reply.body) && reply.keepsAlive
         }
         write(client, headData)
         let size = (reply.body.count + reply.dripChunks - 1) / reply.dripChunks
         for index in 0..<reply.dripChunks {
             let start = min(index * size, reply.body.count)
-            guard write(client, reply.body[start..<min(start + size, reply.body.count)]) else { return }
+            guard write(client, reply.body[start..<min(start + size, reply.body.count)]) else { return false }
             if reply.stallsAfterFirstChunk {
                 holdOpen(client)
-                return
+                return false
             }
             Thread.sleep(forTimeInterval: reply.dripInterval)
         }
+        return reply.keepsAlive
     }
 
     /// Keeps `client` open and silent until it closes its end (`recv` returns 0 or an error). The safety timeout only stops a

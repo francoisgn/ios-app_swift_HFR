@@ -39,10 +39,17 @@ struct CaptureRowEvidence {
         rows[index].contains(Self.pollPattern)
     }
 
-    /// Whether row `index` shows the `defaut`-theme poll icon, the only one legacy matches
-    /// (`ObjCTopicListParser.m`, `themes_static/images/defaut/sondage.gif`; LOT-002 RC2.3, R121e).
-    func showsLegacyPollIcon(row index: Int) -> Bool {
-        rows[index].contains(Self.legacyPollPattern)
+    /// Whether row `index` shows the `defaut`-theme poll icon (`themes_static/images/defaut/sondage.gif`). Legacy's
+    /// topic list matches this icon only (`ObjCTopicListParser.m`; LOT-002 RC2.3, R121e). Legacy's favourites matches
+    /// `images_forum/1` only (`Favorite.m:70`), so it misses this icon on R73b (LOT-024 D11).
+    func showsDefautPollIcon(row index: Int) -> Bool {
+        rows[index].contains(Self.defautPollPattern)
+    }
+
+    /// Whether row `index` shows the `images_forum/1` poll icon, the only one legacy's favourites parser matches
+    /// (`Favorite.m:70`, exact URL; LOT-024 D11).
+    func showsForumPollIcon(row index: Int) -> Bool {
+        rows[index].contains(Self.forumPollPattern)
     }
 
     // `Regex` is not `Sendable`; these literals capture only `Substring`s and are never mutated.
@@ -50,7 +57,9 @@ struct CaptureRowEvidence {
     nonisolated(unsafe) private static let starterPattern = /class="sujetCase6[^"]*">(.*?)<\/td>/.dotMatchesNewlines()
     nonisolated(unsafe) private static let tagPattern = /<[^>]*>/
     nonisolated(unsafe) private static let topicNumberPattern = /title="Sujet n°([0-9]+)"/
-    nonisolated(unsafe) private static let legacyPollPattern =
+    nonisolated(unsafe) private static let forumPollPattern =
+        /src="https:\/\/forum-images\.hardware\.fr\/themes_static\/images_forum\/1\/sondage\.gif"/
+    nonisolated(unsafe) private static let defautPollPattern =
         /src="https:\/\/forum-images\.hardware\.fr\/themes_static\/images\/defaut\/sondage\.gif"/
     nonisolated(unsafe) private static let pollPattern = /src="[^"]*\/sondage\.gif"/
 }

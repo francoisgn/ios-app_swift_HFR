@@ -50,9 +50,9 @@ LEGEND='''### Legend
 | Column | Emoji | Meaning |
 |---|---|---|
 | 🔜 Todo | 🟦 ready | `status: ready`: every dependency merged, inputs available, nobody claimed it. Claim it with `/claim <id>`. |
-| | ⏸️ on hold | `status: on-hold`: held by a decision of the operator (M5 not open, an operator's call), not by a dependency. Only that decision moves it. |
+| | ⏸️ on hold | `status: on-hold`: held by a decision of the operator (such as an M5 evolution kept back on 2026-12-24), not by a dependency. Only that decision moves it. |
+| | 🚫 closed, not planned | The issue was closed as not planned or duplicate: nothing to do. |
 | | ❓ needs a decision | `status: needs-decision`: a product decision is missing; do not code it. |
-| | ⏸️ M5 not opened | An M5 lot whose dependencies are merged and that is not labelled `status: on-hold` yet. M5 opens by the orchestrator's decision: do not set `status: ready`. |
 | | ⛔ waits on … | Dependencies not merged yet (lot numbers listed). |
 | | 📸 waits on capture | Every dependency is merged, but a capture (issue linked, `host: mac`) must land first. |
 | | 🟨 triage | Every listed dependency is merged but the issue is still `status: blocked`: either a pending capture blocks it (name it in its `### Blocked by` section), a decision holds it (`status: on-hold`), or it is ready. |
@@ -91,7 +91,7 @@ M_TABLE=f'''| Milestone | Goal | Exit criteria | Progress |
 | 📖 **M2 · Read & reply complete** | Every reading and answering feature of the legacy app (topics and MPs): quotes, formatting, smileys, images, edit/delete, new topic, poll display and vote (poll creation and archived drafts: M4, ezzz/HFRnow#655), search, filters, page tools, offline reading, MPs | M2 lots ✅, TestFlight beta 2 | {bar(pct(M2)[0],pct(M2)[3],10)} {pct(M2)[4]} % |
 | ⚙️ **M3 · Engine complete** | Every `HFRKit` lot (models, parsing, network, flows, storage) | M3 lots ✅, LOT-070 parity gates green | {bar(pct(M3)[0],pct(M3)[3],10)} {pct(M3)[4]} % |
 | 🏁 **M4 · Final version** | The validated legacy parity: MPStorage sync, notifications, compliance, accessibility, App Store | LOT-164 parity gate ✅, LOT-165 App Store submission accepted, every M4 lot ✅ | {bar(pct(M4)[0],pct(M4)[3],10)} {pct(M4)[4]} % |
-| 🧪 **M5 · UX evolutions** | The evolutions: every change from the plan or from the legacy that parity does not need (deferred option B of the UXD decisions, FEAT items, the (b) halves of split lots), never dropped (operator, 2026-11-02, [ezzz/HFRnow#379](https://github.com/ezzz/HFRnow/issues/379)) | after the M4 parity is validated; each lot ✅ | {bar(pct(M5)[0],pct(M5)[3],10)} {pct(M5)[4]} % |
+| 🧪 **M5 · UX evolutions** | The evolutions: every change from the plan or from the legacy that parity does not need (deferred option B of the UXD decisions, FEAT items, the (b) halves of split lots), never dropped (operator, 2026-11-02, [ezzz/HFRnow#379](https://github.com/ezzz/HFRnow/issues/379)) | open since 2026-12-29 (#1036); each lot ✅, those kept on hold excepted until the operator takes them | {bar(pct(M5)[0],pct(M5)[3],10)} {pct(M5)[4]} % |
 
 M3 runs **in parallel** with M2 (☁️ cloud sessions). M2, M4 and M5 mostly need the Mac (🍎). M2 pulls the engine lots it needs from M3 first. M4 is the validated legacy parity; M5 gathers the evolutions.
 '''
@@ -207,7 +207,7 @@ _Snapshot {DATE}._
 
 ### Owner / session
 
-The core orchestrator is `cloud/orch`; its live state and directive are on [#281]({ISSUES}/281). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
+The core orchestrator is `cloud/beta-orch`; who does what is in the open [`[SwiftHFR] Sessions sync` issue]({ISSUES}?q=is%3Aissue+is%3Aopen+%22Sessions+sync%22). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
 '''
 (OUT/'m1-132.md').write_text(m1,encoding='utf-8')
 print(len(post),len(m1))
