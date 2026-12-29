@@ -48,7 +48,7 @@ ENCODED = {
     "query_three_times": lambda t, p: "/x?u=" + upper(lower(upper(query(t, p)))),
     "query_encoded_amp": lambda t, p: "/x?u=" + upper(query(t, p, "&amp;")),
     "query_encoded_amp_lower_twice": lambda t, p: "/x?u=" + lower(lower(query(t, p, "&amp;"))),
-    "query_in_html": lambda t, p: "/x?a=1&amp;u=" + upper(query(t, p)) + "&amp;b=2",
+    "query_in_html": lambda t, p: "/x?a=1&amp;u=" + upper(query(t, p)) + "&amp;b=0",
     "query_topic_id": lambda t, p: "/x?u=" + upper("/a.php?topic_id=%s&page=%d" % (t, p)),
     "query_page_first": lambda t, p: "/x?u=" + upper("/forum2.php?page=%d&cat=25&post=%s" % (p, t)),
     "query_with_space": lambda t, p: "/x?u=" + upper("/forum2.php?post=%s&word=a b&page=%d" % (t, p)),
@@ -164,6 +164,118 @@ class LinkTests(unittest.TestCase):
         return anon.anonymize_meta({"note": "from " + link})["note"]
 
 
+def js(form):
+    """A writer of JavaScript escapes for the characters that make a link."""
+    return lambda link: "".join(form(ord(c)) if c in "=&?_/" else c for c in link)
+
+
+ESCAPES = {
+    "u4": js(lambda n: "\\u%04x" % n), "x2": js(lambda n: "\\x%02X" % n), "braces": js(lambda n: "\\u{%x}" % n),
+    "braces_padded": js(lambda n: "\\u{0000%x}" % n), "octal": js(lambda n: "\\%03o" % n), "octal_short": js(lambda n: "\\%o" % n),
+    "percent_u": js(lambda n: "%%u%04x" % n), "letter": lambda link: link.replace("page", "p\\age"),
+    "doubled": lambda link: js(lambda n: "\\\\u%04x" % n)(link), "digits": lambda link: link.replace("page=", "page=\\u{30}"),
+}
+SPACED = "/transsearch.php?post=%s&word=a b&page=%d"
+
+
+class EscapeTests(unittest.TestCase):
+    """Review of #1205, round 1: JavaScript escapes, in the strings of a meta and in scripts, with a blank in the link or not."""
+    REAL = r"(?<!\d)(?:57|64)(?!\d)|123456|7000\d{3}|[Vv]elo|[Qq]zwx"
+
+    def publish(self, link, where):
+        """The two files `publish_one` writes, decoded, or None when it refuses."""
+        page, meta = base.topic_page(page=57, last_page=64), {"id": "X1", "account": "user1", "url": HOST + path(TOPIC, 57)}
+        if where == "script":
+            page = page.replace("<script>", "<script>var u='%s';" % link)
+        elif where == "href":
+            page = page.replace("</body>", '<a href="%s">Recherche</a></body>' % link)
+        elif where == "redirects":
+            meta["redirects"] = [{"status": 302, "location": link}]
+        else:
+            meta[where] = "from " + link if where == "note" else HOST + link
+        with tempfile.TemporaryDirectory() as raw, tempfile.TemporaryDirectory() as dest:
+            with open(os.path.join(raw, "X1.html"), "w", encoding="utf-8") as fh:
+                fh.write(page)
+            with open(os.path.join(raw, "X1.meta.json"), "w", encoding="utf-8") as fh:
+                json.dump(meta, fh)
+            entry = {"raw": "X1", "id": "X1", "slug": "x", "ext": "html", "private": False}
+            try:
+                if P.publish_one(A.Anonymizer(base.CONFIG), raw, dest, entry):
+                    return None
+            except A.AnonymizeError:
+                return None
+            written = []
+            for name in sorted(os.listdir(dest)):
+                with open(os.path.join(dest, name), encoding="utf-8") as fh:
+                    written.append(fh.read())
+        return "".join(written + [d for _p, _x, _l, d, _m in A.iter_tokens(written[0]) if d])
+
+    def test_nothing_real_is_published(self):
+        for name, escape in dict(ESCAPES, plain=str, percent=upper, percent_twice=lambda u: upper(upper(u))).items():
+            for form in (query(TOPIC, 57), path(TOPIC, 57), SPACED % (TOPIC, 57)):
+                for where in ("note", "final_url", "redirects", "script", "href"):
+                    with self.subTest(name, link=form, where=where):
+                        out = self.publish(escape(form), where)
+                        if out is not None:
+                            self.assertNotRegex(A._v_om_plain(out), self.REAL)
+
+    def test_check_alone(self):
+        good = base.anonymize(base.topic_page())
+        for name, escape in ESCAPES.items():
+            for form in (query(FAKE, 12), path(FAKE, 12), SPACED % (FAKE, 12), query("4321", 3)):
+                if name == "letter" and form == path(FAKE, 12):
+                    continue  # no `page` in it
+                link = escape(form)
+                for where, text in {
+                    "note": json.dumps({"id": "X1", "url": HOST + path(FAKE, 3), "note": "from " + link}),
+                    "note_alone": json.dumps({"id": "X1", "url": HOST + "/", "account": "user1", "note": "from " + escape(form)}),
+                    "deep": json.dumps({"id": "X1", "url": HOST + path(FAKE, 3), "a": [{"b": link}]}),
+                    "script": good.replace("<script>", "<script>var u='%s';" % link),
+                }.items():
+                    if where == "note_alone" and form == query("4321", 3):
+                        continue  # another topic, with no page to tell whose message it held: read by the meta check
+                    with self.subTest(name, link=form, where=where):
+                        self.assertNotEqual(reasons(text), [])
+
+    def test_cut_alone(self):
+        """The first net on its own: the anonymizer rewrites a link with a blank, and stops at an escaped one."""
+        anon = A.Anonymizer(base.CONFIG)
+        anon.anonymize(base.topic_page())
+        for blank in (" ", "\t"):
+            note = anon.anonymize_meta({"note": "from " + (SPACED % (TOPIC, 57)).replace(" ", blank)})["note"]
+            self.assertEqual(note, "from " + (SPACED % (FAKE, 3)).replace(" ", blank))
+        for name, escape in ESCAPES.items():
+            link = escape(SPACED % (TOPIC, 57))
+            with self.subTest(name, where="note"), self.assertRaises(A.AnonymizeError):
+                anon.anonymize_meta({"note": "from " + link})
+            for quote in "'\"":
+                with self.subTest(name, where="script", quote=quote), self.assertRaises(A.AnonymizeError):
+                    base.anonymize(base.topic_page().replace("<script>", "<script>var u=%s%s%s;" % (quote, link, quote)))
+
+    def test_check_reads_the_members_of_a_meta(self):
+        good = {"id": "X1", "url": HOST + path(FAKE, 3), "status": 200}
+        self.assertEqual(reasons(json.dumps(good)), [])
+        for name, extra in {
+            "field_list": {"request_fields": ["post=9900101", "page=57"]}, "field_map": {"request_fields": {"page": "57"}},
+            "number": {"page": 57}, "key": {"x": {"/hfr/apple/own-topic-subject-sujet_9900101_57.htm": 1}},
+            "escaped_key": {"x": {"/a.php?post\\u003d9900101\\u0026w=a b\\u0026page\\u003d57": 1}},
+            "slug_template": {"url_template": "/hfr/apple/velo-qzwx-sujet_<post>_<page>.htm"},
+            "slug_key": {"x": {"/hfr/apple/velo-qzwx-sujet_9900101_3.htm": 1}},
+            "slug_note": {"note": "from velo-qzwx-sujet_9900101_3.htm"},
+            "p_dot": {"note": "own message on p.57 of 64"}, "p_space": {"note": "own message, p 57"},
+            "page_number_sign": {"note": "own message, page n°57"}, "page_hash": {"note": "page #57"}, "pages": {"note": "pages 3-57"},
+            "ordinal": {"note": "on the 57th page"}, "count": {"note": "page 3 of 64"}, "count_sur": {"note": "page 3/64"},
+        }.items():
+            with self.subTest(name):
+                self.assertNotEqual(reasons(json.dumps(dict(good, **extra))), [])
+        for name, extra in {
+            "template": {"url_template": "/hfr/<forum>/<slug>-sujet_<post>_<page>.htm"}, "note": {"note": "own message on page 3 of 3"},
+            "body": {"request_body": "post=9900101&page=3&p=1&MsgIcon=1&verifrequet=1100&numreponse=9919000002"},
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(reasons(json.dumps(dict(good, **extra))), [])
+
+
 class PrivateFlagTests(unittest.TestCase):
     """Security finding of #1183: a meta marked private returned before its public topic URLs were read."""
 
@@ -190,6 +302,8 @@ class PrivateFlagTests(unittest.TestCase):
             "nested_after": {"url": HOST + "/forum1.php?cat=prive&u=" + upper(query("4321", 12))},
             "nested_before": {"url": HOST + query("4321", 12) + "&u=" + upper("/forum1.php?cat=prive")},
             "not_flagged": {"private": False, "url": HOST + private, "final_url": HOST + real},
+            # No capture shows a private message at a rewritten path: the directory is no proof (AGENTS §3.1).
+            "private_directory": {"url": HOST + "/hfr/prive/a-sujet_4321_12.htm"},
             "logged_out": {"account": "anon", "url": HOST + real},
         }.items():
             with self.subTest(name):
@@ -198,7 +312,6 @@ class PrivateFlagTests(unittest.TestCase):
     def test_private_message_urls_accepted(self):
         for name, fields in {
             "query": {"url": HOST + "/forum2.php?config=hfr.inc&cat=prive&post=77&page=4&p=1"},
-            "path": {"url": HOST + "/hfr/prive/a-sujet_77_4.htm"},
             "edit": {"url": HOST + "/message.php?config=hfr.inc&cat=prive&post=77&numreponse=8&page=1"},
             "write": {"url": HOST + "/bdd.php?config=hfr.inc", "request_body": "cat=prive&post=77&page=4"},
             "encoded": {"url": HOST + "/x?u=" + upper("/forum2.php?cat=prive&post=77&page=4")},
@@ -208,6 +321,14 @@ class PrivateFlagTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(A.verify_own_message_meta(json.dumps(dict(
                     {"id": "X1", "account": "user1", "private": True}, **fields)), None), [])
+
+    def test_private_directory_does_not_exempt_a_public_meta(self):
+        meta = {"id": "X1", "account": "user1", "private": False, "url": HOST + "/hfr/prive/a-sujet_4321_12.htm"}
+        self.assertNotEqual(A.verify_own_message_meta(json.dumps(meta), None), [])
+
+    def test_write_that_names_no_topic(self):
+        meta = {"id": "X1", "account": "user1", "url": HOST + "/bdd.php?config=hfr.inc", "request_body": "cat=25&page=57&numreponse=7001"}
+        self.assertNotEqual(A.verify_own_message_meta(json.dumps(meta), None), [])
 
     def test_publish_refuses_the_attack(self):
         """The case of the review thread: a capture without a page, its manifest row marked private."""
@@ -286,6 +407,42 @@ class PageTests(unittest.TestCase):
                                       '<div class="x"></div><table cellspacing="0" class="messagetable">'),
             "real_id_in_script": ("var listenumreponse", "var last=7000009;var listenumreponse"),
         })
+
+    def test_places_no_rule_read(self):
+        """Review of #1205, round 1: head, comments, selects, scripts, attributes, bare numbers and unknown link parts."""
+        end, link = "</body>", '<a href="/forum2.php?cat=25&amp;post=9900101%s">Forum</a></body>'
+        script = "<script>"
+        good = base.anonymize(base.topic_page())
+        self.assert_refused(good, dict({
+            "keywords": ("<title>", '<meta name="keywords" content="velo, qzwx" /><title>'),
+            "og_title": ("<title>", '<meta property="og:title" content="Velo" /><title>'),
+            "head_text": ("<title>", "Velo<title>"),
+            "canonical": ("<title>", '<link rel="canonical" href="/velo" /><title>'),
+            "comment": (end, "<!-- page 57 / 64 --></body>"),
+            "style_comment": (end, "<style>/* page 57 */</style></body>"),
+            "page_select": (end, '<select name="page"><option value="57">57</option></select></body>'),
+            "script_page": (script, "<script>var page = 57;"),
+            "script_page_count": (script, "<script>var nbpages=64;"),
+            "script_page_compared": (script, "<script>if (cur.page_max == '64') x();"),
+            "script_page_json": (script, '<script>var o={"page":57};'),
+            "script_page_array": (script, "<script>o['lastPage']=57;"),
+            "bare_number": (end, "<p>57</p></body>"),
+            "bare_number_4": (end, "<p>4</p></body>"),
+            "data_attribute": (end, '<p data-page="57"></p></body>'),
+            "unknown_attribute": (end, '<p page="57"></p></body>'),
+            "unreadable_tag": (end, '<p class="x"="57"></p></body>'),
+            "unquoted_attribute": (end, "<p data-page=57></p></body>"),
+            "title_number": (end, '<a href="/" title="Page 57 sur 64">Forum</a></body>'),
+            "alt_number": (end, '<img src="/x.gif" alt="57" /></body>'),
+            "frame": (end, '<iframe src="https://ads.example/?pg=57"></iframe></body>'),
+            "nameless_input": (end, '<input type="text" value="Velo" /></body>'),
+            "submit_words": (end, '<input type="submit" name="submit" value="Velo" /></body>'),
+            "category_words": (end, '<input type="hidden" name="cat" value="Velo" /></body>'),
+            "unknown_path": (end, '<a href="/hfr/apple/velo-qzwx-57.htm">Forum</a></body>'),
+        }, **{"link_" + n: (end, link % tail) for n, tail in {
+            "p": "&amp;p=57", "start": "&amp;start=480", "array": "&amp;page[]=57", "fragment": "#p57", "encoded": "%26start%3D480"}.items()}))
+        for number in "123":  # the pagers' own numbers
+            self.assertEqual(reasons(good.replace(end, "<p>%s</p></body>" % number)), [])
 
     def test_edit_form(self):
         self.assert_refused(base.anonymize(base.edit_form()), {

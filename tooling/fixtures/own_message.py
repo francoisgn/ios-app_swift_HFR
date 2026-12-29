@@ -30,7 +30,17 @@ _FIRST_REVIEW_RE = re.compile(r"(<tr class=\"reponse\">\s*<td class=\"messCase1b
 
 
 _RUN_RE = re.compile(r"[^\s\"'<>]+")
-_JS_ESCAPE_RE = re.compile(r"(?:\\u00|\\x|%u00)([0-9A-Fa-f]{2})")
+_DOUBLE_RE, _SINGLE_RE = re.compile(r"\"[^\"<>]*\""), re.compile(r"'[^'<>]*'")
+# Every escape of a JavaScript string, `%uXXXX` of its `escape()` too: a backslash before any other character is dropped.
+_JS_ESCAPE_RE = re.compile(r"\\u\{([0-9A-Fa-f]+)\}|(?:\\|%)u([0-9A-Fa-f]{4})|\\x([0-9A-Fa-f]{2})|\\([0-3][0-7]{2}|[0-7]{1,2})|\\(.)", re.S)
+
+
+def _js_char(m):
+    number = m.group(1) or m.group(2) or m.group(3)
+    if m.group(5):
+        return " " if m.group(5) in "bfnrtv\n" else m.group(5)
+    code = int(number, 16) if number else int(m.group(4), 8)
+    return chr(code) if code < 0x110000 else "\ufffd"
 
 
 def _encoder(quote, safe, low):
@@ -49,8 +59,7 @@ _ENCODINGS = [(unquote, _encoder(quote, safe, low))
 def decoded(s):
     """`s` with entities, `%`-escapes and JavaScript escapes read until none is left. Each pass shortens the text."""
     while True:
-        out = _JS_ESCAPE_RE.sub(lambda m: chr(int(m.group(1), 16)), html.unescape(s)).replace("\\/", "/")
-        out = urllib.parse.unquote(out)
+        out = urllib.parse.unquote(_JS_ESCAPE_RE.sub(_js_char, html.unescape(s)))
         if out == s:
             return s
         s = out
@@ -96,13 +105,18 @@ class Cut:
     def _index(self, real):
         return int(self.message(real)) - self.base - 1
 
-    def urls(self, s):
-        """Every link of the topic in `s`, with the fixed page, index and ids, whatever its encoding."""
+    def urls(self, s, whole=False):
+        """Every link of the topic in `s`, with the fixed page, index and ids, whatever its encoding.
+
+        whole: `s` is one text (a member of a meta, a decoded link), not a page: a blank does not end its link."""
         s = self._plain(_RUN_RE.sub(lambda m: self._encoded(m.group(0)), s))
-        for m in _RUN_RE.finditer(s):
+        if whole:
+            s = self._link(s)
+        links = [m.group(0) for rx in (_RUN_RE, _DOUBLE_RE, _SINGLE_RE) for m in rx.finditer(s)]
+        for link in links + [s] * whole:
             # Read as a browser would, nothing real may be left: rewriting the decoded link must change nothing.
-            read = decoded(m.group(0))
-            if read != m.group(0) and self._link(read) != read:
+            read = decoded(link)
+            if read != link and self._link(read) != read:
                 raise OwnMessageError("own message page: a link of the topic in an unknown encoding; extend own_message.py")
         return s
 
@@ -127,7 +141,8 @@ class Cut:
     def _plain(self, s):
         """The links of the topic that `s` writes without encoding (`&amp;` aside)."""
         # HFR writes raw spaces in a query: a quoted value is one link, then every run without blanks is.
-        s = re.sub(r"\"[^\"<>]*\"", lambda m: self._query(m.group(0)), s)
+        for quoted in (_DOUBLE_RE, _SINGLE_RE):
+            s = quoted.sub(lambda m: self._query(m.group(0)), s)
         s = _RUN_RE.sub(lambda m: self._query(m.group(0)), s)
         return self._ids(s, pagers=True)
 

@@ -1869,7 +1869,7 @@ class Anonymizer:
         text = OWN_DESCRIPTION_RE.sub(lambda m: m.group(1) + m.group(2) + OWN_TEXT + m.group(2), text)
         return OWN_TITLE_RE.sub(lambda m: m.group(1) + OWN_SUBJECT + m.group(3), text, count=1)
 
-    def _own(self, s):
+    def _own(self, s, whole=False):
         """Own-topic ids, slugs, subjects and dates (pages, decoded links, URLs and metas of that page)."""
         if not self.own_ids:
             return s
@@ -1880,7 +1880,7 @@ class Anonymizer:
         s = OWN_BODY_ALERT_TITLE_RE.sub(lambda m: m.group(1) + urllib.parse.quote_plus(OWN_ALERT_TITLE), s)
         for cut in self.cuts:  # decoded links and metas: the page itself is already cut
             try:
-                s = cut.urls(s)
+                s = cut.urls(s, whole)
             except own_message.OwnMessageError as e:
                 raise AnonymizeError(str(e)) from e
         for t in self.config.own_topics:
@@ -1902,9 +1902,9 @@ class Anonymizer:
         s = OWN_TIME_RE.sub(lambda m: m.group(1) + "00:00" + (":00" if m.group(2) else ""), s)
         return OWN_HTTP_DATE_RE.sub(OWN_HTTP_DATE, s)
 
-    def _secrets(self, s):
-        """Tokens, cookies, e-mails, IPs, member ids and personal profile fields."""
-        s = self._own(s)
+    def _secrets(self, s, whole=False):
+        """Tokens, cookies, e-mails, IPs, member ids and personal profile fields. whole: see `own_message.Cut.urls`."""
+        s = self._own(s, whole)
         def inp(m):
             tag = m.group(0)
             if _smiley_keyword_input(tag):
@@ -1943,7 +1943,7 @@ class Anonymizer:
         s = self._structural(s)
         s = self._operators(s)
         s = self._free_text(s) if free_text else self._free_urls(s)
-        return self._secrets(s)
+        return self._secrets(s, whole=True)
 
     def _alias_storage_document(self, raw, kind):
         """The MPStorage document held by raw with its personal positions aliased. kind: "post" (div#para, HTML),
@@ -2952,7 +2952,7 @@ _V_OM_ALTS = {"", "profil", "Voir le bbcode", "answer", "answer +", "answer -", 
               "Prévenir les modérateurs en cas d'abus"}
 # Everything a cut page may print, outside the message bodies' placeholder: a title, a poll or an unknown block is none of it.
 _V_OM_TEXTS = re.compile("|".join((
-    r"", r"\|", r"\d{1,3}", r"\(", r"\)", r"user\d+[\u200b\u00ad]*",
+    r"", r"\|", r"[123]", r"\(", r"\)", r"user\d+[\u200b\u00ad]*",
     r"Own topic subject", r"Sujet : Own topic subject", r"Sujet :", r"Own topic text removed\.", r"Related topic", r"Sujets relatifs",
     r"Forum", r"HardWare\.fr", r"News", r"Articles", r"PC", r"Shop", r"Profil", r"Recherche(?: :)?", r"Se déconnecter",
     r"\d+ connectés", r"FORUM HardWare\.fr", r"Mot :", r"Pseudo :", r"Filtrer", r"Auteur", r"Page :", r"Page Suivante",
@@ -2974,8 +2974,19 @@ _V_OM_FLAG_FIELDS = {"search", "recherches", "searchtype", "orderSearch", "word"
                      "search_smilies", "ColorUsedMem", "apercu_contenu", "apercu_smiley"}
 _V_OM_FIXED_FIELDS = {"titre": {"3"}, "resSearch": {"200"}, "verifrequet": {"1100"}, "dep": {"0"}, "page": {"3"},
                       "MsgIcon": {str(i) for i in range(1, 17)}}
+_V_OM_VALUES = {"cat": r"\d{1,2}", "subcat": r"\d{0,4}", "config": r"hfr\.inc", "submit": r"Valider votre message"}
+_V_OM_NAMELESS = {"", "Go", "Aperçu", "Rechercher"}
+# The attributes of a cut page, the paths under /hfr/, and the words that give a page number in a note.
+_V_OM_ATTRS = set("""accesskey action align alt bgcolor border cellpadding cellspacing checked class color cols colspan content face for
+    height href http-equiv id lang maxlength method name onchange onclick onfocus onkeyup onsubmit rel rows rowspan scope selected size src
+    style target title type valign value width xml:lang xmlns""".split())
+_V_OM_PATHS = re.compile(r"/hfr/(?:profil-9[01]00\d\d\.htm|[\w-]+/(?:[\w-]+/)?(?:liste_sujet-1|nouveau_(?:sujet|sondage)|own-topic-subject-sujet_\d+_\d+|"
+                         r"(?:editer|citer|repondre)-[\d-]+)\.htm)(?:#(?:formulaire|bas|haut|t\d+))?(?![^\s\"'<>&])")
+_V_OM_PAGE_WORDS = re.compile(r"(?<![\w&?;/])(?:pages?|pp?)(?![\w=])[\s.:°nº#-]*(\d+)(?:\s*(?:-|/|of|sur|et|and|to|à)\s*(\d+))?|"
+                              r"\b(\d+)\s*(?:st|nd|rd|th|e|è|ème|eme|ère|re)\s+page\b", re.I)
 # HFR's own numbers in the scripts of every page: style version, Google advertising account and slots.
 _V_OM_SCRIPT_NUMBERS = {"2172442", "1511901001563"}
+_V_OM_ESCAPE = re.compile(r"\\u\{[0-9A-Fa-f]+\}|[\\%]u[0-9A-Fa-f]{4}|\\x[0-9A-Fa-f]{2}|\\[0-3][0-7]{2}|\\[0-7]{1,2}|\\.", re.S)
 _V_OM_ATTR = re.compile(r"([\w-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
 # The author cell of a cut message: number, icon and author, nothing else.
 _V_OM_AUTHOR_CELL = (
@@ -2988,12 +2999,21 @@ def _v_om_operator(name):
     return re.sub("[^0-9a-z]", "", html.unescape(name).lower()) in _VF_OPERATOR_ALIASES
 
 
+def _v_om_escape(m):
+    """The character of one JavaScript escape (`_V_OM_ESCAPE`); a backslash before anything else is dropped, as a browser does."""
+    text = m.group(0)[1:]
+    if text.startswith("u{"):
+        return chr(min(int(text[2:-1], 16), 0xFFFF))
+    if len(text) > 1 and text[0] in "ux":
+        return chr(int(text[1:], 16))
+    return chr(int(text, 8)) if text.isdigit() and int(text[0]) < 8 else " " if text in "bfnrtv\n" else text
+
+
 def _v_om_plain(chunk):
     """The chunk as the last reader of a link nested in others would see it: entities, %-escapes and JavaScript escapes
     decoded until none is left (each pass shortens the text)."""
     while True:
-        seen = re.sub(r"(?:\\u00|%u00|\\x)([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)), chunk)
-        seen = urllib.parse.unquote(html.unescape(seen.replace("\\/", "/")))
+        seen = urllib.parse.unquote(html.unescape(_V_OM_ESCAPE.sub(_v_om_escape, chunk)))
         if seen == chunk:
             return chunk
         chunk = seen
@@ -3043,12 +3063,28 @@ def _v_om_own(text):
 
 
 def _v_om_strings(value):
-    """Every string of a meta, at any depth."""
+    """Every string of a meta, at any depth: the member names too, and a number as `name=number`, the way a link gives it."""
     if isinstance(value, str):
         yield value
-    elif isinstance(value, (dict, list)):
-        for item in (value.values() if isinstance(value, dict) else value):
+    elif isinstance(value, dict):
+        for name, item in value.items():
+            yield name
+            if not isinstance(item, (dict, list)) and str(item).isdigit():
+                yield "%s=%s" % (name, item)
             yield from _v_om_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _v_om_strings(item)
+
+
+def _v_om_meta_chunks(text):
+    """[(position, text)] of the strings of a JSON document, parsed (its text doubles their backslashes) and decoded, each
+    one whole: a blank does not end a link there."""
+    try:
+        strings = list(_v_om_strings(json.loads(text)))
+    except ValueError:
+        return []
+    return [(1, plain) for s in strings for plain in {s, _v_om_plain(s)}]
 
 
 def _v_om_public_links(value):
@@ -3063,7 +3099,7 @@ def _v_om_public_links(value):
         if not cats or set(cats) != {"prive"}:
             links += [(cats[0] if len(set(cats)) == 1 else None, t, pages[0] if len(pages) == 1 else None)
                       for t in _V_OM_ANY_TOPIC.findall(plain)]
-        links += [m.groups() for m in _V_OM_ANY_PATH.finditer(plain) if m.group(1) != "prive"]
+        links += [m.groups() for m in _V_OM_ANY_PATH.finditer(plain)]
     return links
 
 
@@ -3082,15 +3118,16 @@ def verify_own_message_meta(text, page):
     reasons = []
     if any(not _v_om_treated(place, topic, number) for v in values for place, topic, _message, number in _v_om_edit_links(v)):
         reasons.append("edit link of an own message in a meta")
-    # The flag of a meta is not trusted: only a link that names the private category itself is a private one (#1205).
+    # The flag of a meta is not trusted: only a link that says `cat=prive` itself is a private one (#1205).
     if meta_is_private(meta) and any(not _v_om_treated(*link) for v in values for link in _v_om_public_links(v)):
         reasons.append("public topic link in a meta marked private")
     body = dict(urllib.parse.parse_qsl(str(meta.get("request_body") or ""), keep_blank_values=True))
     if body.get("cat") != "prive" and re.search(r"/bdd(?:post)?\.php", _v_om_plain(str(meta.get("url") or ""))):
         # `post` is empty for a new topic: nothing is named yet.
-        if body.get("post") and not _v_om_treated(body.get("cat"), body["post"], body.get("page")):
+        if (not _v_om_treated(body.get("cat"), body["post"], body.get("page")) if body.get("post") else
+                body.get("numreponse", "").strip("0")):
             reasons.append("message write of an own message in a meta")
-    named = [m.groups() for v in values for m in _V_OM_TOPIC_URL.finditer(_v_om_plain(v)) if m.group(1) != "prive"]
+    named = [m.groups() for v in values for m in _V_OM_TOPIC_URL.finditer(_v_om_plain(v))]
     for v in values:
         for m in _V_OM_TOPIC_QUERY.finditer(_v_om_plain(v)):
             q = dict(_VF_PARAM.findall("?" + m.group(1)))
@@ -3154,14 +3191,67 @@ def _v_om_shape(text, topic, messages, form):
         attrs = {k.lower(): html.unescape(v or w) for k, v, w in _V_OM_ATTR.findall(m.group(0))}
         name, value = attrs.get("name", ""), attrs.get("value", "")
         seen.append(name)
-        if m.group(0).startswith(("<select", "<textarea")) or name in _V_OM_FREE_FIELDS or (not name and not re.search(r"\d", value)):
+        if m.group(0).startswith("<select") and name != "cat":
+            res.append((m.start(), "unknown form field"))
+        if name in _V_OM_VALUES and "value" in attrs and not re.fullmatch(_V_OM_VALUES[name], value):
+            res.append((m.start(), "form field not fixed"))
+        if m.group(0).startswith(("<select", "<textarea")) or name in _V_OM_FREE_FIELDS or (not name and value in _V_OM_NAMELESS):
             continue
         if value not in (fixed[name] if name in fixed else {"", "0", "1"} if name in _V_OM_FLAG_FIELDS else ()) and not (
                 name in ("cache", "wysiwyg") and not re.search(r"\d", value)):
             res.append((m.start(), "form field not fixed" if name in fixed or name in _V_OM_FLAG_FIELDS else "unknown form field"))
+    res += _v_om_rest(text, {topic} | set(messages))
     if form and seen.count("numreponse") != 1:
         res.append((0, "message of the edit form not fixed"))
     return res
+
+
+def _v_om_rest(text, aliases):
+    """[(position, reason)] for what a cut page may hold outside its texts and fields: head, comments, scripts, attributes, links."""
+    res = []
+    tagged = _v_om_blank(text, r"<script\b.*?</script>|<style\b.*?</style>")
+    for m in re.finditer(r"<!--(.*?)(?:-->|\Z)", tagged, re.S):
+        if m.group(1).strip() not in ("Matomo", "End Matomo Code"):
+            res.append((m.start(), "unknown comment"))
+    tagged = _v_om_blank(tagged, r"<!--.*?-->")
+    if re.search(r"<style\b(?:(?!</style>).)*/\*", text, re.S):
+        res.append((0, "comment in a style"))
+    head = re.search(r"<head\b[^>]*>(.*?)</head>", tagged, re.S)
+    if head and re.sub(r"<title>[^<]*</title>|<[^>]*>", "", head.group(1)).strip():
+        res.append((head.start(1), "text in the head"))
+    for m in re.finditer(r"<(meta|link)\b[^>]*>", tagged, re.I):
+        known = (r"\b(?:http-equiv=\"(?:Content-Type|Pragma|Cache-Control|Expires|Imagetoolbar)\"|name=\"(?:Robots|Description)\")"
+                 if m.group(1).lower() == "meta" else r"\brel=\"stylesheet\"")
+        if not re.search(known, m.group(0)):
+            res.append((m.start(), "unknown element in the head"))
+    attribute = r"([^\s=<>\"'/;]+)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s\"'<>]+)"
+    for m in re.finditer(r"<[a-zA-Z](?:\"[^\"]*\"|'[^']*'|[^\"'>])*>", tagged):
+        if "=" in re.sub(attribute, " ", m.group(0)):
+            res.append((m.start(), "tag that cannot be read"))
+        for name, value in re.findall(attribute, m.group(0)):
+            if name.lower() not in _V_OM_ATTRS:
+                res.append((m.start(), "unknown attribute"))
+            if name.lower() in ("title", "alt") and set(re.findall(r"(?<![\w:])\d+(?![\w:])", _v_om_plain(value))) - aliases:
+                res.append((m.start(), "number in a title or alt attribute"))
+    for m in re.finditer(r"<iframe\b[^>]*\bsrc=(?!\"\")", tagged):
+        res.append((m.start(), "frame with an address"))
+    for m in re.finditer(r"<script\b.*?</script>", text, re.S):
+        for n in re.findall(r"(?:page|\bpg)\w*[\"'\])]*\s*(?:[=!<>]=*|:|,)\s*[\"']?(\d+)", _v_om_plain(m.group(0)), re.I):
+            if n != "3":
+                res.append((m.start(), "page number in a script"))
+    for m in re.finditer(r"/hfr/[^\s\"'<>]*", tagged):
+        if not _V_OM_PATHS.match(_v_om_plain(m.group(0))):
+            res.append((m.start(), "unknown path of the forum"))
+    return res
+
+
+def _v_om_params(link):
+    """Whether a link that names the topic has only known parameters, a number in another one being 0 or 1, and a known fragment."""
+    fixed = dict(_V_OM_FIXED_FIELDS, ref={"0", "1"})
+    known = {"cat", "subcat", "post", "topic_id", "numeropost", "numreponse", "numrep", "post_id", "firstnum", "currentnum", "parents",
+             "adduser", "results_per_page"}
+    return all(name in known or n in fixed.get(name, {"0", "1"}) for name, n in re.findall(r"([\w\[\]]+)=\s*\+?(\d+)", link)) and not (
+        set(re.findall(r"(?<!&)#(\w+)", link)) - {"formulaire", "bas", "haut"} - set(re.findall(r"#(t99190\d{5})\b", link)))
 
 
 def verify_own_message(text):
@@ -3172,7 +3262,7 @@ def verify_own_message(text):
         res.append((line_of(text, pos), column_of(text, pos), "own-message check: " + reason))
     authors = _V_OM_AUTHOR.findall(text)
     form = _V_OM_FORM.search(text)
-    chunks = _v_om_chunks(text)
+    chunks = _v_om_chunks(text) + (_v_om_meta_chunks(text) if looks_json(text) else [])
     named = next((m for m in (_V_OM_TOPIC.search(chunk) for _pos, chunk in chunks) if m), None)
     if not named:
         if looks_json(text):
@@ -3211,6 +3301,9 @@ def verify_own_message(text):
             if re.search(r"(?<![A-Za-z_])(?:post|topic_id|numeropost)=99001\d\d|\btopics/99001\d\d", m.group(0)) and set(
                     re.findall(r"(?<![A-Za-z_])page=(\d*)", m.group(0))) - {"3"}:
                 bad("page or index of a query not fixed", base if base else m.start())
+            elif re.search(r"(?:(?<![A-Za-z_])(?:post|topic_id|numeropost)=|\btopics/|sujet_)99001\d\d", m.group(0)) and not _v_om_params(
+                    _v_om_plain(m.group(0))):
+                bad("unknown part of a link", base if base else m.start())
     # Every long number is an alias of this topic or of a member (a real message id can sit in a place no other rule reads):
     # colors, HFR's own version stamps and the advertising slots aside. The obfuscated links are read above.
     body = _v_om_blank(text, r"<link\b[^>]*>|<style\b.*?</style>|\bsrc=\"https://forum-images\.hardware\.fr/compressed/[^\"]*\"")
@@ -3225,8 +3318,11 @@ def verify_own_message(text):
                 bad("message id not fixed" if re.fullmatch(r"99[1-9]\d{7}", m.group(0)) else "number that is not an alias",
                     base or m.start())
     if looks_json(text):
-        if any(n != "3" for n in re.findall(r"\bpages?\s*:?\s*(\d+)", text, re.I)):
+        words = " \n ".join(chunk for base, chunk in chunks if base == 1)
+        if any(n not in ("", "3") for m in _V_OM_PAGE_WORDS.finditer(words) for n in m.groups("")):
             bad("page number in the words of a meta")
+        if set(re.findall(r"([^/\s\"'?&=#(]*)sujet_[<\d]", _v_om_plain(words))) - {"", "<slug>-", "own-topic-subject-"}:
+            bad("topic slug of a meta not fixed")
         return res
     for m in re.finditer(r"\b(?:id|name)=[\"'](?:para|plus|moins|t)(\d+)[\"']", body):
         if m.group(1) not in messages[1:]:

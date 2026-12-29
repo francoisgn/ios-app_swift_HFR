@@ -58,19 +58,29 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   the default icon and options, and two fixed personal smileys.
   **These values say nothing about the real page.** A shape the cut does not know, page 1, a poll and any block next to the
   messages included, stops the anonymizer. A link of the topic written inside another one (`?u=%2Fforum2.php%3Fpost%3D…`, encoded
-  any number of times) is rewritten when it can be written back the same way (all escapes in one case), else it stops too.
+  any number of times) is rewritten when it can be written back the same way (all escapes in one case), else it stops too, as
+  does one written with entities or JavaScript escapes. In a meta, a link does not end at a blank.
   **A list page that links such a topic** has every row aliased by position, flagged or not ([List rows](#list-rows)): the real
   rows around it would tell which topic it is. A link to the topic outside the rows stops the anonymizer.
-  `verify_own_message` (in `check`, config-free) checks each of these positions, encoded links read until no escape is left.
-  What a cut page may print is a closed set: its texts (`_V_OM_TEXTS`: a real title, a poll or an unknown block is none of them), its
-  form fields and their values, its long numbers (aliases only), the author cell, and nothing between the header rows, the two
-  messages and the bottom pager. A new HFR sentence or field is thus a finding, to be added there with its test. It also refuses a public page with an own
+  `verify_own_message` (in `check`, config-free) checks each of these positions, encoded links read until no escape (`%`, entity, JavaScript) is left, and
+  the strings of a meta read once parsed. What a cut page may hold is a closed set: its texts (`_V_OM_TEXTS`: a real title, a poll or
+  an unknown block is none of them, nor a bare number but the pagers' 1, 2 and 3), its form fields and their values, the elements
+  of its head, its comments, the names of its attributes, its paths under `/hfr/`, the parameters and fragment of its links, its
+  numbers of 5 digits and more (aliases only, scripts included), the author cell, and nothing between the header rows, the two
+  messages and the bottom pager. A new HFR sentence, field or attribute is thus a finding, to be added there with its test. It also refuses a public page with an own
   message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic in
   its own category. The edit toolbar tells an own message (image, quick edit call, edit link, encoded or not), whatever
   the author's alias. A meta is checked with the page it names (`verify_own_message_meta`): an edit link is refused by
   itself, and so is the topic URL of a logged-in capture without its page. `private: true` exempts nothing: only a link whose
-  every category is `prive` is a private one, and a public topic link in a meta marked private is refused.
-  Not checked: an attribute such as `title` or `alt` outside the messages, and the words of a script (their numbers are).
+  every category parameter is `cat=prive` is a private one (a `/hfr/prive/` path is not: no capture shows that form), and a public topic link in a meta marked private is refused.
+  In a script, a variable, member or key whose name holds `page` (or starts with `pg`) and is set to or compared with a number must have 3. In a meta, the words
+  `page 3`, `p. 3`, `page n°3`, `3rd page` and `page 3 of 3` must have 3 too, and a slug is `own-topic-subject` or `<slug>`.
+  **Not checked, to be read by the reviewer**: the words (not the numbers) of `title` and `alt` attributes, the code of `on…`
+  attributes (its links and long numbers are read), the address of an image (only its long numbers are read), the options of the
+  category menu, the sub-category directory of a path (kept on purpose), the other words and numbers under 5 digits of a script
+  or a style, a page number or a title told otherwise in a note, and an encoding other than those above (base64).
+  **An own-message list keeps the page number of its own URL** (`forum1.php?…&page=N`): with every row aliased, it says that one
+  such topic was somewhere on that page of the forum on the capture's date.
 - `own_topics` and `own_message_topics` take 99 topics each (two digits of the alias).
 
 ## What is replaced
