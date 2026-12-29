@@ -15,7 +15,8 @@ import HFRParsing
 ///
 /// The value belongs to the account: a caller holds it per account, never under another one.
 public struct PostsPerPageFlow: Sendable {
-    /// The page size a caller uses while the account's is unknown: the anonymous 40 (`R04`, E19).
+    /// The page size a caller uses when `load` gives none: 40, the anonymous size (`R04`, E19) and what the one captured
+    /// account with an unset value is served (user2: `R55-p3`, `R21`).
     public static let whenUnknown = RESTDocument.postsPerPage
 
     private let probes: AccountProbe.Source
@@ -32,8 +33,9 @@ public struct PostsPerPageFlow: Sendable {
 
     /// The account's posts per page, nil when the page does not tell it (`ProfileEditPageParser.postsPerPage`): the
     /// caller then uses `whenUnknown`.
-    /// - Throws: `network`; `page` for a logged-out, redirected or other page; `sessionExpired` when HFR answers its
-    ///   stale-session page to the account's current cookies.
+    /// - Throws: `network`; `page` for a logged-out, redirected or other page, and for a stale-session page that answers
+    ///   cookies replaced meanwhile (a login adopted in flight: load again); `sessionExpired` when HFR answers that page to
+    ///   the account's current cookies.
     public func load() async throws(AccountPollError) -> Int? {
         let answer: AccountProbe.Answer
         do throws(NetworkError) {
@@ -45,6 +47,10 @@ public struct PostsPerPageFlow: Sendable {
             throw .network(error)
         }
         if let reason = answer.expiry { throw .sessionExpired(reason) }
+        // A stale page without a verdict answers cookies the account no longer holds. Not nil: that would read as unset.
+        if answer.staleSession != nil {
+            throw .page(.malformed("the session changed while the display settings page was read"))
+        }
         guard answer.isServedInPlace else {
             throw .page(.malformed("the display settings page was not served in place (status \(answer.page.statusCode))"))
         }

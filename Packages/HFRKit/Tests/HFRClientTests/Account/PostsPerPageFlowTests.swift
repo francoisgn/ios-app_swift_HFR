@@ -43,7 +43,7 @@ struct PostsPerPageFlowTests {
         return (PostsPerPageFlow(session: account, makeProbe: { _ in probe }), probe)
     }
 
-    @Test("R55-p3: one GET of page 3 that follows no redirect; an unset value is unknown")
+    @Test("R55-p3: one GET of page 3 that follows no redirect; an unset value gives nil")
     func readsUnset() async throws {
         let account = Self.account()
         let before = await account.cookies()
@@ -72,6 +72,22 @@ struct PostsPerPageFlowTests {
         let (flow, _) = Self.flow([.success(stale)], account: account)
         await #expect(throws: AccountPollError.sessionExpired(.credentialsRefused)) { try await flow.load() }
         #expect(await account.cookies() == before)
+    }
+
+    @Test("A login adopted while the stale page was in flight: no verdict, no value, and the error says why")
+    func sessionChangedMeanwhile() async throws {
+        let account = Self.account()
+        let stale = try Capture.response("R70c-profile-edit-page1-stale-session", url: Self.pageURL)
+        let login = [Self.cookie("md_user", "user2"), Self.cookie("md_passs", "loginpass"), Self.cookie("md_id", "900002")]
+        let transport = MockTransport { _ async throws(NetworkError) -> HTTPResponse in
+            try? await account.adoptLogin(cookies: login, hashCheck: "newhash", now: Date())
+            return stale
+        }
+        let flow = PostsPerPageFlow(session: account, makeProbe: { _ in transport })
+        await #expect(
+            throws: AccountPollError.page(.malformed("the session changed while the display settings page was read"))
+        ) { try await flow.load() }
+        #expect(await account.cookies().first { $0.name == "md_passs" }?.value == "loginpass")
     }
 
     @Test("A redirect is not the page")

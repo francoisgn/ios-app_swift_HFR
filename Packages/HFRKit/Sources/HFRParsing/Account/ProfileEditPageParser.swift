@@ -29,8 +29,9 @@ public enum ProfileEditPageParser {
     /// The account's posts per page (`topicpp`), on profile page 3, the display settings (`R55-p3`, E19); legacy never
     /// reads it (no `topicpp` at 87fe0d1c).
     ///
-    /// Nil is "unknown": the input is empty (`R55-p3`, the only captured state) or holds something its two characters
-    /// (`maxlength="2"`) cannot make a page size of. What HFR applies to an empty value, and the range it accepts, are not
+    /// Nil is "no value": the input is empty (`R55-p3`, the only captured state) or holds something its two characters
+    /// (`maxlength="2"`) cannot make a page size of. An empty value is served as 40 messages per page on the one captured
+    /// account (user2: `R21`, same run; `R298b`, `R298d`, 2026-11-07). A set value and the range HFR accepts are not
     /// captured: the parser assumes neither.
     /// - Throws: as `parse` when the page has no token (a logged-out page says nothing of the account), `missingElement`
     ///   when it has no `topicpp` input (another page of the form).
