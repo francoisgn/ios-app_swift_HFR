@@ -27,7 +27,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `URLSessionTransport` sends every request through its one `URLSession`: a request that must not follow a redirect
   (every write) refuses it with a delegate of its own task instead of going through a second session, so it can reuse
   the connection or the TLS session of the read before it. Redirect, host and cookie rules are unchanged
-  (#811, upstream).
+  (#1227, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
