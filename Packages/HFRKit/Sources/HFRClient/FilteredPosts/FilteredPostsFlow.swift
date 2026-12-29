@@ -79,7 +79,7 @@ public struct FilteredPostsFlow: Sendable {
         var kept: [FilteredPost] = []
         for block in blocks where !block.isContinuation && block.numreponse > (message ?? 0) {
             let quotes: [MessageQuote]
-            // A quote is a `table`: content without one has none, and is not parsed again (#1497; `ReaderMessage.quotes(of:)`).
+            // A quote is a `table`: content without one has none, and is not parsed again (#1497).
             if block.contentHTML.range(of: "<table", options: .caseInsensitive) == nil {
                 quotes = []
             } else {

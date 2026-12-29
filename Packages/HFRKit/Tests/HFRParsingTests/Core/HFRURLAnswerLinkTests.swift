@@ -145,6 +145,18 @@ struct HFRURLAnswerLinkTests {
         #expect(!HFRURL.editLink(link, names: Self.ownTopic, post: Self.ownPost, servedAt: Self.ownPage))
     }
 
+    @Test("R1174a: on the captured page, the own message alone has the rewritten edit link, and it names that message")
+    func capturedRewrittenEditLink() throws {
+        let actions = try MessageActionsParser.actions(in: Fixture.capture("R1174a-own-message-no-subcat"))
+        #expect(actions.map { $0.editURL != nil } == [false, true])
+        let link = try #require(actions.last?.editURL).absoluteString
+        #expect(link == "https://forum.hardware.fr/hfr/apple/editer-9900101-9919000002-3.htm#formulaire")
+        let topic = TopicID(category: .forum(25), topic: 9_900_101)
+        let page = "https://forum.hardware.fr/hfr/apple/own-topic-subject-sujet_9900101_3.htm"
+        #expect(HFRURL.editLink(link, names: topic, post: 9_919_000_002, servedAt: page))
+        #expect(!HFRURL.editLink(link, names: topic, post: 9_919_000_001, servedAt: page))
+    }
+
     @Test("R61d: a message.php edit link is read by its cat, post and numreponse, whatever the page URL")
     func queryEditLink() throws {
         let actions = try MessageActionsParser.actions(in: Fixture.capture("R61d-public-topic-last-page-own-post"))

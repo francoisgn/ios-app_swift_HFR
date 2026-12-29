@@ -21,6 +21,9 @@ Replace, consistently within a fixture:
 
 Public forum post content may stay when needed for the test; prefer neutral excerpts.
 
+A public page that holds a message of an operator account in someone else's topic is also cut to a fixed shape: page
+number, message count and order are placeholders (`own_message_topics`, [kit README](../tooling/fixtures/README.md#local-config-localjson)); `check` refuses it otherwise.
+
 **Policy** (operator decision, 2026-10-26):
 - Names in **member positions** (wherever HFR prints a member: post headers, quotes, lists, MP list titles, smiley
   codes, REST authors, URL parameters…) are **always** aliased; the corpus check fails otherwise.

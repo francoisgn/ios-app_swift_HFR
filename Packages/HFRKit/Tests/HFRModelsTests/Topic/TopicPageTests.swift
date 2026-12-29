@@ -101,7 +101,15 @@ import Testing
         let content = MessageContent(html: "x")
         #expect(content.signatureHTML == nil)
         #expect(content.images.isEmpty && content.smileys.isEmpty && content.links.isEmpty && content.embeds.isEmpty)
+        #expect(content.quotes.isEmpty)
         #expect(try roundTrip(content) == content)
+    }
+
+    @Test func messageContentKeepsItsQuotesAndReadsOneEncodedBeforeThem() throws {
+        let content = MessageContent(html: "x", quotes: [MessageQuote(author: "auteur", depth: 2, citedNumreponse: 5)])
+        #expect(try roundTrip(content) == content)
+        let old = #"{"html":"x","images":[],"smileys":[],"links":[],"embeds":[]}"#
+        #expect(try JSONDecoder().decode(MessageContent.self, from: Data(old.utf8)) == MessageContent(html: "x"))
     }
 
     @Test func signatureDifferenceMakesContentDifferent() {
