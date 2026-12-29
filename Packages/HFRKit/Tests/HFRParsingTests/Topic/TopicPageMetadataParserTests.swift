@@ -64,6 +64,22 @@ struct TopicPageMetadataParserTests {
         #expect((page.currentPage, page.maxPage) == (2202, 2201))
     }
 
+    /// The captured pager of page 3 is the body; the URLs are the shapes HFR writes and serves (#736).
+    @Test("only a URL naming a message hands the current page to the pager: numreponse=0, as in pager links, keeps the URL's")
+    func numreponseZeroKeepsTheURLPage() throws {
+        let capture = "R1315b-mp-thread-page-3-of-4"
+        let base = "/forum2.php?config=hfr.inc&cat=prive&post=3207461&page=2"
+        #expect(try parse(capture, url: base + "&numreponse=0").currentPage == 2)
+        #expect(try parse(capture, url: base).currentPage == 2)
+        #expect(try parse(capture, url: base + "&amp;numreponse=1980898711").currentPage == 3)
+    }
+
+    @Test("a URL naming a message on a page without a pager is page 1, whatever its page= says")
+    func messageURLWithoutPager() throws {
+        let page = try parse("R23-topic-single-page-anon", url: "/forum2.php?config=hfr.inc&cat=13&post=91031&page=2&numreponse=5")
+        #expect((page.currentPage, page.maxPage) == (1, 1))
+    }
+
     @Test("single page topic: no pager block, one page")
     func singlePage() throws {
         let page = try parse("R23-topic-single-page-anon", url: "/hfr/Discussions/Loisirs/tequila-jose-cuervo-sujet_91031_1.htm")

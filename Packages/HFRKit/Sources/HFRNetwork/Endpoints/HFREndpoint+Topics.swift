@@ -28,8 +28,9 @@ extension HFREndpoint {
     /// `topicPage(topic:page:servedAt:)`. Redirects are followed, so the final URL tells the page. `anchor` is the message
     /// number, added as the `#t<number>` fragment.
     ///
-    /// `numreponse` is the shape of a link to a message whose page is not known (R25, `page=1&numreponse=M`): the server
-    /// ignores `page` then and redirects to the page holding the message, so pass page 1.
+    /// `numreponse` is the shape of a link to a message whose page is not known (`page=1&numreponse=M`): the server ignores
+    /// `page` then, so pass page 1. A public topic redirects to the page holding the message (`R25`); a private conversation
+    /// (`cat=prive`) is served in place, that page at the requested URL (`R388a`, `R1315c`).
     public static func topicPage(
         topic: TopicID, page: Int = 1, anchor: Int? = nil, numreponse: Int? = nil
     ) throws(NetworkError) -> HTTPRequest {
