@@ -136,7 +136,6 @@ struct CaptureComposerTests {
         let uploader = try #require(upload.uploader, "the image panel offers an upload")
         #expect(!(uploader is RehostClient))
         let jpeg = Data([0xFF, 0xD8, 0xFF, 0xD9])
-        await #expect(throws: RehostError.notConfigured) { try await uploader.upload(jpeg: jpeg) }
         await #expect(throws: RehostError.notConfigured) { try await uploader.upload(jpeg: jpeg, retention: .unlimited) }
         let link = try #require(RehostDeleteLink("https://images.example/image/abc/delete/token", host: "images.example"))
         #expect(await uploader.delete(link, of: try Self.url("https://images.example/abc.jpg")) == .refused)

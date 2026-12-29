@@ -24,13 +24,13 @@ private final class ScriptedUploader: ImageUploading {
 
     var received: [Data] { state.withLock { $0.received } }
 
-    func upload(jpeg: Data) async throws(RehostError) -> RehostedImage {
+    func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
         state.withLock { $0.received.append(jpeg) }
         if let gate { await gate.wait() }
         let outcome = state.withLock { state -> Result<RehostedImage, RehostError> in
             state.outcomes.isEmpty ? .failure(.invalidResponse) : state.outcomes.removeFirst()
         }
-        return try outcome.get()
+        return RehostUpload(image: try outcome.get(), deleteLink: nil)
     }
 }
 

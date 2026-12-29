@@ -133,7 +133,7 @@ struct ImageUploadView: View {
             }
             if model.isUploading { ProgressView("Envoi en cours…") }
             if let message = model.errorMessage {
-                Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                StatusLabel(text: message, symbol: "exclamationmark.triangle.fill", tint: Color.primary)
             }
             if let warning = model.historyWarning {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)

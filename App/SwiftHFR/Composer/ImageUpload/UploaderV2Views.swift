@@ -6,8 +6,9 @@ import SwiftUI
 import UIKit
 
 // New in SwiftHFR (#1754): legacy's panel has no retention choice nor lifetime (`AnswerView.swift:1801-2046` @ 87fe0d1c).
-/// The retention choice of the upload section, in the style of « Dimension maximale » (a menu
-/// picker; the slider variant is compared on the PR), with the warning when a limit is chosen.
+/// The retention choice of the upload section, in the style of « Dimension maximale » (a menu picker), with the warning when a
+/// limit is chosen. The warning is all in the label colour, 4.5:1 on every theme's card, and its triangle is what marks it: the
+/// system orange measures 2.2:1 on a white card and vanishes on OG gris's.
 struct UploaderV2RetentionPicker: View {
     @Binding var retention: RehostRetention
 
@@ -17,9 +18,8 @@ struct UploaderV2RetentionPicker: View {
         }
         .pickerStyle(.menu)
         if retention != .unlimited {
-            Label(UploaderV2.retentionWarning, systemImage: "exclamationmark.triangle")
+            StatusLabel(text: UploaderV2.retentionWarning, symbol: "exclamationmark.triangle", tint: Color.primary)
                 .font(.footnote)
-                .foregroundStyle(.orange)
         }
     }
 }
@@ -41,7 +41,7 @@ struct UploaderV2LifetimeLine: View {
                 Text(lifetime.text)
                     .font(.caption)
                     .monospacedDigit()
-                    .foregroundStyle(lifetime == .expired ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(lifetime == .expired ? AnyShapeStyle(.accessibleError) : AnyShapeStyle(.secondary))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
