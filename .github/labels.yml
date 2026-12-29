@@ -53,4 +53,4 @@
 - { name: "m4-review: hig-wwdc",       color: "bfd4f2", description: "Found by the end-of-M4 UI/UX review against the HIG and WWDC24-26 (#866)" }
 - { name: "hfr-beta: unlock",         color: "0e8a16", description: "Frees HFR β from the legacy-parity constraints it inherited (umbrella in the issue « Free HFR β »)" }
 - { name: "hfr-beta: critical-path", color: "e4e669", description: "Done first, in the order of the critical path of its umbrella" }
-- { name: "experimental",             color: "d4c5f9", description: "Option behind Réglages › Expérimental, off by default once ready; foundation in #903" }
+- { name: "experimental",             color: "d4c5f9", description: "Option legacy has no counterpart for (OptionalFeature), in the normal Réglages since #1226" }

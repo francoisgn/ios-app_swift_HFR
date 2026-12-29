@@ -5,23 +5,22 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The fifth tab of Réglages › Expérimental › « Recherche dans la barre » (#896).
+/// The fifth tab of Réglages › Affichage › « Recherche dans la barre » (#896).
 @MainActor
 struct SearchTabTests {
-    @Test func theOptionIsOffByDefaultAndListedUnderTheTabBar() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        #expect(ExperimentalFeature.searchTab.theme == .navigation)
+    @Test func theOptionIsOffByDefault() {
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         #expect(!SearchTabOption.isOn(settings))
         #expect(!SearchTabOption.isOn(nil))
     }
 
     @Test func switchingItOnAddsTheTabAndKeepsItsKey() {
         let store = InMemorySettingsStore()
-        let settings = ExperimentalSettings(store: store)
+        let settings = OptionalFeatureSettings(store: store)
         settings.set(.searchTab, isOn: true)
         #expect(SearchTabOption.isOn(settings))
         #expect(store.rawValue(forKey: "experimental.searchTab") == .bool(true))
-        #expect(SearchTabOption.isOn(ExperimentalSettings(store: store)))
+        #expect(SearchTabOption.isOn(OptionalFeatureSettings(store: store)))
     }
 
     /// A selection restored with the option on never points at a tab the bar lacks.

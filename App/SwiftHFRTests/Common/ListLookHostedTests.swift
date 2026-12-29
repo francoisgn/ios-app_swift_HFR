@@ -16,7 +16,7 @@ private struct HostedRoot {
     let window: UIWindow
     let model: RootModel
     let data: FakeDataSource
-    let experimental: ExperimentalSettings
+    let features: OptionalFeatureSettings
 }
 
 /// #1107: one look drives every list. Classic (« Lignes denses » off): the Favoris card, rows on a card inset from the screen
@@ -59,12 +59,12 @@ struct ListLookHostedTests {
             ),
             messages: MessageListModel(source: messages, isLoggedIn: { true }), store: store, initial: .tab(.categories)
         )
-        let experimentalStore = InMemorySettingsStore()
-        experimentalStore.set(dense, for: SettingKey.experimentalDenseRows)
-        let experimental = ExperimentalSettings(store: experimentalStore)
+        let featuresStore = InMemorySettingsStore()
+        featuresStore.set(dense, for: SettingKey.experimentalDenseRows)
+        let features = OptionalFeatureSettings(store: featuresStore)
         let root = RootTabsView(model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil))
             .environment(makeModel(store: InMemoryCredentialStore()))
-            .environment(experimental)
+            .environment(features)
             .appTypography(.standard, density: .regular)
         let host = UIHostingController(rootView: root)
         host.overrideUserInterfaceStyle = dark ? .dark : .light
@@ -73,7 +73,7 @@ struct ListLookHostedTests {
         window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         window.rootViewController = host
         window.isHidden = false
-        return HostedRoot(window: window, model: model, data: data, experimental: experimental)
+        return HostedRoot(window: window, model: model, data: data, features: features)
     }
 
     private static func lists(_ view: UIView) -> [UICollectionView] {
@@ -256,7 +256,7 @@ struct ListLookHostedTests {
         store.set(dense, for: SettingKey.experimentalDenseRows)
         let host = UIHostingController(rootView: AccountsView()
             .environment(makeModel(store: InMemoryCredentialStore()))
-            .environment(ExperimentalSettings(store: store)))
+            .environment(OptionalFeatureSettings(store: store)))
         host.overrideUserInterfaceStyle = dark ? .dark : .light
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -296,7 +296,7 @@ struct ListLookHostedTests {
         let classic = try await measure("Sujet deux", in: hosted.window)
         try await Task.sleep(for: .milliseconds(500))
         let requests = hosted.data.requests.count
-        hosted.experimental.set(.denseRows, isOn: true)
+        hosted.features.set(.denseRows, isOn: true)
         var dense = classic
         let deadline = ContinuousClock.now + .seconds(60)
         while dense.frame.minX != 0, ContinuousClock.now < deadline {

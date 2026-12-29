@@ -8,7 +8,7 @@ import SwiftUI
 @testable import SwiftHFR
 import Testing
 
-/// Réglages › Expérimental › « Lignes denses » (#903, #905, #973): the switch and the pure rules of the dense topic and MP rows.
+/// Réglages › Affichage › « Lignes denses » (#903, #905, #973): the switch and the pure rules of the dense topic and MP rows.
 @MainActor
 struct DenseRowsTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -41,12 +41,12 @@ struct DenseRowsTests {
     @Test("The switch picks the dense row; off, or without settings in the environment, the legacy row")
     func theSwitchPicksTheRow() {
         let store = InMemorySettingsStore()
-        let settings = ExperimentalSettings(store: store)
+        let settings = OptionalFeatureSettings(store: store)
         #expect(TopicRowStyle.current(settings) == .legacy)
         #expect(TopicRowStyle.current(nil) == .legacy)
         settings.set(.denseRows, isOn: true)
         #expect(TopicRowStyle.current(settings) == .dense)
-        #expect(ExperimentalSettings(store: store).isOn(.denseRows))
+        #expect(OptionalFeatureSettings(store: store).isOn(.denseRows))
     }
 
     // MARK: Topic rows (#905)
@@ -112,7 +112,7 @@ struct DenseRowsTests {
 
     @Test("F: section titles are bold with the option on, and carry no weight at all with it off")
     func sectionTitleWeight() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         #expect(DenseRowFormat.titleWeight(settings) == nil)
         #expect(DenseRowFormat.titleWeight(nil) == nil)
         settings.set(.denseRows, isOn: true)
@@ -121,7 +121,7 @@ struct DenseRowsTests {
 
     @Test("The MP rows and the topic rows read the same switch")
     func oneSwitchForBothLists() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         #expect(!DenseRowFormat.isOn(settings) && !DenseRowFormat.isOn(nil))
         #expect(TopicRowStyle.current(settings) == .legacy)
         settings.set(.denseRows, isOn: true)

@@ -5,7 +5,7 @@ import Foundation
 import HFRModels
 import SwiftUI
 
-/// EXPERIMENTAL(denseRows, #905, #973): the one formatter of the dense rows, topic and MP, so their rules cannot drift apart.
+/// #905, #973: the one formatter of the dense rows, topic and MP, so their rules cannot drift apart.
 /// Pure rules, no view: who (the last poster, never the starter), no reply count, « ⚑ x / y » pages, no « il y a », one line.
 enum DenseRowFormat {
     /// How a last-post age is written.
@@ -20,13 +20,13 @@ enum DenseRowFormat {
     static let sectionTitleWeight: Font.Weight = .bold
 
     /// Whether the lists draw the dense rows: the option, off where no settings are in the environment (previews, hosted tests).
-    @MainActor static func isOn(_ experimental: ExperimentalSettings?) -> Bool {
-        ExperimentalSettings.isOn(.denseRows, in: experimental)
+    @MainActor static func isOn(_ features: OptionalFeatureSettings?) -> Bool {
+        OptionalFeatureSettings.isOn(.denseRows, in: features)
     }
 
     /// The section titles' weight: bold with the option on, nil (the list's own weight, untouched) with it off.
-    @MainActor static func titleWeight(_ experimental: ExperimentalSettings?) -> Font.Weight? {
-        isOn(experimental) ? sectionTitleWeight : nil
+    @MainActor static func titleWeight(_ features: OptionalFeatureSettings?) -> Font.Weight? {
+        isOn(features) ? sectionTitleWeight : nil
     }
 
     /// The info line of a dense topic row: « ⚑ lue / total » when the flag page is known, the last poster, then the age of the
@@ -81,14 +81,14 @@ enum DenseRowFormat {
 }
 
 extension View {
-    /// EXPERIMENTAL(denseRows, #905): the dense info line never wraps; SwiftUI ends it with « … » when it does not fit.
+    /// #905: the dense info line never wraps; SwiftUI ends it with « … » when it does not fit.
     func denseInfoLine(isAccessibilitySize: Bool) -> some View {
         lineLimit(DenseRowFormat.lineLimit(isAccessibilitySize: isAccessibilitySize)).truncationMode(.tail)
     }
 }
 
 extension View {
-    /// EXPERIMENTAL(denseRows, #905 F): applies `weight` only when there is one, so the off path adds no modifier.
+    /// #905 F: applies `weight` only when there is one, so the off path adds no modifier.
     @ViewBuilder func sectionTitleWeight(_ weight: Font.Weight?) -> some View {
         if let weight { fontWeight(weight) } else { self }
     }

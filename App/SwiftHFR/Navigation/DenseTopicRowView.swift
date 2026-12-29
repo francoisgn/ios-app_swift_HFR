@@ -10,7 +10,7 @@ import SwiftUI
 // unread-pages capsule (kept with the dot for unread rows); the flag colour tints the icon and the row (GAP-026, 027, #584).
 // Title: `TopicSummary.displayTitle` ports `filterTU` (`Topic.m:90-94` @ 87fe0d1c; #818). The row shows no other rewrite.
 // Density and text size: legacy TopicListRowView (Common.swift:3194-3245 @ 21173e77) and FavoritesListDensity (LOT-169).
-/// EXPERIMENTAL(denseRows, #905): the dense topic row: dot and flag icon before the title, then one info line (« ⚑ lue / total ·
+/// #905: the dense topic row: dot and flag icon before the title, then one info line (« ⚑ lue / total ·
 /// last poster · age », `DenseRowFormat`). Pure display.
 struct DenseTopicRowView: View {
     let topic: TopicSummary
@@ -32,7 +32,7 @@ struct DenseTopicRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: scale.scaled(dynamicType * 8)) {
-            // EXPERIMENTAL(denseRows, #905): the unread dot and the flag icon before the title, in place of the legacy rows of
+            // #905: the unread dot and the flag icon before the title, in place of the legacy rows of
             // #817 (`LegacyTopicRowView`, the default), read at `TopicRowStyle.current`.
             if isUnread { UnreadDotMark() }
             if isSuperFavorite {

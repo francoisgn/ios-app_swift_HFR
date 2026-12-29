@@ -672,7 +672,7 @@
  {
   "id": 1042,
   "section": "UX",
-  "summary": "« MP multiples → dark topic » devient une option de Réglages › Expérimental, description sous l'interrupteur et sans ⓘ; Réglages › Stockage MP garde l'unique interrupteur; la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
+  "summary": "« MP multiples → dark topic » devient une option à part, description sous l'interrupteur et sans ⓘ; Réglages › Stockage MP garde l'unique interrupteur; la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
  },
  {
   "id": 1059,

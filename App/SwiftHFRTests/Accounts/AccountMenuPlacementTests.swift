@@ -143,7 +143,7 @@ struct AccountMenuPlacementTests {
     }
 
     /// The real roots as `RootTabsView` builds them: removing the modifier from one of them fails here. Not covered: Recherche
-    /// (experimental tab) and the iPad sidebar, left to the device check of #893.
+    /// (optional tab) and the iPad sidebar, left to the device check of #893.
     @Test(arguments: ["categories", "favorites", "messages", "plus"])
     func eachMainRootHasTheAccountButtonOnTheLeft(root: String) async throws {
         let reader = services()

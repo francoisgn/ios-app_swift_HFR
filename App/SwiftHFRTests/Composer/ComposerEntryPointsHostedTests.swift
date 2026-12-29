@@ -110,7 +110,7 @@ struct ComposerEntryPointsHostedTests {
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let controller = UIHostingController(
             rootView: root
-                .environment(ExperimentalSettings(store: store))
+                .environment(OptionalFeatureSettings(store: store))
                 .environment(general)
                 .environment(\.composerLayoutProbe, box.probe)
                 // An accessibility size opens the composer at full height (#749): pinned so the partial card is seen.

@@ -206,10 +206,10 @@ final class MPStorageSyncModel {
         await run { [self] () async throws(MPStorageSyncError) in try await syncOnce() }
     }
 
-    // EXPERIMENTAL(mpDarkTopic, #1014): the option's only input.
-    /// Réglages › Expérimental, set by the root (nil in a hosted test or preview: the option reads off). Setting it carries
+    // #1014: the option's only input.
+    /// The options' switches, set by the root (nil in a hosted test or preview: the option reads off). Setting it carries
     /// #859's per-account « dark topic » switch over once.
-    var experimental: ExperimentalSettings? {
+    var features: OptionalFeatureSettings? {
         didSet { carryRetiredDarkTopicSwitch() }
     }
 
@@ -225,9 +225,9 @@ final class MPStorageSyncModel {
     /// the retired entry is removed so it never blocks the option again. Nothing is deleted on the forum. The stored flags no
     /// longer depend on it: they follow the storage, as legacy (#1727, operator decision of 2026-12-07).
     private func carryRetiredDarkTopicSwitch() {
-        // EXPERIMENTAL(mpDarkTopic, #1014): the one-time carry-over of #859's per-account switch.
-        guard let experimental, MPDarkTopic.retiredSwitchWasOff(in: record) else { return }
-        if experimental.isOn(.mpDarkTopic) { experimental.set(.mpDarkTopic, isOn: false) }
+        // #1014: the one-time carry-over of #859's per-account switch.
+        guard let features, MPDarkTopic.retiredSwitchWasOff(in: record) else { return }
+        if features.isOn(.mpDarkTopic) { features.set(.mpDarkTopic, isOn: false) }
         if states.setFunction(.mpFlags, enabled: true, for: account) { record = states.record(for: account) }
     }
 

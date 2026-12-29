@@ -6,13 +6,13 @@ import HFRModels
 // Port of HFRswift/Swift/Common.swift (RootTabIdentifier) and HFRswift/Swift/PlusTab.swift (PlusHomeView rows) @ 2440d79. Differences:
 // none in the order; `init(startup:)` and the start-screen setting come from master (GAP-002).
 /// The root tabs of the iPhone tab bar: legacy's four, in legacy order (`RootTabIdentifier`, `Common.swift:25-30`), and the
-/// experimental Recherche.
+/// optional Recherche.
 enum RootTab: Int, CaseIterable, Hashable, Sendable {
     case categories
     case favorites
     case messages
     case more
-    // EXPERIMENTAL(searchTab, #896): the fifth tab, in the bar only while the option is on; the sidebar shows Plus › Rechercher.
+    // #896: the fifth tab, in the bar only while the option is on; the sidebar shows Plus › Rechercher.
     case search
 
     /// The tabs of the iPhone tab bar from the left, as `RootTabsView` lists them: Recherche, when on, sits before Plus.

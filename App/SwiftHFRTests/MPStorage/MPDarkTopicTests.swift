@@ -7,7 +7,7 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// « MP multiples → dark topic » as its own experimental option (#1014), replacing #859's per-function switches: the gate, the
+/// « MP multiples → dark topic » as an option of its own (#1014), replacing #859's per-function switches: the gate, the
 /// carry-over of the retired per-account switch, and the words.
 @MainActor
 struct MPDarkTopicTests {
@@ -15,20 +15,18 @@ struct MPDarkTopicTests {
 
     // MARK: The option
 
-    @Test func theOptionIsListedUnderMessagesAndOffByDefault() {
-        #expect(ExperimentalTheme.messages.listedFeatures == [.mpDarkTopic])
-        #expect(ExperimentalFeature.mpDarkTopic.issue == 1014)
-        #expect(!ExperimentalSettings(store: InMemorySettingsStore()).isOn(.mpDarkTopic))
-        #expect(!ExperimentalSettings.isOn(.mpDarkTopic, in: nil))
+    @Test func theOptionIsOffByDefault() {
+        #expect(OptionalFeature.mpDarkTopic.issue == 1014)
+        #expect(!OptionalFeatureSettings(store: InMemorySettingsStore()).isOn(.mpDarkTopic))
+        #expect(!OptionalFeatureSettings.isOn(.mpDarkTopic, in: nil))
     }
 
-    /// #1128 (replacing #1014's choice of 2026-11-17): the option works like the others, its description behind the ⓘ. The page
-    /// builds every listed option as an `ExperimentalFeatureRow`, so this one has a title and an explanation for that ⓘ to show.
+    /// #1128 (replacing #1014's choice of 2026-11-17): the option works like the others, its description behind the ⓘ of its
+    /// `OptionalFeatureRow`.
     @Test func theDarkTopicIsAnOrdinaryOptionWithAnExplanationForItsIcon() {
-        #expect(ExperimentalFeature.mpDarkTopic.title == "MP multiples → dark topic")
-        #expect(ExperimentalFeature.mpDarkTopic.explanation == MPDarkTopic.explanation)
+        #expect(OptionalFeature.mpDarkTopic.title == "MP multiples → dark topic")
+        #expect(OptionalFeature.mpDarkTopic.explanation == MPDarkTopic.explanation)
         #expect(MPDarkTopic.explanation.contains("Désactivé"))
-        #expect(ExperimentalPageLayout.groups().flatMap(\.features).contains(.mpDarkTopic))
     }
 
     // MARK: The gate
@@ -60,9 +58,9 @@ struct MPDarkTopicTests {
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
     }
 
-    @Test func withoutAnExperimentalEnvironmentTheOptionReadsOff() async throws {
+    @Test func withoutSettingsTheOptionReadsOff() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
-        fixture.model.experimental = nil
+        fixture.model.features = nil
         #expect(!MPDarkTopic.isOn(for: fixture.model))
         // The flags are legacy's, not the option's (#1727): they stay on with the storage.
         #expect(fixture.model.isEnabled(.mpFlags))
@@ -86,9 +84,9 @@ struct MPDarkTopicTests {
         let fixture = try await Base.make(thread: 7, state: .on)
         _ = fixture.states.setFunction(.mpFlags, enabled: false, for: Base.account)
         fixture.model.reloadRecord()
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         settings.set(.mpDarkTopic, isOn: true) // the launch migration moved the #859 option here
-        fixture.model.experimental = settings
+        fixture.model.features = settings
         #expect(!settings.isOn(.mpDarkTopic))
         // Only the option stays off: legacy's flags follow the storage (#1727, operator decision of 2026-12-07).
         #expect(fixture.model.isEnabled(.mpFlags))
@@ -96,16 +94,16 @@ struct MPDarkTopicTests {
         #expect(fixture.states.record(for: Base.account)?.state == .on)
         // Turned on again by the member: the entry is gone, so the next assignment changes nothing.
         settings.set(.mpDarkTopic, isOn: true)
-        fixture.model.experimental = settings
+        fixture.model.features = settings
         #expect(settings.isOn(.mpDarkTopic))
         #expect(fixture.model.isEnabled(.mpFlags))
     }
 
     @Test func noRetiredSwitchLeavesTheOptionAsTheMemberSetIt() async throws {
         let fixture = try await Base.make(thread: 7, state: .on)
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         settings.set(.mpDarkTopic, isOn: true)
-        fixture.model.experimental = settings
+        fixture.model.features = settings
         #expect(settings.isOn(.mpDarkTopic))
         #expect(fixture.model.isEnabled(.mpFlags))
     }

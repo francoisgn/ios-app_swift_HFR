@@ -5,9 +5,8 @@ import Foundation
 @testable import SwiftHFR
 import Testing
 
-/// #1034: Réglages › Rédaction holds « Ouvrir en plein écran par défaut » (`ComposerFullScreenRow`), after « Sujets »; Réglages ›
-/// Expérimental no longer lists « Composer moderne ». Read from the source of the form, whose rows are built from models and cannot
-/// be listed without a hosted view.
+/// #1034: Réglages › Rédaction holds « Ouvrir en plein écran par défaut » (`ComposerFullScreenRow`), after « Sujets ». Read from the
+/// source of the form, whose rows are built from models and cannot be listed without a hosted view.
 @MainActor
 struct SettingsComposerSectionSourceTests {
     private static func source() throws -> String {
@@ -25,7 +24,7 @@ struct SettingsComposerSectionSourceTests {
         let rest = text[composer.upperBound...]
         let end = rest.range(of: "ThemedSection(")?.lowerBound ?? rest.endIndex
         #expect(rest[..<end].contains("ComposerFullScreenRow(general: general)"))
-        // francoisgn/ios-app_swift_HFR#1171: the erase of the upload history left Expérimental with its option.
+        // francoisgn/ios-app_swift_HFR#1171: the erase of the upload history, everyone's now.
         #expect(rest[..<end].contains("UploadHistoryEraseButton()"))
     }
 
@@ -34,9 +33,5 @@ struct SettingsComposerSectionSourceTests {
         #expect(!ComposerFullScreenRow.infoLabel.isEmpty)
         #expect(ComposerFullScreenRow.explanation.contains { $0.hasPrefix("Activé") })
         #expect(ComposerFullScreenRow.explanation.contains { $0.hasPrefix("Désactivé") })
-    }
-
-    @Test func experimentalNoLongerListsTheComposer() {
-        #expect(!ExperimentalFeature.allCases.map(\.title).contains("Composer moderne"))
     }
 }

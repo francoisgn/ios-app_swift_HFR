@@ -6,7 +6,7 @@ import HFRStorage
 import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (AppSettingsView) @ 2440d79. Differences: each section comes with its lot; only "Général"
-// for now; "Expérimental" at the end (#903, no legacy counterpart).
+// for now; the options legacy has no counterpart for (`OptionalFeature`) sit in the section they go with.
 /// What a settings row leads to. Later lots add their cases here (theme: LOT-121, icon: LOT-123) and replace their
 /// case's placeholder in `SettingsDestinationView`, so the shell does not change again.
 enum SettingsDestination: Hashable {
@@ -33,8 +33,6 @@ enum SettingsDestination: Hashable {
 struct SettingsView: View {
     /// The app's one settings model: a change here re-renders every screen at once (LOT-169).
     @Environment(GeneralSettingsModel.self) private var general
-    /// The Réglages › Expérimental switches (#903); nil hides the section (previews).
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     /// The reader display rows of "Sujets" (LOT-106); the open reader follows the store, not this model.
     @State private var topics: TopicsSettingsModel
     /// The favourites options (LOT-124); only the settings here, the folded sections and super-favourites belong to the Favoris tab.
@@ -107,7 +105,9 @@ struct SettingsView: View {
                 }
                 TextSizeRow(general: general)
                 Toggle("Mode compact", isOn: $general.compactMode)
+                OptionalFeatureRow(feature: .denseRows)
                 Toggle("Réduire la tab bar au scroll", isOn: $general.minimizesTabBarOnScroll)
+                OptionalFeatureRow(feature: .searchTab)
                 NavigationLink { SettingsDestinationView(destination: .icon, store: store) } label: {
                     Text(SettingsDestination.icon.title)
                 }
@@ -132,6 +132,7 @@ struct SettingsView: View {
                 }
                 StylePreview(style: topics.messageStyle)
                 Toggle("Afficher les signatures", isOn: $topics.showsSignatures)
+                ImageLoadingRow(topics: topics)
                 Picker("Vidéos", selection: $topics.embedsVideos) {
                     Text("Intégrée").tag(true)
                     Text("Lien").tag(false)
@@ -146,6 +147,7 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Swipe changement de page", isOn: $topics.swipesPages)
+                OptionalFeatureRow(feature: .pageBubble)
                 ReplyButtonRow(topics: topics)
             }
             // #1034: the composer's own settings (no legacy counterpart: legacy's composer always opened full screen).
@@ -158,7 +160,6 @@ struct SettingsView: View {
             ThemedSection("À propos") {
                 VersionRow()
             }
-            if let experimental { ExperimentalSettingsSection(settings: experimental) }
         }
         // Legacy's compact section spacing, 8 (`AppSettingsView.swift:597` @ 87fe0d1c, #1849); the system's in regular rows.
         .listSectionSpacing(sectionSpacing)
@@ -195,7 +196,7 @@ struct SettingsDestinationView: View {
 #Preview("Réglages") {
     ThemedNavigationStack { SettingsView() }
         .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-        .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+        .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
         .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
         .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())

@@ -7,11 +7,10 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1495 (operator decision of 2026-11-29): every ⓘ of Réglages shows its explanation inline under the row, as Réglages › Expérimental's
-/// does, never in a bubble over the screen. Measured on the pixels of a hosted Form drawn in red, like
-/// `ExperimentalRowLayoutRenderedTests`: the same row is rendered with its explanation hidden and shown; the explanation is the red ink
-/// that appears, it must appear under the control and leave the row's own frame (the switch or picker and its title; the ⓘ left
-/// out) exactly as it was.
+/// #1495 (operator decision of 2026-11-29): every ⓘ of Réglages shows its explanation inline under the row, never in a bubble over
+/// the screen. Measured on the pixels of a hosted Form drawn in red, like `OptionalFeatureRowLayoutRenderedTests`: the same row is
+/// rendered with its explanation hidden and shown; the explanation is the red ink that appears, it must appear under the control
+/// and leave the row's own frame (the switch or picker and its title; the ⓘ left out) exactly as it was.
 @MainActor
 @Suite(.serialized)
 struct SettingsInfoRowInlineRenderedTests {
@@ -32,6 +31,9 @@ struct SettingsInfoRowInlineRenderedTests {
         },
         Case(name: "Minimum de citations") { explained in
             AnyView(FilterMinimumQuotesRow(general: GeneralSettingsModel(store: InMemorySettingsStore()), showsExplanation: explained))
+        },
+        Case(name: "Images") { explained in
+            AnyView(ImageLoadingRow(topics: TopicsSettingsModel(store: InMemorySettingsStore()), showsExplanation: explained))
         },
         Case(name: "Synchro iCloud") { explained in
             AnyView(AccountSyncRow(isOn: .constant(false), showsExplanation: explained))

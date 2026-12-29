@@ -60,20 +60,20 @@ struct ReaderTitleLineTests {
     @Test(arguments: [PhoneDisplayKind.duoCover, .duoInner])
     func theBubbleIsOnByDefaultOnTheDuoAndTheUserCanTurnItOff(kind: PhoneDisplayKind) {
         let store = InMemorySettingsStore()
-        let settings = ExperimentalSettings(store: store)
+        let settings = OptionalFeatureSettings(store: store)
         #expect(PageBubbleOption.isOn(settings, on: kind))
         #expect(!PageBubbleOption.isOn(settings, on: .other))
         #expect(PageBubbleOption.isOn(nil, on: kind), "no environment (previews): the default of the device class")
         settings.set(.pageBubble, isOn: false)
         #expect(!PageBubbleOption.isOn(settings, on: kind))
         #expect(store.rawValue(forKey: "experimental.pageBubble") == .bool(false))
-        #expect(!PageBubbleOption.isOn(ExperimentalSettings(store: store), on: kind), "the choice survives a relaunch")
+        #expect(!PageBubbleOption.isOn(OptionalFeatureSettings(store: store), on: kind), "the choice survives a relaunch")
     }
 
     @Test func elsewhereTheBubbleStaysOffByDefaultAndTheOtherOptionsOnTheDuoToo() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         #expect(!PageBubbleOption.isOn(settings, on: .other))
-        for feature in ExperimentalFeature.allCases where feature != .pageBubble {
+        for feature in OptionalFeature.allCases where feature != .pageBubble {
             #expect(!settings.isOn(feature, on: .duoInner), "\(feature)")
         }
         settings.set(.pageBubble, isOn: true)

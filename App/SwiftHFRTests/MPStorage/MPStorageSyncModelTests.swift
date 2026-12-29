@@ -118,10 +118,10 @@ struct MPStorageSyncModelTests {
             sync: MPStorageSync(remote: remote, persistence: MPStorageCopyPersistence(store: copies, account: account)),
             states: states, isLoggedIn: { login.value }, clock: { now }
         )
-        // Réglages › Expérimental › « MP multiples → dark topic » (#1014): the flag tests below run with it on.
-        let experimental = ExperimentalSettings(store: InMemorySettingsStore())
-        experimental.set(.mpDarkTopic, isOn: darkTopic)
-        model.experimental = experimental
+        // Réglages › Stockage MP › « MP multiples → dark topic » (#1014): the flag tests below run with it on.
+        let features = OptionalFeatureSettings(store: InMemorySettingsStore())
+        features.set(.mpDarkTopic, isOn: darkTopic)
+        model.features = features
         return Fixture(model: model, remote: remote, settings: settings, copies: copies, login: login)
     }
 
@@ -351,13 +351,13 @@ struct MPStorageSyncModelTests {
         let text = try Self.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text)
         await fixture.model.start()
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
+        fixture.model.features?.set(.mpDarkTopic, isOn: false)
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: true)
+        fixture.model.features?.set(.mpDarkTopic, isOn: true)
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         // MP storage off: nothing, whatever the option (the label and the writes need the storage).
         await fixture.model.setEnabled(false)
-        fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
+        fixture.model.features?.set(.mpDarkTopic, isOn: false)
         #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
     }
 

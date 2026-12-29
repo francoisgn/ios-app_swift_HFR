@@ -1330,7 +1330,7 @@ class WeeklyCounts(unittest.TestCase):
         self.assertEqual([k for k, *_ in build.EXPERIMENTAL], [c for c, _ in build.experimental_cases()])
         self.assertTrue(all(kind for *_, kind in build.EXPERIMENTAL))
         out = build.slide_experimental({"captures": {"searchTab": "assets/x.png"}})
-        for n in (531, 579, 540, 537, 919):  # the enum's ezzz/HFRnow numbers, as issues of this repository
+        for n in (531, 579, 540, 919):  # the enum's ezzz/HFRnow numbers, as issues of this repository
             self.assertIn(f"<u>#{n}</u>", out)
         self.assertIn('src="assets/x.png"', out)
         self.assertIn('<div class="ph cap"><img src="assets/x.png"', out)  # a capture: unframed

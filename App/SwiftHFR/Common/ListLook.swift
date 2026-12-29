@@ -7,17 +7,17 @@ import SwiftUI
 // #1107 (operator, 2026-11-18): one look for every list (#572's definition), driven by the switch that draws the rows, so a list
 // never mixes the two. Legacy draws its lists with no explicit style on its palette (`Favorites.swift:666`, `MainWindow.swift:663`
 // @ 87fe0d1c); the classic look is #803's rounded block per section, the Favoris card.
-/// The look of every list: the Favoris card (default) or, behind Réglages › Expérimental › « Lignes denses », the dense look.
+/// The look of every list: the Favoris card (default) or, Réglages › Affichage › « Lignes denses », the dense look.
 enum ListLook: Sendable, Equatable {
     /// One rounded grey card per section, the system's wide side margins (the Favoris look, #803).
     case classic
     /// Rows on the screen's background, side to side, with no card: the dense view (#1107, `DenseListLook`).
     case dense
 
-    /// EXPERIMENTAL(denseRows, #1107): the switch point, the same flag as the rows (`TopicRowStyle.current`); off (or no settings
+    /// #1107: the switch point, the same flag as the rows (`TopicRowStyle.current`); off (or no settings
     /// in the environment), the classic look.
-    @MainActor static func current(_ experimental: ExperimentalSettings?) -> ListLook {
-        DenseRowFormat.isOn(experimental) ? .dense : .classic
+    @MainActor static func current(_ features: OptionalFeatureSettings?) -> ListLook {
+        DenseRowFormat.isOn(features) ? .dense : .classic
     }
 
     /// Outer side margin of the list, from the safe-area edge to the card: nil keeps the system's (or the density's), a value
@@ -25,7 +25,7 @@ enum ListLook: Sendable, Equatable {
     func outerMargin(_ density: ListDensity) -> CGFloat? {
         switch self {
         case .classic: density.outerMargin
-        // EXPERIMENTAL(denseRows, #1107): replaces the card's margin.
+        // #1107: replaces the card's margin.
         case .dense: DenseListLook.outerMargin
         }
     }
@@ -72,12 +72,12 @@ extension EnvironmentValues {
 /// Sets the list's style and margins from the look. The style never changes, and the margins and row backgrounds are values (nil
 /// for the system's), so switching the look keeps the list's identity: no reload, no lost scroll position (#1107).
 private struct ListLookModifier: ViewModifier {
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(OptionalFeatureSettings.self) private var features: OptionalFeatureSettings?
     @Environment(\.screenPaintsLists) private var painted
 
     func body(content: Content) -> some View {
-        let look = ListLook.current(experimental)
-        // EXPERIMENTAL(denseRows, #1107): the dense look replaces the grouped background by the plain list's, unless a theme or
+        let look = ListLook.current(features)
+        // #1107: the dense look replaces the grouped background by the plain list's, unless a theme or
         // a dark style already paints the screen behind the list. The classic value is the one `AppScreenBackground` set (hidden
         // where it paints, the system's elsewhere), so the classic look is unchanged.
         let hidesBackground = painted || look == .dense
@@ -101,7 +101,7 @@ private struct ListLookRows: ViewModifier {
             // #842: a gallery theme's rows, in this look (`themedListRow`).
             content.themedListRow()
         } else {
-            // EXPERIMENTAL(denseRows, #1107): the dense look's clear row replaces the card's background.
+            // #1107: the dense look's clear row replaces the card's background.
             content
                 .listRowBackground(
                     look == .dense
@@ -150,7 +150,7 @@ struct ListLookRow: ViewModifier {
                 isSelected: selection.themedFlags.isSelected, isAlternate: isAlternate, isPressed: selection.themedFlags.isPressed
             )
         } else {
-            // EXPERIMENTAL(denseRows, #1107): the dense look's clear or selected row replaces the card's background.
+            // #1107: the dense look's clear or selected row replaces the card's background.
             // #1073: the classic look no longer leaves the system's solid accent fill on the selected row (iPad split).
             // A selected row is a prominent background to the system, which draws the primary text white (LOT-126, `ReadTitleStyle`):
             // that is for its solid fill. On the light tint, and on the press fill, the text keeps its normal colours.

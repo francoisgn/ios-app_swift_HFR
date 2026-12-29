@@ -66,7 +66,7 @@ struct ListLookSourceTests {
     /// Every list of the app takes `listLook()`: Offline was the one screen of the set that did not.
     @Test func everyListCallsListLook() throws {
         let missing = try Self.sources()
-            .filter { !$0.file.hasPrefix("Experimental/") && Self.exempt[$0.file] == nil }
+            .filter { Self.exempt[$0.file] == nil }
             .filter { !Self.allListsCallListLook($0.text) }
             .map(\.file)
         #expect(missing.isEmpty, "a List without listLook(): \(missing.joined(separator: ", "))")
@@ -85,7 +85,7 @@ struct ListLookSourceTests {
     /// `.listStyle(` has one production site: `ListLook.swift`.
     @Test func onlyListLookSetsTheStyle() throws {
         let sites = try Self.sources()
-            .filter { !$0.file.hasPrefix("Experimental/") && $0.file != "Common/ListLook.swift" }
+            .filter { $0.file != "Common/ListLook.swift" }
             .filter { $0.text.contains(".listStyle(") }
             .map(\.file)
         #expect(sites.isEmpty, "a list style set outside ListLook.swift: \(sites.joined(separator: ", "))")

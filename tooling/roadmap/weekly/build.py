@@ -8,7 +8,8 @@ outside every milestone against the baseline date, organisation) · 4 M1 · M2 �
 détail (lots, test feedback and its radar, end-of-M4 review tiles) · 6 M5 en détail (tiles and radar by category, band of
 the open issues outside every milestone) · 7 écarts app courante / Swift (orientation by theme stylesheet, the gap register,
 the parity work in flight) · 8 feedback de test (status, trend, the set-aside ones with their reason) · 9 fonctionnalités
-expérimentales (one card per Réglages › Expérimental option, a capture or a drawn screen plan) · 10 nouvelles icônes et nouveaux thèmes. The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
+optionnelles (one card per `OptionalFeature` option of Réglages, a capture or a drawn screen plan) · 10 nouvelles icônes et
+nouveaux thèmes. The legacy app is « l'app courante » on every slide. Nothing names or ranks a person.
 
 The tracker state is fetched first and written to OUTDIR/state.json (never to tooling/roadmap/state.json, whose
 committed snapshot is stale); `--state FILE` reuses a saved one, refused when older than 6 h.
@@ -875,26 +876,25 @@ def slide_feedback(D):
 
 ASSETS = HERE / 'assets'  # captures from the Mac capture mode (ezzz/HFRnow#1826): <option key>.png|jpg|jpeg; a missing one shows a screen plan
 SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
-# One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
-# `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
+# One line each (French) and the drawn plan of each option of Réglages; the keys are the cases of
+# `OptionalFeature` (a test compares the two lists), the issues are read from the enum.
 EXPERIMENTAL = [
-    ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
     ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
+    ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
     ('mpDarkTopic', 'MP multiples comme un sujet', "La position de lecture est gardée et la liste montre la page en cours.", 'mp'),
     ('pageBubble', 'Pastille de page', "Une pastille « N / M » dans la barre du bas du lecteur ouvre le choix de page.", 'bubble'),
-    ('imageLoadingChoice', 'Chargement des images', "Toujours, Wi-Fi uniquement ou Jamais : on choisit quand les images se chargent.", 'radio'),
 ]
 
 
 # The enum's numbers that are ezzz/HFRnow ones (App/ is left as it is); a case added or renumbered since holds this repository's
-OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'imageLoadingChoice': 902, 'pageBubble': 1690}
+OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'pageBubble': 1690}
 
 
 def experimental_cases():
-    """(case, issue in this repository) of every option of ExperimentalFeature.swift, in declaration order."""
-    src = (SWIFT_DIR / 'Experimental' / 'ExperimentalFeature.swift').read_text(encoding='utf-8')
+    """(case, issue in this repository) of every option of OptionalFeature.swift, in declaration order."""
+    src = (SWIFT_DIR / 'Settings' / 'OptionalFeature.swift').read_text(encoding='utf-8')
     cases = re.findall(r'^\s*case (\w+)$', src, re.M)
-    issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var theme', 1)[0]))
+    issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var title', 1)[0]))
     return [(c, issue_refs.MAP[int(issues[c])] if int(issues[c]) == OLD_ENUM_ISSUES.get(c) else int(issues[c]))
             for c in cases if c in issues]
 
@@ -923,10 +923,6 @@ def plan_shapes(kind):
     elif kind == 'bubble':
         out += [box(14, 34 + 14 * k, 122 if k % 4 else 80, 7, g) for k in range(14)]
         out += [box(0, 258, 150, 42, '#fff', 0), box(46, 266, 58, 24, o, 12), box(14, 270, 16, 16, g, 8), box(120, 270, 16, 16, g, 8)]
-    else:  # radio
-        for k in range(3):
-            y = 60 + 62 * k
-            out += [box(12, y, 126, 48, '#fff', 12), box(24, y + 14, 20, 20, o if k == 0 else '#fff', 10, f'border:3px solid {o if k == 0 else "#b9b2a2"}'), box(56, y + 20, 64 - 12 * k, 8, g)]
     return ''.join(out)
 
 
@@ -952,7 +948,7 @@ def slide_experimental(D):
         tag = 'capture' if cap else "plan d'écran · capture à venir"
         cards += (f'<div class="card xp"><div class="ph{" cap" if cap else ""}">{inner}</div>'
                   f'<div class="xt"><b>{esc(title)}</b><p>{esc(line)}</p><span class="pill {"ok" if cap else "todo"}">{tag}</span><u>#{issues.get(key, "")}</u></div></div>')
-    return page(9, "Les fonctionnalités <b>expérimentales</b>", "Réglages › Expérimental : désactivées par défaut : SwiftHFR garde alors le comportement de l'app courante.",
+    return page(9, "Les fonctionnalités <b>en option</b>", "Dans Réglages, désactivées par défaut (la pastille de page est activée sur l'iPhone Duo).",
                 f'<div class="xps">{cards}</div>')
 
 

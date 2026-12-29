@@ -15,11 +15,11 @@ struct ForumListView: View {
     @Bindable var navigation: NavigationModel
     @State private var titleVisibility = TitleVisibility()
     @Environment(\.rowSelectionIsTransient) private var selectionIsTransient
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(OptionalFeatureSettings.self) private var features: OptionalFeatureSettings?
 
     var body: some View {
         let loader = navigation.forums.loader
-        let look = ListLook.current(experimental)
+        let look = ListLook.current(features)
         List(selection: $navigation.selectedSource) {
             // #1107: every row of the list takes its look, once for the whole content.
             Group {
@@ -56,7 +56,7 @@ struct ForumListView: View {
     }
 
     private func row(_ section: ForumSection, look: ListLook) -> some View {
-        // EXPERIMENTAL(denseRows, #1107): the dense look replaces the classic spacings (12 and 4).
+        // #1107: the dense look replaces the classic spacings (12 and 4).
         HStack(spacing: look == .dense ? DenseListLook.categoryIconSpacing : 12) {
             ForumCategoryIconView(assetName: section.iconName)
             VStack(alignment: .leading, spacing: look == .dense ? DenseListLook.categoryLineSpacing : 4) {

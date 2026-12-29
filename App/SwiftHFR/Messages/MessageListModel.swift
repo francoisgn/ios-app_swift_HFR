@@ -53,7 +53,7 @@ final class MessageListModel: PagedList {
 
     /// MPStorage sync of the current account (LOT-130), for the group rows' flags; nil when logged out.
     let mpStorage: MPStorageSyncModel?
-    // EXPERIMENTAL(mpDarkTopic, #858): the app's own positions of the group conversations (`MessageListModel+DarkTopic.swift`).
+    // #858: the app's own positions of the group conversations (`MessageListModel+DarkTopic.swift`).
     /// What « MP multiples → dark topic » keeps for the list: the positions and the send of the flags.
     let darkTopic: MPDarkTopicPositions
     /// The Messages badge's count, moved by one when a conversation is read or marked unread here (#762); nil in tests that
@@ -381,7 +381,7 @@ final class MessageListModel: PagedList {
         markedUnread.removeAll()
         // A session that expired while a conversation was open: the list asks for a login, the reader must not keep showing it.
         if loader.value == .signedOut { selected = nil } else { await recordReadState() }
-        await reloadPositions() // EXPERIMENTAL(mpDarkTopic, #858): the rows' positions as the app now holds them.
+        await reloadPositions() // #858: the rows' positions as the app now holds them.
         if advancing { await advanceWhileSegmentEmpty() }
     }
 }

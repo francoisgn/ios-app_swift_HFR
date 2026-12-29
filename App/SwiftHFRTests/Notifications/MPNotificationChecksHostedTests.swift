@@ -27,7 +27,7 @@ struct MPNotificationChecksHostedTests {
         var body: some View {
             ThemedNavigationStack { SettingsView(store: InMemorySettingsStore(), notifications: model) }
                 .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-                .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+                .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
                 .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
                 .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
                 .environment(AccountsModel.preview())
@@ -57,7 +57,7 @@ struct MPNotificationChecksHostedTests {
                     .navigationDestination(for: Int.self) { _ in Text("Sous-écran").onAppear { path.shown += 1 } }
             }
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
             .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
             .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())

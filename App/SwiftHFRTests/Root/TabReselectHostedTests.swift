@@ -264,11 +264,11 @@ struct TabReselectHostedTests {
         try tellsSelected(other, after: selected, in: controller)
         #expect(hosted.root.selectedTab == .messages)
     }
-    /// EXPERIMENTAL(searchTab, #896): the optional Recherche shifts Plus by one; the index UIKit's answer gives must still name the tab.
+    /// #896: the optional Recherche shifts Plus by one; the index UIKit's answer gives must still name the tab.
     @Test func theOptionalSearchTabKeepsEveryIndexOnItsTab() async throws {
-        let experimental = ExperimentalSettings(store: InMemorySettingsStore())
-        experimental.set(.searchTab, isOn: true)
-        let hosted = try duo.host(initial: .tab(.favorites), experimental: experimental)
+        let features = OptionalFeatureSettings(store: InMemorySettingsStore())
+        features.set(.searchTab, isOn: true)
+        let hosted = try duo.host(initial: .tab(.favorites), features: features)
         defer { hosted.window.isHidden = true }
         let window = hosted.window
         duo.fold(window, host: hosted.host)

@@ -60,8 +60,8 @@ session it opens (the forum's cookies, `CredentialStore.swift`) and, in the user
 uploaded (ADR 0013 Amendments 8 and 9): the project cannot read them, so the label does not change.
 
 ## Edge cases
-- Images from third-party hosts in messages (T6) load with the page by default, or on Wi-Fi only or on tap when Réglages › Expérimental ›
-  « Chargement des images » says so (D-071-1, #902): they reveal the reader's IP to the host, which the manifest does not model (same
+- Images from third-party hosts in messages (T6) load with the page by default, or on Wi-Fi only or on tap when Réglages › Sujets ›
+  « Images » says so (D-071-1, #902): they reveal the reader's IP to the host, which the manifest does not model (same
   position as a browser).
 - See the re-check trigger above.
 

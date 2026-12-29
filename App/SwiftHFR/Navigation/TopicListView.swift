@@ -38,7 +38,7 @@ struct TopicListView: View {
     var titleStyle: ScreenTitleStyle = .inline
     /// The account button after the back button of a pushed list (`MainWindow.swift:803-818` @ 87fe0d1c, #425); off on the Favoris root.
     var showsAccountMenu = false
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(OptionalFeatureSettings.self) private var features: OptionalFeatureSettings?
     @Environment(\.phoneDisplayKind) private var phoneDisplayKind
     @Environment(\.listDensity) private var density
     @State private var titleVisibility = TitleVisibility()
@@ -197,8 +197,8 @@ struct TopicListView: View {
         return rowActions
     }
 
-    /// EXPERIMENTAL(denseRows, #905 F): bold section titles in the dense view; nil keeps the default weight.
-    private var titleWeight: Font.Weight? { DenseRowFormat.titleWeight(experimental) }
+    /// #905 F: bold section titles in the dense view; nil keeps the default weight.
+    private var titleWeight: Font.Weight? { DenseRowFormat.titleWeight(features) }
 
     /// The fold chevron's hit area: legacy's 38 × 28 (`Favorites.swift:1088` @ 87fe0d1c). It is an overlay, so it adds nothing to the
     /// header's height (a 44 pt frame in the row made the header 64 pt high against legacy's 36, #1677).
