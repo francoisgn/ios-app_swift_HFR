@@ -25,6 +25,8 @@ struct SettingsComposerSectionSourceTests {
         let rest = text[composer.upperBound...]
         let end = rest.range(of: "ThemedSection(")?.lowerBound ?? rest.endIndex
         #expect(rest[..<end].contains("ComposerFullScreenRow(general: general)"))
+        // francoisgn/ios-app_swift_HFR#1171: the erase of the upload history left Expérimental with its option.
+        #expect(rest[..<end].contains("UploadHistoryEraseButton()"))
     }
 
     @Test func theRowSaysWhatItDoes() {

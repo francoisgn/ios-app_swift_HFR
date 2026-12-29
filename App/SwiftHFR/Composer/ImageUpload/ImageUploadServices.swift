@@ -10,9 +10,9 @@ import HFRStorage
 protocol ImageUploading: Sendable {
     /// Uploads `jpeg` and returns the hosted image, or throws the host's own refusal.
     func upload(jpeg: Data) async throws(RehostError) -> RehostedImage
-    /// EXPERIMENTAL(uploaderV2, #1754): uploads with a retention and returns the delete link too.
+    /// Uploads with a retention (#1754) and returns the delete link too.
     func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload
-    /// EXPERIMENTAL(uploaderV2, #1754): deletes an upload through its link, after the user confirmed.
+    /// Deletes an upload through its link (#1754), after the user confirmed.
     func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion
 }
 
@@ -93,7 +93,7 @@ struct ImageUploadServices: Sendable {
     /// The `RehostBaseURL` host even when the build has no key (#1193): an imported or synced history still shows its
     /// thumbnails; nil when the base URL is not configured either.
     var configuredHost: String?
-    /// EXPERIMENTAL(uploaderV2, #1754): the delete links (Keychain in the app, memory elsewhere: tests never reach a Keychain).
+    /// The delete links (#1754; Keychain in the app, memory elsewhere: tests never reach a Keychain).
     var deleteLinks: any UploadDeleteLinks = InMemoryUploadDeleteLinks()
 
     /// The host the history's and the chips' thumbnails may come from: the one the panel uploads to (#1193).

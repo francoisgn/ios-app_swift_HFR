@@ -7,8 +7,8 @@ import SwiftUI
 // New in SwiftHFR (#1754, operator 2026-12-08): legacy has no erase of its upload history (`rehostImagesSwiftUI.json` @ 87fe0d1c).
 /// « Effacer l'historique des uploads et ses liens » (ADR 0013 Amendment 8): every delete link of the app, orphans included, in
 /// one Keychain call that reads no value, then the device's upload history, then the history's iCloud key when the sync is
-/// wired. It deletes no image on the host, and works whatever the option's state. The erase of an HFR account (LOT-157)
-/// does not reach this history, which follows the Apple ID.
+/// wired. It deletes no image on the host. The erase of an HFR account (LOT-157) does not reach this history, which follows the
+/// Apple ID.
 struct UploadHistoryEraser: Sendable {
     let links: any UploadDeleteLinks
     let history: any ImageUploadHistoryStoring
@@ -41,7 +41,7 @@ struct UploadHistoryEraser: Sendable {
     }
 }
 
-/// The button, its confirmation and its result, in the option's settings and on the data-erase screen.
+/// The button, its confirmation and its result, in Réglages › Rédaction and on the data-erase screen.
 struct UploadHistoryEraseButton: View {
     var eraser: UploadHistoryEraser = .live
     @State private var isAsking = false
