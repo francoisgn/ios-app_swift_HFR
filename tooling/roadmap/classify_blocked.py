@@ -13,6 +13,13 @@ One outcome per issue (AGENTS.md §7, harness METHODOLOGY §4):
 An issue that already carries `status: on-hold` or `status: needs-decision` beside `blocked` gets no outcome.
 Blockers are read from the issue's own `### Blocked by` and `### Depends on` sections, its "Blocked by" sentences, its
 lot's `Depends on` cell (lots.json) and the open captures that want it; FREE lists the external blockers read by hand.
+A line of a `### Blocked by` section that says more than its refs is written in the `blocked` lines, or quoted (cut at 160
+characters) in the question when every issue named is closed, issues read by hand included; an `on-hold` outcome writes its
+decision only, and the question about a blocker closed without being done does not quote it.
+Not counted as saying more, unless the line holds a URL or an unmapped `ezzz/HFRnow#N`: refs and `LOT-N`, separators and
+`and`/`et`, every word of a parenthesised note that names a `#N` or `LOT-N`, a note of one word with no `/` or `:`, a
+`dependencies not done:` prefix, and the whole of a line that starts with `none`.
+The table and the plan write `francoisgn/ios-app_swift_HFR#N`: below a copy notice, a bare `#N` would be read as an ezzz/HFRnow number.
 The JSON plan is what the apply step (ezzz/HFRnow#835 part 4) runs after the operator's go; it is never committed.
 """
 import json
@@ -93,6 +100,22 @@ def says_more(line):
     rest = re.sub(r'\([^()]*\)', lambda m: '' if REF.search(m.group(0)) or LOT.search(m.group(0)) else m.group(0),
                   GENERATED.sub('', line))  # a note that names the ref, such as `(#47, blocked)`, says nothing more
     return bool(FILLER.sub('', REF.sub('', LOT.sub('', rest))))
+
+
+def qualified(text):
+    """`text`, its references localized, with this repository's `#N` written in full."""
+    return REF.sub(rf'{REPO}#\1', text)
+
+
+def written(row):
+    """A row as the plan and the table write it: titles are left as they are."""
+    out = dict(row)
+    for k in ('question', 'decision', 'note'):
+        if out.get(k):
+            out[k] = qualified(out[k])
+    if 'blocked_by' in out:
+        out['blocked_by'] = [qualified(x) for x in out['blocked_by']]
+    return out
 
 
 def section(body, name):
@@ -179,15 +202,19 @@ def classify(issues, pulls, lots, comments, ms):
         blockers = [{'ref': x, 'state': state(x), 'title': title(x), 'from': sources[x]} for x in found]
         open_b = [b for b in blockers if b['state'] in ('open', 'unknown')]
         dropped = [b for b in blockers if b['state'].startswith('closed ') and b['state'] != 'closed']
-        free = list(FREE.get(n, [])) + lost.get(n, [])
-        read_by_hand = n in FREE or n in EXTRA_REFS or n in NOTES or n in EXCLUDE
-        # a free-text line of the section that names no issue or lot is a blocker of its own unless it was read by hand
-        unread = [x for x in blockers_of(raw) or [] if issue_refs.unmapped(x) or (not read_by_hand and says_more(x))]
+        # a lot's plan is lots.json; elsewhere an unmapped dependency is a blocker of its own, as an unmapped capture is
+        deps_lost = issue_refs.unmapped(section(body, 'Depends on')) if r is None else []
+        free = list(dict.fromkeys(FREE.get(n, []) + lost.get(n, []) + deps_lost))
+        # a line of the section that says more than its refs is a blocker of its own, an issue read by hand included:
+        # the hand tables cannot vouch for a line written after they were read
+        unread = [x for x in blockers_of(raw) or []
+                  if (says_more(x) or issue_refs.unmapped(x) or '://' in x) and x not in free]
         holder = issue_claims.replay(comments.get(n, comments.get(str(n), []))).holder
         row = {'issue': n, 'title': title(n), 'lot': lot, 'milestone': mile, 'blockers': blockers, 'free': free,
                'claim': holder, 'note': NOTES.get(n)}
         if n in ASK:
-            row.update(outcome='needs-decision', question=ASK[n])
+            also = '; '.join(f'"{x}"' for x in free + unread)
+            row.update(outcome='needs-decision', question=ASK[n] + (f' The issue also names: {also}.' if also else ''))
         elif m5_item and not m5.M5_OPEN:
             row.update(outcome='on-hold', decision=M5_DECISION[0], link=M5_DECISION[1])
         elif n in HOLD:
@@ -213,6 +240,7 @@ ORDER = ('needs-decision', 'on-hold', 'blocked', 'ready')
 
 
 def markdown(rows):
+    rows = [written(r) for r in rows]
     count = {o: sum(1 for r in rows if r['outcome'] == o) for o in ORDER}
     out = [f"**{len(rows)} open `status: blocked` issues**, counted live. Proposed: " +
            ' · '.join(f"`{o}` {count[o]}" for o in ORDER) + '. Dry run: nothing was relabelled or edited.', '']
@@ -223,11 +251,11 @@ def markdown(rows):
     out += ['### Table', '', '| # | Issue | M | Blockers found (state) | Proposed | To write |', '|---|---|---|---|---|---|']
     for r in sorted(rows, key=lambda r: (ORDER.index(r['outcome']), r['issue'])):
         shut = [b for b in r['blockers'] if b['state'] in ('closed', 'merged')]
-        found = [f"#{b['ref']} {b['state']}" for b in r['blockers'] if b not in shut]
-        found += [f"#{b['ref']} {b['state']}" for b in shut] if len(shut) <= 4 else [f"{len(shut)} more closed"]
+        found = [f"{REPO}#{b['ref']} {b['state']}" for b in r['blockers'] if b not in shut]
+        found += [f"{REPO}#{b['ref']} {b['state']}" for b in shut] if len(shut) <= 4 else [f"{len(shut)} more closed"]
         found = '<br>'.join(found) or '—'
         if r['outcome'] == 'blocked':
-            names = {f"#{b['ref']}": f"#{b['ref']} ({b['title']})" for b in r['blockers']}
+            names = {f"{REPO}#{b['ref']}": f"{REPO}#{b['ref']} ({b['title']})" for b in r['blockers']}
             todo = '`### Blocked by`<br>' + '<br>'.join(names.get(x, x).replace('|', '/') for x in r['blocked_by'])
         elif r['outcome'] == 'on-hold' and (r['decision'], r['link']) == M5_DECISION:
             todo = 'the M5_OPEN decision sentence (below)'
@@ -244,16 +272,16 @@ def markdown(rows):
             extra.append(r['note'])
         if extra:
             todo += '<br>_' + ' '.join(extra) + '_'
-        out.append(f"| #{r['issue']} | {r['title'].replace('|', '/')} | {r['milestone'] or '—'} | {found} | **{r['outcome']}** | {todo} |")
+        out.append(f"| {REPO}#{r['issue']} | {r['title'].replace('|', '/')} | {r['milestone'] or '—'} | {found} | **{r['outcome']}** | {todo} |")
     if any(r.get('link') == M5_DECISION[1] for r in rows):
-        out += ['', f"**M5_OPEN decision sentence**, written on each M5 item set `on-hold`: {M5_DECISION[0]} ([decision]({M5_DECISION[1]}))"]
+        out += ['', f"**M5_OPEN decision sentence**, written on each M5 item set `on-hold`: {qualified(M5_DECISION[0])} ([decision]({M5_DECISION[1]}))"]
     return '\n'.join(out) + '\n'
 
 
 def plan(rows):
     """What ezzz/HFRnow#835 part 4 applies after the operator's go: one status per issue, the section or sentence to write."""
     out = []
-    for r in rows:
+    for r in map(written, rows):
         p = {'issue': r['issue'], 'from': BLOCKED, 'to': 'status: ' + r['outcome']}
         if r['outcome'] == 'blocked':
             p['blocked_by'] = r['blocked_by']
