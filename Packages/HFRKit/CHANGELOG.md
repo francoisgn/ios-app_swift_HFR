@@ -45,6 +45,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   edits: both sides' items are kept, and what was removed here stays removed (#1203, upstream).
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
+- The text after crossed tags (`[u][b]x[/u][/b]`) is no longer wrongly bold, in a message and in its preview: SwiftSoup's
+  `html()` lost the end tag of the crossed pair, and the second parse reopened it around everything that follows.
+  `MessageBlock.contentHTML` now holds such a message repaired, as a browser reads it. The time of a message made of many
+  such pairs is linear in its length (#1252, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 
 ## [1.0.1] - 2026-12-25
