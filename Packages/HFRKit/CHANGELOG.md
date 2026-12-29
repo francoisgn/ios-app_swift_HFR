@@ -17,7 +17,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
   (`R1174a`, `R1174b`), read by the parser and posting tests; no parser change (#1183, upstream).
 - Tests only: the captured edit form (`R1174b`) is loaded through the edit link read from its topic page (`R1174a`); no
-  code change (#1205, upstream).
+  code change (#1236, upstream).
 - `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were
   made on, another storage thread's (#1203, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A

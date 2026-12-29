@@ -76,8 +76,9 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   In a script, a variable, member or key whose name holds `page` (or starts with `pg`) and is set to or compared with a number must have 3. In a meta, the words
   `page 3`, `p. 3`, `page n°3`, `3rd page` and `page 3 of 3` must have 3 too, and a slug is `own-topic-subject` or `<slug>`.
   **Not checked, to be read by the reviewer**: the words (not the numbers) of `title` and `alt` attributes, the code of `on…`
-  attributes (its links and long numbers are read), the address of an image, a script or a stylesheet and the `action` of a form
-  (only their long numbers are read), the parameters, fragment and words of a link that does not name the topic, the value of any
+  attributes (its links and long numbers are read), the address of a stylesheet (`<link>`) and of an image or script under
+  `forum-images.hardware.fr/compressed/` (not read at all: they carry a version stamp), the address of another image or script and the
+  `action` of a form (only their long numbers are read), the parameters, fragment and words of a link that does not name the topic, the value of any
   other attribute (`class`, `id`, `style`, `width`, `accesskey`, the `content` of a known `meta`…), the options of the category menu,
   text and `value`, the sub-category directory of a path (kept on purpose), the other words and numbers under 5 digits of a script
   or a style, a page number or a title told otherwise in a note, and an encoding other than those above (base64).
