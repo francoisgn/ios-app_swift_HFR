@@ -33,7 +33,8 @@ the new-message link too; this adds the MP-only facts.
 
 Failures: `.notAuthenticated(message)` for a `.hop` message page, whatever the URL (an empty mailbox keeps the list body, R13c, so a message page can
 only be the login wall); `.maintenance` and `.malformed` as `TopicListParser`; `.malformed` when the page is a list whose category is not `prive`.
-**For LOT-038/047 (walking the pager):** a thread deleted mid-walk may leave `page=N` past the last page, and HFR's answer there was never captured; if it is a `.hop` page, the parser reports `.notAuthenticated` for a logged-in member. A `.notAuthenticated` on a page after the first must be confirmed (re-read page 1) before the session is cleared.
+**Past the last page** (`R96a`, `page=8` of 7, HFR-PROTOCOL §6b): an ordinary list page without rows, no `.hop`, so an empty `PrivateMessageListPage` whose
+`navigation` has `current` 8, `last` 7 (exact), a previous page and no next one. A `.notAuthenticated` is a login wall on every page.
 
 ### `PrivateMessageBadgeParser.unreadCount(in:) throws(ListPageFailure) -> Int?`
 The one reader of the three legacy variants. The page kind comes from `<body id>`:
@@ -71,9 +72,9 @@ Existing captures and LOT-002 oracles (`Fixtures/captures`, `Fixtures/LOT-002`);
 `sideEffects.nbMP` (R01-R03) and, on the 18 list cases, with `needToUpdateMP`/`sNewMPNumber` (`PrivateMessageBadgeParserTests`). Tooltip names are
 checked against regexes over the raw rows, independent of SwiftSoup (LESSONS 33).
 
-**Captured since:** the header badge with N > 1 on a forum list (`R117a`, "Vous avez 7 nouveaux messages privés" in `table.none` `a.red`, legacy oracle `M2-misc/R117a.oracle.json`: `needToUpdateMP` true, `sNewMPNumber` 7).
+**Captured since:** the MP list page past the last page (`R96a`, #114; above); the header badge with N > 1 on a forum list (`R117a`, "Vous avez 7 nouveaux messages privés" in `table.none` `a.red`, legacy oracle `M2-misc/R117a.oracle.json`: `needToUpdateMP` true, `sNewMPNumber` 7).
 
-**Pending capture:** the MP list page past the last page (after a deletion mid-walk); a one-to-one thread whose interlocutor was deleted or banned (the `sujetCase6` shape); the MP list logged out (the `.notAuthenticated` rule is checked on another list's `.hop` page); a mailbox whose rows hold a
+**Pending capture:** a one-to-one thread whose interlocutor was deleted or banned (the `sujetCase6` shape); the MP list logged out (the `.notAuthenticated` rule is checked on another list's `.hop` page); a mailbox whose rows hold a
 closed-for-the-member thread or the ignore icon in another state (`ignore1.gif`); pseudos containing a comma; the badge on a page of another section (a topic
 page logged in: R20 is anonymous). None is hand-built.
 
