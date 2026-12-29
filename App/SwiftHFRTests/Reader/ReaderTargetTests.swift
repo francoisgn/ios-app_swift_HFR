@@ -120,7 +120,8 @@ struct ReaderTargetTests {
         var row = TopicSummary(topicID: readerTopic, title: "Pizza", path: "/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm")
         row.flagPath = flagLink.replacing("page=1&", with: "page=7&")
         let target = try #require(ReaderTarget(opening: row))
-        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 7, anchor: 2666649))
+        let served = HFREndpoint.servedPage(of: row)
+        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 7, anchor: 2666649, servedPage: served))
     }
 
     @Test func anUnflaggedRowOpensItsOwnLink() throws {
