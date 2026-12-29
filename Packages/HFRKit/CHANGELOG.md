@@ -49,6 +49,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
+- The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
+  `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
+  is the account's own. `MPStoragePageParser.findThread` takes `account` and `recipient`, both with a default, and leaves
+  the other rows out of `candidates`: a caller of its own should pass `account` (#PRNUM, upstream).
 
 ## [1.0.1] - 2026-12-25
 

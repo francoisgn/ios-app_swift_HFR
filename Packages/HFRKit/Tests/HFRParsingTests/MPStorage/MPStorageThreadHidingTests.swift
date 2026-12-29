@@ -138,6 +138,6 @@ struct MPStorageThreadHidingTests {
     @Test("Hiding is a view of the page: the finder still locates the thread in the same HTML")
     func finderStillFindsThread() throws {
         let html = try Fixture.capture("R13u1-mp-list-recipient-unread")
-        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL).candidates == [Self.storagePost])
+        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1").candidates == [Self.storagePost])
     }
 }

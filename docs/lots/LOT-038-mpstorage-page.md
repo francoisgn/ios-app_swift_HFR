@@ -19,13 +19,15 @@ Oracle analysis: [LOT-004](LOT-004-forms-storage-oracle.md) rows `mpstorage-page
 
 ## Behaviour
 
-### `MPStoragePageParser.findThread(in:pageURL:) throws(ListPageFailure) -> MPStorageThreadSearch`
+### `MPStoragePageParser.findThread(in:pageURL:account:recipient:) throws(ListPageFailure) -> MPStorageThreadSearch`
 Pure. One page of the MP list, read by `PrivateMessageListParser` (LOT-023), so its failures are this parser's (login wall, maintenance, a list that is not `cat=prive`).
 
 | Output | Rule |
 |---|---|
-| `candidates` | every row whose title is exactly `MPStorageDocument.subject` or `[non lu] ` + subject, in list order; each is the row's `topicID.topic` (the `post=` of its title link). LOT-023 already removes the `[non lu]` marker HFR prints as `span.red` (R13u1, R13u1b); the prefixed form is kept for a title cell that holds the words without the marker, as legacy compared the whole cell. Legacy returned the first row only: any member can send an MP with the subject, so a row is a candidate until its first message proves to be the account's (LOT-052 find, #1200 P1) |
+| `candidates` | the rows whose title is exactly `MPStorageDocument.subject` or `[non lu] ` + subject and that may be the account's (below), in list order; each is the row's `topicID.topic` (the `post=` of its title link). LOT-023 already removes the `[non lu]` marker HFR prints as `span.red` (R13u1, R13u1b); the prefixed form is kept for a title cell that holds the words without the marker, as legacy compared the whole cell. Legacy returned the first row only: any member can send an MP with the subject, so a row is a candidate until its first message proves to be the account's (LOT-052 find, #1200 P1) |
 | `navigation` | the LOT-022 pager of the page. The caller walks on with `nextPath` while no candidate is the account's |
+
+A row may be the account's when `recipient` (`MultiMP`) is its sole interlocutor, or when it has no reply and its last author is `account` (the `md_user` key, compared raw and percent-decoded): its only message is then the account's own, whatever name the row shows for the recipient. Any other row is another member's and is left out, because opening it marks it read (#739, `R1203a` → `R1203c`). Tests: `MPStorageCandidateTests`, on every captured list that holds the account's row.
 
 A title that merely contains the subject (`Re: …`, a suffix, other case) does not match. A row without a readable `post` is skipped, as legacy's loop did.
 

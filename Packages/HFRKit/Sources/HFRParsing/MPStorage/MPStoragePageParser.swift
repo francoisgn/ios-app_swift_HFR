@@ -15,14 +15,32 @@ public enum MPStoragePageParser {
     /// - Parameters:
     ///   - html: The page as served.
     ///   - pageURL: The URL the page was served from, as for `PrivateMessageListParser.parse`.
+    ///   - account: The account's key (`md_user` as stored), so its thread is found even when the row does not name
+    ///     `recipient`; nil when unknown, and then only the rows naming `recipient` are candidates.
+    ///   - recipient: The member storage threads are sent to.
     /// - Throws: `PrivateMessageListParser`'s failures (login wall, maintenance, not the MP list).
-    public static func findThread(in html: String, pageURL: String) throws(ListPageFailure) -> MPStorageThreadSearch {
+    public static func findThread(
+        in html: String, pageURL: String, account: String? = nil, recipient: String = MPStorageDocument.recipient
+    ) throws(ListPageFailure) -> MPStorageThreadSearch {
         let page = try PrivateMessageListParser.parse(html, pageURL: pageURL)
-        // Legacy takes the first matching row (`:710-724`). Every matching row is returned instead, in order: another member
-        // can send an MP with this subject (#1200 P1), so the first row is not always the account's thread. A row without a
-        // readable `post` is skipped, as legacy's loop did.
-        let candidates = page.threads.filter { isStorageSubject($0.summary.title) }.compactMap { $0.summary.topicID?.topic }
+        // Legacy takes the first row with the subject (`:710-724`). Another member can send an MP with it (#1200 P1), and
+        // opening that one marks it read (#739), so only the rows that may be the account's are returned, in order. A row
+        // without a readable `post` is skipped, as legacy's loop did.
+        let candidates = page.threads
+            .filter { isStorageSubject($0.summary.title) && mayBeAccountThread($0, account: account, recipient: recipient) }
+            .compactMap { $0.summary.topicID?.topic }
         return MPStorageThreadSearch(candidates: candidates, navigation: page.navigation)
+    }
+
+    /// Whether a storage-subject row may be opened as the account's thread: it names `recipient` as its only interlocutor, or
+    /// its only message (no reply) is the account's own, which holds whatever name the row shows for the recipient. Another
+    /// member's row has neither sign (`R1203a` row 1: interlocutor and last author are its sender).
+    static func mayBeAccountThread(_ thread: PrivateMessageThread, account: String?, recipient: String) -> Bool {
+        if thread.isOneToOne(with: recipient) { return true }
+        guard thread.summary.repliesCount == 0, let account, let author = thread.summary.lastPost?.author else { return false }
+        let authorKey = HFRText.pseudoComparisonKey(author)
+        return !authorKey.isEmpty
+            && HFRText.accountKeyForms(of: account).map(HFRText.pseudoComparisonKey).contains(authorKey)
     }
 
     /// Reads the storage thread's first page: the first message's `numreponse` and its JSON document.
@@ -112,13 +130,19 @@ extension PrivateMessageListPage {
     public func hidingStorageThread(
         post storagePost: Int?, recipient: String = MPStorageDocument.recipient
     ) -> PrivateMessageListPage {
-        let recipientKey = HFRText.pseudoComparisonKey(recipient)
         var page = self
         page.threads.removeAll { thread in
             guard MPStoragePageParser.isStorageSubject(thread.summary.title) else { return false }
             if let storagePost, thread.summary.topicID?.topic == storagePost { return true }
-            return !thread.isGroup && thread.interlocutors.map(HFRText.pseudoComparisonKey) == [recipientKey]
+            return thread.isOneToOne(with: recipient)
         }
         return page
+    }
+}
+
+extension PrivateMessageThread {
+    /// Whether `pseudo` is the row's only interlocutor.
+    fileprivate func isOneToOne(with pseudo: String) -> Bool {
+        !isGroup && interlocutors.map(HFRText.pseudoComparisonKey) == [HFRText.pseudoComparisonKey(pseudo)]
     }
 }
