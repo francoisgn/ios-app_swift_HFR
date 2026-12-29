@@ -5,7 +5,7 @@ Live state (claim, owner, status, PRs, blockers) is on the issues, never here ([
 Lots come from the [Phase 1 audit](audit/README.md); the "Audit" column maps each lot to the audit proposals it merges.
 
 - **Claim** a lot with a `/claim <session-id>` comment on its issue, **before** writing code (an orchestrator claims for the sessions it launches). Check first that the issue is `status: ready` and not `status: claimed`, `status: blocked`, `status: on-hold` or `status: needs-decision`. The PR that does the work says `LOT-XXX`, `Closes #N` (a partial PR: `Refs #N` and what is left) and, on its own line, `Claim: <session-id>` ([AGENTS.md §8](../AGENTS.md#8-git-and-pr-workflow)).
-- **New lot**: an issue (`type: lot`, `### Summary` first, `status: ready` once its dependencies are done, else `status: blocked` with a `### Blocked by` section naming them, or `status: on-hold` when a decision holds it, such as an M5 lot while M5 is not open: [AGENTS.md §7](../AGENTS.md#7-labels-and-prioritization)), then a PR that adds its row here, linked to that issue, and its spec stub.
+- **New lot**: an issue (`type: lot`, `### Summary` first, `status: ready` once its dependencies are done, else `status: blocked` with a `### Blocked by` section naming them, or `status: on-hold` when a decision of the operator holds it: [AGENTS.md §7](../AGENTS.md#7-labels-and-prioritization)), then a PR that adds its row here, linked to that issue, and its spec stub.
 - This file changes only when the plan does (a new lot, a changed scope, dependency or routing). Progress on a lot never edits it.
 
 Model column: author → reviewer ([AGENTS.md §6](../AGENTS.md#6-model-routing-which-agent-does-what)).
@@ -308,7 +308,7 @@ Applied on 2026-11-02 (operator decisions on [ezzz/HFRnow#379](https://github.co
 
 **Dependencies changed** so that M4 does not wait on M5: LOT-164 (parity gate) no longer depends on 100, 101, 110 and 146 (100, 101 and 146 are back since 2026-11-09, below); LOT-163 no longer depends on 112 (the scrubber's adjustable action goes with LOT-112). The moved lots depend only on each other or on M1–M4 lots. LOT-162, which depends on 125, is unaffected because LOT-125 is split, not moved.
 
-**Splits.** The (a) part keeps the lot id, issue and milestone. The (b) part is a new M5 lot (rows below, `status: on-hold` until M4 parity is validated and the orchestrator opens M5, `m5.M5_OPEN`; historical since 2026-12-13: the UI no longer has to match legacy ([ADR 0017](adr/0017-app-identity-and-direction.md)), when M5 opens is the operator's decision, [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)):
+**Splits.** The (a) part keeps the lot id, issue and milestone. The (b) part is a new M5 lot (rows below, `status: on-hold` until M4 parity is validated and the orchestrator opens M5, `m5.M5_OPEN`; historical since 2026-12-13: the UI no longer has to match legacy ([ADR 0017](adr/0017-app-identity-and-direction.md)), when M5 opens is the operator's decision, [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036). Since 2026-12-29 M5 is open (operator, #1036): these lots follow the ordinary rules, and only those the operator keeps back are `status: on-hold`):
 
 | Split | Lot (a) → new lot (b) | Stays in the lot (a) | New M5 lot (b) | GAP | UXD |
 |---|---|---|---|---|---|

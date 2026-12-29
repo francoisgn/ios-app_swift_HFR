@@ -5,11 +5,12 @@
       (offline: `gh api` or `list_issues` dumps; COMMENTS.json maps an issue number to its comments)
 
 One outcome per issue (AGENTS.md §7, harness METHODOLOGY §4):
-  on-hold         held by a decision: an M5 lot (or M5 item) while m5.M5_OPEN is False, or an operator's call cited on
+  on-hold         held by a decision: an M5 lot (or M5 item) while m5.M5_OPEN is False (M5 is open since 2026-12-29), or an operator's call cited on
                   the issue (HOLD below); the plan carries the decision sentence and its link
   blocked         a blocker is still open: the plan carries the exact `### Blocked by` lines (`#n …` or free text)
   ready           every blocker found is closed, no decision holds it
   needs-decision  cannot tell: the plan carries the question for the operator
+An issue that already carries `status: on-hold` or `status: needs-decision` beside `blocked` gets no outcome.
 Blockers are read from the issue's own `### Blocked by` and `### Depends on` sections, its "Blocked by" sentences, its
 lot's `Depends on` cell (lots.json) and the open captures that want it; FREE lists the external blockers read by hand.
 The JSON plan is what the apply step (ezzz/HFRnow#835 part 4) runs after the operator's go; it is never committed.
@@ -24,7 +25,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent.parent / 'scripts'))
 import issue_refs  # noqa: E402
 import m5  # noqa: E402
-from hygiene import FILLER, blockers_of, numeric_deps  # noqa: E402
+from hygiene import FILLER, HELD, blockers_of, numeric_deps  # noqa: E402
 from sync_state import REPO, build, gh_pages, labels  # noqa: E402
 import issue_claims  # noqa: E402
 
@@ -143,6 +144,8 @@ def classify(issues, pulls, lots, comments, ms):
     rows = []
     for n, i in sorted(real.items()):
         if i['state'].lower() != 'open' or BLOCKED not in labels(i):
+            continue
+        if labels(i) & set(HELD):  # a decision holds it beside `blocked`: never proposed another status (hygiene.py reports the two labels)
             continue
         raw = i.get('body') or ''
         body = issue_refs.localize(raw)  # this repository's numbers, as the hand-kept tables above

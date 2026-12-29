@@ -41,7 +41,7 @@ Every feature and lot follows these; a proposal that breaks one needs the operat
 - FEAT-020: LOT-095 (M3), LOT-138 (M5)
 - FEAT-021: LOT-149 (M5), LOT-150 (M5)
 - FEAT-022: study (#1747, M5); no lot until the operator decides
-- FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, on hold while M5 is not open)
+- FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, `status: on-hold`; M5 is open since 2026-12-29, #1036)
 
 ## Proposed by Bybifok (2026-10-26)
 
