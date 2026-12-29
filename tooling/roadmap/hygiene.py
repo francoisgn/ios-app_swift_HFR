@@ -24,7 +24,7 @@ Does (routine, ORCHESTRATION.md "unblock procedure" and AGENTS.md §8 closure):
 Only reports (never changes): claims with no open PR silent for 72 h (never released), several labels on one axis, no status, `ready`+`claimed`,
 ready lots with an open dependency, ready engine lots without `external: ready`, unblocks with no known PR,
 `status: blocked` issues without a `### Blocked by` section, M5 lots held by the M5_OPEN decision that are not
-`status: on-hold` (and, once M5 is open, the M5 lots still on hold).
+`status: on-hold` (M5 is open since 2026-12-29: the M5 lots still on hold are listed instead).
 Needs `gh` (or run after `sync_state.py` for the lots/state files). Reads lots.json: refresh it first with
 lots_from_md.py when LOTS.md changed.
 """
@@ -276,7 +276,7 @@ def analyze(issues, pulls, lots, comments, now):
         still = [f"{r['lot']} #{r['issue']}" for r in lots if _is_m5(r) and r['issue'] in by_n
                  and by_n[r['issue']]['state'].lower() == 'open' and ON_HOLD in labels(by_n[r['issue']])]
         if still:
-            reports.append('M5 is open: M5 lots still `status: on-hold`, the orchestrator moves them (never the sweep): ' + ', '.join(still))
+            reports.append('M5 is open: M5 lots still `status: on-hold`, held by their label until the operator takes them (never moved by the sweep): ' + ', '.join(still))
     if no_section:
         reports.append('`status: blocked` names no blocker: add a `### Blocked by` section to the description, one line per blocker '
                        '(`#n` for an issue or PR, or the external thing); if a decision holds it rather than a dependency, use '

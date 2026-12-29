@@ -109,17 +109,17 @@ Progress on **2026-12-15**. Phases 0 to 2 prepared the port; the milestones M1 t
 | 🟢 | 📖 **M2** · Read & reply | Every reading and answering feature, topics and MPs, offline reading included | `██████████ 100 %` | 28 of 28 |
 | 🟢 | ⚙️ **M3** · Engine | Every `HFRKit` lot: models, parsing, network, storage, flows; parity gates green | `██████████ 100 %` | 43 of 43 |
 | 🟠 | 🏁 **M4** · Final version | MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
-| ⚪ | 🧪 **M5** · UX evolutions | The options and features not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
+| 🟠 | 🧪 **M5** · UX evolutions | The options and features not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
 
-🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: closing the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), and the App Store release, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)): 1.0.0 was submitted to App Review on 2026-12-24. M1 and M2 also have exit checks (the first TestFlight build, out since 2026-12-23, and hand checks) that are not lots. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
+🟢 done · 🟠 in progress (M5 is open since 2026-12-29). What is left of M4: closing the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), and the App Store release, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)): 1.0.0 was submitted to App Review on 2026-12-24. M1 and M2 also have exit checks (the first TestFlight build, out since 2026-12-23, and hand checks) that are not lots. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
 
 <p align="center">
-  <img src="docs/assets/roadmap-milestones.svg" alt="HFR β milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions on hold; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
+  <img src="docs/assets/roadmap-milestones.svg" alt="HFR β milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions, open since 2026-12-29; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
 </p>
 
 The boards are kanbans: each lot is one issue with its own definition of done, shown as 🔜 todo, 🔄 ongoing or ✅ done.
 
-**🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. It is on hold: the old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)). Which on-hold lots HFR β takes, and when M5 opens, is the operator's decision ([#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)); no M5 lot is claimable before.
+**🧪 M5 · UX evolutions** gathers the evolutions that were never part of the legacy parity. M5 is open since 2026-12-29 (operator, [#1036](https://github.com/francoisgn/ios-app_swift_HFR/issues/1036)): its lots are claimed like any other, except those whose issue is `status: on-hold`, which the operator still keeps back. The old rule « M1 to M4 ship the legacy UX, M5 opens after the parity is validated » ended on 2026-12-13, since the UI no longer has to match legacy ([ADR 0017](docs/adr/0017-app-identity-and-direction.md)).
 
 ## How it works
 

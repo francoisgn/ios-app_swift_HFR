@@ -2093,7 +2093,7 @@
 "diff": "difficult",
 "model": "Fable → Opus",
 "deps": "082, 170",
-"audit": "backport of legacy evolution (2fe43da3, and 87fe0d1c for the cover-screen thumb actions, legacy PR ezzz/HFRnow#372); M4, the whole lot (operator 2026-11-09, ezzz/HFRnow#655; the handoff already on ezzz/HFRnow#659) · FEAT-016's legacy part; its additions in M4 on 2026-11-09, then M5 on hold (operator 2026-11-19, ezzz/HFRnow#237; carried by [#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126))",
+"audit": "backport of legacy evolution (2fe43da3, and 87fe0d1c for the cover-screen thumb actions, legacy PR ezzz/HFRnow#372); M4, the whole lot (operator 2026-11-09, ezzz/HFRnow#655; the handoff already on ezzz/HFRnow#659) · FEAT-016's legacy part; its additions in M4 on 2026-11-09, then M5 on hold (operator 2026-11-19, ezzz/HFRnow#237), ready since 2026-12-25 (carried by [#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126))",
 "prio": "high",
 "issue": 202,
 "sec": "Phase 4 — app: legacy parity and features",
