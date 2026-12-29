@@ -181,7 +181,7 @@ enum WriteAnswer: Sendable, Equatable {
         _ response: HTTPResponse, context: HopResponseParser.Context, requestURL: URL, in session: any PostingSession
     ) async -> WriteAnswer {
         let answer = classify(response, context: context, requestURL: requestURL)
-        if LoggedOutAnswer.matches(response) { await session.clearConfirmedCheck() }
+        if answer == .loggedOut || LoggedOutAnswer.matches(response) { await session.clearConfirmedCheck() }
         return answer
     }
 }

@@ -108,6 +108,18 @@ struct WriteExchangeTests {
         #expect(await session.clearedChecks == cleared)
     }
 
+    /// The parser's own verdict is enough, whatever `LoggedOutAnswer` skips: a long page without its usual markup.
+    @Test("An answer classified as logged out drops the check, whatever its markup and its size")
+    func loggedOutInAnotherMarkupDropsTheCheck() async throws {
+        let html = try Capture.page("W17c-mp-reply-logged-out-rejected").replacing("class=\"hop\"", with: "class='hop'")
+            + "<!--" + String(repeating: "x", count: LoggedOutAnswer.alwaysParsedSize) + "-->"
+        let response = HTTPResponse(statusCode: 200, url: Self.writeURL, body: Data(html.utf8))
+        #expect(!LoggedOutAnswer.matches(response))
+        let session = ScriptedFlagSession([])
+        #expect(await WriteAnswer.read(response, context: .write, requestURL: Self.writeURL, in: session) == .loggedOut)
+        #expect(await session.clearedChecks == 1)
+    }
+
     // MARK: - Posting through the shared classifier
 
     /// Drift 1 of #1544, end to end: a 302 to the reply POST whose body is the reply confirmation (`W30`) was a success.

@@ -42,20 +42,29 @@ public struct AccountPageTransport: HTTPTransport {
 /// It decides only whether the confirmed check is dropped, never what a flow reports: a page taken for one by mistake costs
 /// one more check, so an ambiguous one counts.
 enum LoggedOutAnswer {
-    /// How HFR writes the message block every such page holds. An ordinary page has none, and is not parsed.
-    private static let messageBlock = "class=\"hop\""
+    /// How HFR writes the message block of every captured page that holds one.
+    private static let messageBlock = Data("class=\"hop\"".utf8)
+    /// Up to this size a page is parsed whatever its markup, so the verdict is the parsers' and not `messageBlock`'s: the
+    /// largest captured message page is 3 351 bytes (`W11x`).
+    static let alwaysParsedSize = 16 * 1024
 
     /// True for a 2xx that is:
     /// - the stale-session page (`R70a`–`R70d`), whatever was asked;
     /// - HFR's sentence for a missing session (`W17c`, `R89`, `W47`);
     /// - a message instead of the private message list or of a private thread, which the list parsers report as
-    ///   `.notAuthenticated` (`R121a`; also a thread the account no longer reads, `R96b`: ambiguous, so it counts).
+    ///   `.notAuthenticated`. `R121a` is the list without cookies; no capture shows it to a session that still holds
+    ///   `md_user`. The threads that match are all ambiguous, and count: another account's (`R96b`), a deleted one (`R96c`,
+    ///   `R96d`, `RA5`, `R130d`), one the member was removed from (`R131`).
     static func matches(_ response: HTTPResponse) -> Bool {
-        guard (200..<300).contains(response.statusCode) else { return false }
+        guard (200..<300).contains(response.statusCode), mayHoldMessage(response.body) else { return false }
         let html = response.decodedText().text
-        guard html.contains(messageBlock) else { return false }
         return isStaleSession(html, url: response.url) || isLoggedOutSentence(html, url: response.url)
             || isPrivateWall(html, url: response.url)
+    }
+
+    /// False for an ordinary list or topic page, which is then neither decoded nor parsed: every page read comes here.
+    private static func mayHoldMessage(_ body: Data) -> Bool {
+        body.count <= alwaysParsedSize || body.range(of: messageBlock) != nil
     }
 
     private static func isStaleSession(_ html: String, url: URL) -> Bool {
@@ -67,7 +76,7 @@ enum LoggedOutAnswer {
         (try? HopResponseParser.classify(html: html, context: .alertPrepare, requestURL: url))?.kind == .loggedOut
     }
 
-    /// Lists and threads only: a composer's message (`RA5` on `message.php`) says nothing of the session.
+    /// Lists and threads only: a composer's message (`R440a` on `message.php`) says nothing of the session.
     private static func isPrivateWall(_ html: String, url: URL) -> Bool {
         guard ForumOrigin.isForumPage(url), ["/forum1.php", "/forum2.php"].contains(url.path()) else { return false }
         do throws(ListPageFailure) {

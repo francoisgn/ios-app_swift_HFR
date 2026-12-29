@@ -91,7 +91,7 @@ extension HFRSession {
         mergeCookies(writes, now: now)
         if hashCheck == seed.hashCheck { updateHashCheck(update.hashCheck) }
         // Same turn as the checks above: the window opens only for the login HFR just confirmed, from the check's start (#1424).
-        if isUndisturbed, userKey(now: now) == identity {
+        if isUndisturbed {
             recordConfirmedCheck(
                 identity: identity, loginGeneration: seed.loginGeneration, epoch: confirmedCheckEpoch, start: start
             )

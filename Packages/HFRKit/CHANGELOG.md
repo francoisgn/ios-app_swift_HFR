@@ -9,6 +9,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Added
 
+- `AccountPageTransport(session:)`: the account session for page reads; an answer that says the session is gone closes the
+  60 s window in which gated writes skip the session check (#820, upstream).
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).

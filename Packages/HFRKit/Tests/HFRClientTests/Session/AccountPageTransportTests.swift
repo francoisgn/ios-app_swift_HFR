@@ -44,7 +44,8 @@ struct AccountPageTransportTests {
     }
 
     @Test("A page the list parsers report as not authenticated drops the check", arguments: [
-        ("R121a-mp-list-logged-out", messages), ("R96b-mpstorage-thread-other-account-not-addressed", thread)
+        ("R121a-mp-list-logged-out", messages), ("R96b-mpstorage-thread-other-account-not-addressed", thread),
+        ("RA5-mp-thread-after-delete-owner", thread), ("R131-mp-thread-removed-member-not-addressed", thread)
     ])
     func notAuthenticated(file: String, page: String) async throws {
         #expect(throws: ListPageFailure.self) { try TopicListParser.parse(Capture.page(file), pageURL: page) }
@@ -56,6 +57,24 @@ struct AccountPageTransportTests {
     ])
     func sentences(file: String) async throws {
         #expect(try await Self.drops(file, at: Self.composer) == 1)
+    }
+
+    /// No capture is written so; the parsers read the class whatever its quotes, and the drop must follow them.
+    @Test("A message block in another markup than the captures' drops the check too", arguments: [
+        ("W17c-mp-reply-logged-out-rejected", composer, "class='hop'"), ("R89-modo-alert-page-logged-out", list, "class = \"hop\""),
+        ("R70a-home-stale-session", list, "class='hop'"), ("R121a-mp-list-logged-out", messages, "class=\"hop erreur\"")
+    ])
+    func otherMarkup(file: String, page: String, block: String) throws {
+        let html = try Capture.page(file).replacing("class=\"hop\"", with: block)
+        #expect(!html.contains("class=\"hop\"") && html.contains(block))
+        #expect(LoggedOutAnswer.matches(HTTPResponse(statusCode: 200, url: try Self.url(page), body: Data(html.utf8))))
+    }
+
+    @Test("A page too long to be always parsed is still read when it holds the message block")
+    func longPage() throws {
+        let padding = "<!--" + String(repeating: "x", count: LoggedOutAnswer.alwaysParsedSize) + "-->"
+        let html = try Capture.page("W17c-mp-reply-logged-out-rejected") + padding
+        #expect(LoggedOutAnswer.matches(HTTPResponse(statusCode: 200, url: try Self.url(Self.composer), body: Data(html.utf8))))
     }
 
     @Test("An ordinary page, an empty list, another refusal or a redirect keeps the check", arguments: [
