@@ -35,6 +35,12 @@ actor MergingMPStorageForum: MPStorageRemote {
         if let thread, let document { texts[thread] = try MPStorageCodec.encodeForWriting(document) }
     }
 
+    /// The list shows `thread`, whose message is now `text` as it stands (`init(thread:text:)`).
+    func show(_ thread: Int, text: String) {
+        listed = thread
+        texts[thread] = text
+    }
+
     func fail(reads: Bool = false, saves: Bool = false) { (failsReads, failsSaves) = (reads, saves) }
 
     /// What `thread` holds.
@@ -63,7 +69,7 @@ actor MergingMPStorageForum: MPStorageRemote {
                 snapshot: try snapshot(of: location.post), conflicts: merged.conflicts, wrote: merged.needsWrite
             )
         } catch {
-            throw .invalidDocument
+            throw MPStorageTransport.documentError(error)
         }
     }
 

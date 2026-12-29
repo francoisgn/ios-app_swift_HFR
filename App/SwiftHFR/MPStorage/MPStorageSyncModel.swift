@@ -352,6 +352,9 @@ final class MPStorageSyncModel {
             "La copie locale du stockage MP est illisible."
         case .notLoaded:
             "Le stockage MP n'a pas encore été lu."
+        // The forum's document, or the copy read from it, has no entry this app reads (#1219): nothing the member wrote.
+        case .document(.noWritableEntry), .transport(.document(.noWritableEntry)):
+            message(for: MPStorageTransportError.invalidDocument)
         case .document, .transport(.document):
             "Le stockage MP ne peut pas être écrit : caractère non pris en charge ou taille maximale atteinte."
         case .transport(let failure):

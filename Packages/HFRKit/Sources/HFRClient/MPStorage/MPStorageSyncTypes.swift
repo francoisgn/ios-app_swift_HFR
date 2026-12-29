@@ -130,7 +130,8 @@ public enum MPStorageSyncError: Error, Sendable, Equatable {
 
 /// The result of `MPStorageSync.detect`.
 public enum MPStorageDetection: Sendable, Equatable {
-    /// The account has a storage thread; its document is now the device copy.
+    /// The account has a storage thread; its document is now the device copy, unless local edits wait or it has no `0.1` entry
+    /// while the copy has one (#1219).
     case found
     /// The MP list ends without a storage thread.
     case notFound
