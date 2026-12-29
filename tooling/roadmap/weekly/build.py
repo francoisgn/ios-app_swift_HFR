@@ -46,7 +46,7 @@ MS_GOALS = {  # docs/ROADMAP.md, Milestones table
     'M2': "Toutes les fonctions de lecture et de réponse de l'app courante.",
     'M3': "Tous les lots du moteur HFRKit hors M1, parité vérifiée.",
     'M4': "La parité validée avec l'app courante, puis l'App Store.",
-    'M5': "Ce que la parité n'exige pas, jamais abandonné : après M4.",
+    'M5': "Ce que la parité n'exige pas, jamais abandonné : ouvert le 29/12/2026.",
 }
 MS_ICON = {'M1': 'rocket', 'M2': 'book', 'M3': 'gear', 'M4': 'flag', 'M5': 'sparkle'}
 
@@ -788,7 +788,7 @@ def slide_m5(D):
         band = (f'<div class="card band"><div><b class="n">{len(O["open"])}</b></div><div class="k"><b>Issues hors jalon, ouvertes</b><br>{kinds}</div>'
                 f'<ul>{li}</ul></div>')
     inner = f'<div class="m5"><div class="cats">{tiles}</div>{rad}</div>{band}'
-    return page(6, "<b>M5</b> en détail", f"Les évolutions après M4, par catégorie : {M['done']} {faites(M['done'])} sur {M['total']}.", inner)
+    return page(6, "<b>M5</b> en détail", f"Les évolutions, par catégorie : {M['done']} {faites(M['done'])} sur {M['total']}.", inner)
 
 
 KIND_FR = {'captures': 'captures', 'bug': 'bugs', 'feature': 'fonctions', 'chore': 'tâches', 'docs': 'docs', 'security': 'sécurité', 'lot': 'lots', 'autre': 'autres'}
