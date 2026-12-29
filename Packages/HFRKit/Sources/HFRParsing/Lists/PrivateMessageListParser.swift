@@ -19,7 +19,8 @@ public enum PrivateMessageListParser {
     /// - Throws: `.notAuthenticated` for the `.hop` message HFR serves to a logged-out request, `.maintenance` and
     ///   `.malformed` as `TopicListParser`; `.malformed` too when the page is a list of another category.
     ///   A page past the last one is not such a message: HFR serves an ordinary list page without rows (`R96a`), parsed as an
-    ///   empty page, so `.notAuthenticated` is a login wall on every page.
+    ///   empty page, so `.notAuthenticated` is a login wall on every page. It is still not proof of an expired session: callers
+    ///   re-check the session with `SessionRefreshFlow` before clearing it.
     public static func parse(_ html: String, pageURL: String) throws(ListPageFailure) -> PrivateMessageListPage {
         let parsed = try TopicListParser.parseRows(html, pageURL: pageURL)
         // Whatever the URL, a message page in answer to the MP list is the login wall: an empty mailbox keeps its list body (R13c).

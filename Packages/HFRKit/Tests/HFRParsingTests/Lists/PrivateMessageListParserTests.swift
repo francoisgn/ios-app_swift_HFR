@@ -166,13 +166,17 @@ struct PrivateMessageListParserTests {
     }
 
     @Test("A message page answering the MP list is the login wall, whatever page was asked for", arguments: [
-        "/forum1.php?config=hfr.inc&cat=13&page=1&subcat=&owntopic=1",
-        "/forum1.php?config=hfr.inc&cat=prive&page=8"
+        // R121a: the MP list asked without cookies, under its own URL.
+        ("R121a-mp-list-logged-out", listURL, "Désolé, vous ne faites pas partie des membres ayant accès à cette catégorie"),
+        // R08-1: another list's `.hop` page under its own URL, whose category is not `prive`, so only this parser's wall throws.
+        (
+            "R08-1-list-cat13-owntopic1-empty", "/forum1.php?config=hfr.inc&cat=13&page=1&subcat=&owntopic=1",
+            "Aucun sujet auquel vous avez participé n'est connu"
+        )
     ])
-    func loginWall(pageURL: String) throws {
-        // R08-1 is a `.hop` page (captured for another list): the only captured shape of HFR's message page.
-        #expect(throws: ListPageFailure.notAuthenticated("Aucun sujet auquel vous avez participé n'est connu")) {
-            try PrivateMessageListParser.parse(Fixture.capture("R08-1-list-cat13-owntopic1-empty"), pageURL: pageURL)
+    func loginWall(capture: String, pageURL: String, message: String) throws {
+        #expect(throws: ListPageFailure.notAuthenticated(message)) {
+            try PrivateMessageListParser.parse(Fixture.capture(capture), pageURL: pageURL)
         }
     }
 
