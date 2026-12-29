@@ -149,7 +149,7 @@ public struct PostingFlow: Sendable {
         let seed = await session.hashCheckSeed()
         let response: HTTPResponse
         do {
-            response = try await session.send(.get(url, timeout: timeout))
+            response = try await AccountPageTransport(through: session).send(.get(url, timeout: timeout))
         } catch {
             throw .network(error)
         }
@@ -162,9 +162,7 @@ public struct PostingFlow: Sendable {
             form = try HopFormParser.parse(html, pageURL: response.url)
             layout = try HopFormParser.layout(html)
         } catch {
-            let error = Self.missingFormError(html: html, pageURL: response.url)
-            if error == .notLoggedIn { await session.clearConfirmedCheck() }
-            throw error
+            throw Self.missingFormError(html: html, pageURL: response.url)
         }
         // The anonymous composer has the form with an empty token and pseudo (`R40b`): posting would be refused (`W17c`).
         guard

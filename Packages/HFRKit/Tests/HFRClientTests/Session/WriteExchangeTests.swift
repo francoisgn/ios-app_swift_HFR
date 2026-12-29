@@ -99,7 +99,8 @@ struct WriteExchangeTests {
     }
 
     @Test("Reading a logged-out answer drops the session's confirmed check; any other answer keeps it", arguments: [
-        ("W17c-mp-reply-logged-out-rejected", 1), ("W20a-mp-reply-flood", 0), ("W30-public-reply-success", 0)
+        ("W17c-mp-reply-logged-out-rejected", 1), ("R70a-home-stale-session", 1), ("W20a-mp-reply-flood", 0),
+        ("W30-public-reply-success", 0)
     ])
     func loggedOutDropsTheCheck(file: String, cleared: Int) async throws {
         let session = ScriptedFlagSession([])

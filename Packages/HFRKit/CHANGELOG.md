@@ -31,6 +31,12 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Fixed
 
+- Any answer that says the account's session is gone now closes the 60 s window in which gated writes skip the session
+  check: before, only the answers to writes and to the composer and alert forms did, and never the stale-session page. The
+  topic search, the forms and the MPStorage reads do it themselves; an app must wrap its own reads in the new
+  `AccountPageTransport`, for example `PageFetcher(session: AccountPageTransport(session: session))`, never a probe nor
+  a cookie-less transport. A valid check that replaces one held for another `md_user` is now recorded, which saves the
+  next write a check. No source break (#820, upstream).
 - `MPStorageSync`: a new or another storage thread is no longer merged against the old thread's document, which removed
   from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
   thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local

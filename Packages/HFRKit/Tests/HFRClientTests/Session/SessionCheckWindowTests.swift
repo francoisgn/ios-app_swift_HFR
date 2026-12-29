@@ -165,6 +165,43 @@ struct SessionCheckWindowTests {
         #expect(factory.probes.count == 1)
     }
 
+    /// #820: an answer's `Set-Cookie` changed `md_user` without `mergeCookies`, so the session still holds the check of the
+    /// identity before. Adopting the refresh drops that one; the valid check that did it must still open its window.
+    @Test("A valid check that replaces another identity's stale one is recorded")
+    func validCheckReplacesAnotherIdentitys() async throws {
+        let factory = ProbeFactory(try fixture.step())
+        let flow = fixture.refresh(factory)
+        let session = fixture.account()
+        await session.recordConfirmedCheck(
+            identity: "user3", loginGeneration: await session.loginGeneration, epoch: await session.confirmedCheckEpoch,
+            start: fixture.clock.now
+        )
+        #expect(try await flow.checkBeforeWrite(session) == .valid)
+        #expect(factory.probes.count == 1)
+        fixture.clock.advance(by: 1)
+        #expect(try await flow.checkBeforeWrite(session) == .valid)
+        #expect(factory.probes.count == 1)
+    }
+
+    /// The same, but the window was also dropped while the check ran: that drop still wins.
+    @Test("A drop during a check that replaces another identity's stale one is not forgotten")
+    func dropDuringAReplacingCheckWins() async throws {
+        let session = fixture.account()
+        let stale = fixture.clock.now
+        let racing = ProbeFactory(try fixture.step(during: {
+            await session.clearConfirmedCheck()
+            await session.recordConfirmedCheck(
+                identity: "user3", loginGeneration: await session.loginGeneration, epoch: await session.confirmedCheckEpoch,
+                start: stale
+            )
+        }))
+        #expect(try await fixture.refresh(racing).checkBeforeWrite(session) == .valid)
+        let factory = ProbeFactory(try fixture.step())
+        fixture.clock.advance(by: 1)
+        #expect(try await fixture.refresh(factory).checkBeforeWrite(session) == .valid)
+        #expect(factory.probes.count == 1)
+    }
+
     @Test("Two accounts never share a confirmed check, even with the same md_user")
     func accountsDoNotShare() async throws {
         let factory = ProbeFactory(try fixture.step())

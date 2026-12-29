@@ -175,12 +175,13 @@ enum WriteAnswer: Sendable, Equatable {
     }
 
     /// `classify`, and HFR's own word that `session` is logged out drops its confirmed check: no gated write may lean on
-    /// an earlier check (#1424).
+    /// an earlier check (#1424). The rule is the page reads' (`LoggedOutAnswer`): the stale-session page counts too, although
+    /// the write stays `unconfirmed` (#820).
     static func read(
         _ response: HTTPResponse, context: HopResponseParser.Context, requestURL: URL, in session: any PostingSession
     ) async -> WriteAnswer {
         let answer = classify(response, context: context, requestURL: requestURL)
-        if answer == .loggedOut { await session.clearConfirmedCheck() }
+        if LoggedOutAnswer.matches(response) { await session.clearConfirmedCheck() }
         return answer
     }
 }

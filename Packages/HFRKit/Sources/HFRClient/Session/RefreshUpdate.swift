@@ -85,10 +85,17 @@ extension HFRSession {
                 writes += change.after
             }
         }
+        // Read before the merge, which itself drops a check held for another identity (an answer's `Set-Cookie` changed
+        // `md_user` since): only a drop made while this check ran keeps it from being recorded (#820).
+        let isUndisturbed = confirmedCheckEpoch == seed.checkEpoch
         mergeCookies(writes, now: now)
         if hashCheck == seed.hashCheck { updateHashCheck(update.hashCheck) }
         // Same turn as the checks above: the window opens only for the login HFR just confirmed, from the check's start (#1424).
-        recordConfirmedCheck(identity: identity, loginGeneration: seed.loginGeneration, epoch: seed.checkEpoch, start: start)
+        if isUndisturbed, userKey(now: now) == identity {
+            recordConfirmedCheck(
+                identity: identity, loginGeneration: seed.loginGeneration, epoch: confirmedCheckEpoch, start: start
+            )
+        }
         return .valid
     }
 }
