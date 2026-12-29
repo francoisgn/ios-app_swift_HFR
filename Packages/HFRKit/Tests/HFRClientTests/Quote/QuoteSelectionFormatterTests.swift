@@ -139,4 +139,73 @@ struct QuoteSelectionFormatterTests {
         #expect(format(prefill, "Bonjour", bold: false) == prefill)
         #expect(format(prefill, "Bonjour", bold: true) == prefill)
     }
+
+    // MARK: - Brackets shown as text (#1242)
+
+    /// Two quoted messages, the first one with no text in common with the second unless a test says so.
+    private static func pair(_ first: String, _ second: String = "autre") -> String {
+        "[quotemsg=1,2,3]\(first)[/quotemsg]\n[quotemsg=4,5,6]\(second)[/quotemsg]\n"
+    }
+
+    @Test("[fixed] and [code=<lang>] show their brackets: a selection holding one is found", arguments: [
+        ("[fixed]\nvoir [url=https://example.org]ici[/url]\n[/fixed]", "voir [url=https://example.org]ici[/url]"),
+        ("[code=javascript]\nx [b]y[/b]\n[/code]", "x [b]y[/b]"),
+        ("[code=c]a[i] = 1;[/code]", "a[i] = 1;"),
+        ("[code]a[1] = 1;[/code]", "a[1] = 1;"),
+        ("[cpp]\nint a[10];\n[/cpp]", "int a[10];"),
+        ("[code]voir [color=red][/code]", "voir [color=red]")
+    ])
+    func shownBracketsAreFound(source: String, selection: String) {
+        let second = format(Self.pair("autre", source), selection, bold: false)
+        #expect(second == "[quotemsg=4,5,6]\(selection)[/quotemsg]\n")
+    }
+
+    @Test("A bracket that is a tag stays one: outside a block, rendered in [code] and [cpp], or in a doubtful block", arguments: [
+        ("voir [url=https://example.org]ici[/url]", "[url=https://example.org]ici"),
+        ("[code]voir [url=https://example.org]ici[/url][/code]", "[url=https://example.org]ici"),
+        ("[cpp]x [b]y[/b][/cpp]", "x [b]y"),
+        // `i` is also the italic tag: not told apart from an index.
+        ("[cpp]a[i] = 1;[/cpp]", "a[i] = 1;"),
+        ("a[1] = 1;", "a[1] = 1;"),
+        // HFR renders a `[cpp]` inside `[fixed]` as code, and `[B]` is text: neither block is read as raw.
+        ("[fixed][cpp]x [b]y[/b][/cpp][/fixed]", "x [b]y"),
+        ("[code]x [fixed]y [b]z[/b][/fixed][/code]", "y [b]z"),
+        ("[FIXED]x [b]y[/b][/FIXED]", "x [b]y"),
+        ("[fixed=x]x [b]y[/b][/fixed]", "x [b]y"),
+        ("[code=]x [b]y[/b][/code]", "x [b]y"),
+        ("[fixed]x [b]y[/b]", "x [b]y"),
+        // Over a block's own tag: the reader does not show it (#331).
+        ("avant [fixed]dedans[/fixed]", "avant [fixed]dedans"),
+        ("[fixed]dedans[/fixed] apres", "dedans[/fixed] apres")
+    ])
+    func tagsStayTags(source: String, selection: String) {
+        let prefill = Self.pair(source)
+        #expect(format(prefill, selection, bold: false) == prefill)
+        #expect(format(prefill, selection, bold: true) == prefill)
+    }
+
+    @Test("A selection shown twice: the first block that shows it is quoted, raw or not")
+    func shownTwice() {
+        let raw = "[fixed]t[0] un[/fixed]"
+        #expect(format(Self.pair(raw, "[code]t[0] deux[/code]"), "t[0]", bold: false) == "[quotemsg=1,2,3]t[0][/quotemsg]\n")
+        #expect(format(Self.pair("[fixed]mot[/fixed]", "mot"), "mot", bold: false) == "[quotemsg=1,2,3]mot[/quotemsg]\n")
+        #expect(format(Self.pair("[fixed][b]gras[/b][/fixed]", "b"), "[b]", bold: false) == "[quotemsg=1,2,3][b][/quotemsg]\n")
+    }
+
+    @Test("Bolding: in [code] and [cpp] a shown bracket is bolded; never inside [fixed] or [code=<lang>]")
+    func boldAroundBrackets() {
+        #expect(
+            format("[quotemsg=1,2,3][code]a[1] = 1; a[1][/code][/quotemsg]", "a[1]", bold: true)
+                == "[quotemsg=1,2,3][code][b]a[1][/b] = 1; a[1][/code][/quotemsg]\n"
+        )
+        for block in ["[fixed]a[1][/fixed]", "[code=c]a[1][/code]"] {
+            let prefill = "[quotemsg=1,2,3]\(block)[/quotemsg]\n"
+            #expect(format(prefill, "a[1]", bold: true) == prefill)
+        }
+        // The second block's occurrence can be bolded, the first one's cannot.
+        #expect(
+            format(Self.pair("[fixed]a[1][/fixed]", "[code]a[1][/code]"), "a[1]", bold: true)
+                == "[quotemsg=4,5,6][code][b]a[1][/b][/code][/quotemsg]\n"
+        )
+    }
 }
