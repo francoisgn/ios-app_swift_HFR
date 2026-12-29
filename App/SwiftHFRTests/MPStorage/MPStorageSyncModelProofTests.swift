@@ -25,21 +25,32 @@ extension MPStorageSyncModelTests {
         #expect(await fixture.remote.calls == [.read(7), .find, .find])
     }
 
-    @Test("#1260: a storage message that is not recognised, or a creation that does not show, is said instead of offering another",
-          arguments: [
-              (MPStorageTransportError.recipientNotProven, "Un de tes MP a le sujet du stockage sans être reconnu"),
-              (MPStorageTransportError.notFoundAfterCreation, "Le MP de stockage a été créé mais n'apparaît pas dans tes MP")
-          ])
-    func noCreationIsOfferedBesideAnUnrecognisedThread(failure: MPStorageTransportError, sentence: String) async throws {
+    nonisolated static let notProvenSentence = "Un de tes MP a le sujet du stockage sans être reconnu comme adressé à MultiMP : "
+        + "rien n'y est écrit, aucun autre n'est créé."
+
+    @Test("#1260: a storage message that is not recognised is said instead of offering to create another")
+    func noCreationIsOfferedBesideAnUnrecognisedThread() async throws {
         let fixture = try await Self.make(thread: nil)
-        await fixture.remote.fail(with: failure)
+        await fixture.remote.fail(with: .recipientNotProven)
         await fixture.model.setEnabled(true)
         #expect(!fixture.model.asksCreation)
-        guard case .failed(let message) = fixture.model.status else {
-            Issue.record("expected a failure, got \(fixture.model.status)")
-            return
-        }
-        #expect(message.hasPrefix(sentence))
+        #expect(fixture.model.status == .failed(Self.notProvenSentence))
         #expect(await fixture.remote.calls == [.find])
+    }
+
+    nonisolated static let waysOut: [(MPStorageTransportError, String)] = [
+        (.searchLimitReached(pages: 50), "Le MP de stockage n'a pas été trouvé dans les 50 premières pages de MP. "
+            + "Tes changements restent sur cet appareil : envoie un message dans ce MP depuis le site, puis touche "
+            + "« Resynchroniser » dans Réglages."),
+        (.recipientNotProven, notProvenSentence + " Tes changements restent sur cet appareil. "
+            + "« Resynchroniser », dans Réglages, relance la recherche.")
+    ]
+
+    @Test("#1260: an account that syncs also reads that its changes stay on the device, and the way out", arguments: waysOut)
+    func theWayOutIsSaidWhileOn(failure: MPStorageTransportError, sentence: String) async throws {
+        let fixture = try await Self.make(thread: nil, state: .on)
+        await fixture.remote.fail(with: failure)
+        await fixture.model.resync()
+        #expect(fixture.model.status == .failed(sentence))
     }
 }

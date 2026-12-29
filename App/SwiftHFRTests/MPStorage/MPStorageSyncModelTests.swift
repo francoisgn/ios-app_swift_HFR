@@ -382,7 +382,7 @@ extension MPStorageSyncModelTests {
         let fixture = try await Self.make(thread: 7)
         let copy = MPStorageSyncCopy(
             post: 42, confirmedPost: 41, base: "b", basePost: 7, pending: "p", lastSync: Self.now,
-            lastSearch: Self.now.addingTimeInterval(1), lastMiss: .unseenCreation
+            lastSearch: Self.now.addingTimeInterval(1), lastMiss: .recipientNotProven
         )
         try await fixture.persistence.save(copy)
         #expect(try await fixture.persistence.load() == copy)

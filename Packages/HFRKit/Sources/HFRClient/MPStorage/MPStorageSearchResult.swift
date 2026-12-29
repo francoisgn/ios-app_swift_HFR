@@ -45,9 +45,6 @@ public enum MPStorageSearchMiss: String, Sendable, Hashable, CaseIterable {
     case limitReached
     /// A message of the account with the storage subject was left out: nothing shows it is with the storage recipient.
     case recipientNotProven
-    /// HFR confirmed a creation that no search has shown since. Kept until a storage thread is found: another creation would
-    /// only add a thread.
-    case unseenCreation
 
     /// The error the calls give for it; nil for `notFound`, which is an answer.
     var error: MPStorageTransportError? {
@@ -55,7 +52,6 @@ public enum MPStorageSearchMiss: String, Sendable, Hashable, CaseIterable {
         case .notFound: nil
         case .limitReached: .searchLimitReached(pages: MPStorageTransport.maximumListPages)
         case .recipientNotProven: .recipientNotProven
-        case .unseenCreation: .notFoundAfterCreation
         }
     }
 }
@@ -75,11 +71,9 @@ extension MPStorageSyncCopy {
         case nil: miss = .notFound
         case .searchLimitReached: miss = .limitReached
         case .recipientNotProven: miss = .recipientNotProven
-        case .notFoundAfterCreation: miss = .unseenCreation
         default: return
         }
-        lastSearch = now
-        if lastMiss != .unseenCreation { lastMiss = miss }
+        (lastSearch, lastMiss) = (now, miss)
     }
 
     /// `thread` is proven the storage thread: it is remembered, and the fruitless searches are forgotten.

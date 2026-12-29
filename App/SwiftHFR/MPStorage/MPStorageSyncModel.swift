@@ -324,7 +324,7 @@ final class MPStorageSyncModel {
             status = threadMissing ? .failed("Le MP de stockage est introuvable.") : .idle
             succeeded = !threadMissing
         } catch {
-            status = .failed(Self.message(for: error))
+            status = .failed(Self.message(for: error) + (isOn ? Self.wayOut(for: error) : ""))
             if case .transport(.network) = error { lastFailureWasNetwork = true }
         }
         _ = await loadCopy()
@@ -364,6 +364,20 @@ extension MPStorageSyncModel {
         }
     }
 
+    /// What an account that syncs reads after `message(for:)` while nothing proves its storage thread (#1260): its edits stay
+    /// here, and how to end it. A message lifts the thread to page 1, from the site only: the app hides it from the MP list.
+    private static func wayOut(for error: MPStorageSyncError) -> String {
+        switch error {
+        case .transport(.searchLimitReached):
+            " Tes changements restent sur cet appareil : envoie un message dans ce MP depuis le site, puis touche "
+                + "« Resynchroniser » dans Réglages."
+        case .transport(.recipientNotProven):
+            " Tes changements restent sur cet appareil. « Resynchroniser », dans Réglages, relance la recherche."
+        default:
+            ""
+        }
+    }
+
     private static func message(for failure: MPStorageTransportError) -> String {
         switch failure {
         case .network:
@@ -372,8 +386,6 @@ extension MPStorageSyncModel {
             "Le MP de stockage n'a pas été trouvé dans les \(pages) premières pages de MP."
         case .recipientNotProven:
             "Un de tes MP a le sujet du stockage sans être reconnu comme adressé à MultiMP : rien n'y est écrit, aucun autre n'est créé."
-        case .notFoundAfterCreation:
-            "Le MP de stockage a été créé mais n'apparaît pas dans tes MP : aucun autre n'est créé."
         case .invalidDocument, .unprovenDocument:
             "Le document du stockage MP sur le forum est illisible."
         case .posting(.unconfirmed), .notVerified:

@@ -53,10 +53,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   disproves is kept and read, not written to: `sync` then throws and keeps the edits. If the storage recipient were
   renamed, its threads would no longer be found. `sync` walks the MP list at most once a day after a search that found
   nothing, unless `searchesAgain` (new, false by default) is true: pass it when the member asks. No thread is created
-  beside a message of the account left out of the search, nor after a creation that no search has shown. Source breaks:
+  beside a message of the account left out of the search. Source breaks:
   `MPStorageSyncCopy.init` takes `confirmedPost`, with no default value (store and give back the field, as `basePost`),
   and `MPStorageTransportError` has new cases, `otherRecipient`, `recipientNotProven` and `unprovenDocument`; `detect`
-  and `sync` can throw the second and `notFoundAfterCreation`. New: `MPStorageSyncCopy.lastMiss` (nil by default: store
+  and `sync` can throw the second. New: `MPStorageSyncCopy.lastMiss` (nil by default: store
   and give it back too, by its raw value), `MPStorageRemote.searchThread` (with a default), `MPStorageSearchResult`,
   `HopFormLayout.recipients`, `MPStorageThreadSearch.namingRecipient`, `MPStorageSnapshot.namesRecipient` (#1263,
   upstream) — persisted format: the fields are optional, a copy saved before decodes unchanged.

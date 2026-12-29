@@ -47,7 +47,7 @@ extension MPStorageSync {
                 if let post = copy.post, search.namingOthers.contains(post) { (copy.post, copy.confirmedPost) = (nil, nil) }
                 let end = search.failure ?? (search.leftOwnMessageOut ? .recipientNotProven : nil)
                 copy.noteSearch(endedWith: end, now: now)
-                doubt = end ?? copy.lastMiss?.error
+                doubt = end
             }
             if copy.post != nil, let known {
                 return Located(snapshot: try known.get(), doubt: doubt ?? .recipientNotProven)

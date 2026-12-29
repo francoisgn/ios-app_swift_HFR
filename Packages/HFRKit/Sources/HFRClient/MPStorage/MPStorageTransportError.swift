@@ -50,8 +50,7 @@ public enum MPStorageTransportError: Error, Sendable, Equatable {
     case document(MPStorageError)
     /// Loading a form or posting it failed; `.unconfirmed` means the write may have been stored.
     case posting(PostingError)
-    /// HFR confirmed the new thread but the MP list does not show it. `MPStorageSync` gives it again, and creates nothing more,
-    /// until a search finds a storage thread (#1260).
+    /// HFR confirmed the new thread but the MP list does not show it.
     case notFoundAfterCreation
     /// HFR confirmed the write but the copy read back is not the text sent (`readBack` nil: a concurrent write, or HFR
     /// changed it), or could not be read (`readBack`: why). Save again: `save` re-reads the stored copy and merges.

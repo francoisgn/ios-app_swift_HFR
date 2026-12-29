@@ -65,7 +65,7 @@ storage it is; legacy used the main account's cookies, `:696-698, 772-774`).
 Errors (`MPStorageTransportError`) never carry the document text: it holds pseudos. In `findThread`, `read` and `save`, only
 `posting(.unconfirmed)` and `notVerified` may follow a write. In `create`, an error of the search or read after HFR
 confirmed the thread (and `notFoundAfterCreation`) leaves a thread on the forum; calling `create` again searches before it
-posts, and the sync loop posts nothing more after a `notFoundAfterCreation` (LOT-130).
+posts.
 
 ## Edge cases
 - **Concurrent writer** between our form read and our POST: the merge cannot see it; the read-back detects it

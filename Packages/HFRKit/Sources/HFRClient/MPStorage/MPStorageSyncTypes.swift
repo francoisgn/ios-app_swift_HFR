@@ -25,7 +25,7 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     /// The last search of the MP list that found no thread or stopped at its page limit (#1395): it throttles the next search.
     public var lastSearch: Date?
     /// What `lastSearch` ended with, given again until the next one (#1260). Store it (its raw value) with the date: without it a
-    /// relaunch walks the list again, and forgets a creation that no search has shown.
+    /// relaunch walks the list again.
     public var lastMiss: MPStorageSearchMiss?
 
     /// Creates an empty copy.

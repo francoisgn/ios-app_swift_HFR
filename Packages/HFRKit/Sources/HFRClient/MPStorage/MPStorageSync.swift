@@ -68,7 +68,7 @@ public actor MPStorageSync {
     /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`. It always searches when the
     /// cached thread does not settle it. A cached thread that nothing proves nor disproves is `.found`: it is read, and the next
     /// `sync` says why an edit cannot be written (#1260).
-    /// - Throws: `recipientNotProven` and `notFoundAfterCreation` instead of `.notFound`: there is nothing to offer to create.
+    /// - Throws: `recipientNotProven` instead of `.notFound` beside a message left out: there is nothing to offer to create.
     public func detect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performDetect(now: now) }
     }
@@ -85,9 +85,8 @@ public actor MPStorageSync {
     }
 
     /// Creates the storage thread (the member agreed), unless one exists, then writes the pending edits if any: a new thread
-    /// also gets the document the device held. Nothing is created beside a cached thread that is not proven wrong, a message of the
-    /// account left out of the search (`recipientNotProven`), nor a creation that no search has shown (`notFoundAfterCreation`,
-    /// until one shows a storage thread): a second thread would settle none of them (#1260).
+    /// also gets the document the device held. Nothing is created beside a cached thread that is not proven wrong, nor beside a
+    /// message of the account left out of the search (`recipientNotProven`): a second thread would settle neither (#1260).
     public func create(now: Date) async throws(MPStorageSyncError) {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performCreate(now: now) }
     }
@@ -178,8 +177,8 @@ public actor MPStorageSync {
         if copy.pending != nil { _ = try await performSync(now: now) }
     }
 
-    /// The thread `create` made or found. A cached thread, or a creation no search has shown, is settled by a search first, which
-    /// throws rather than let a second thread be created beside it.
+    /// The thread `create` made or found. A cached thread is settled by a search first, which throws rather than let a second
+    /// thread be created beside it.
     private func createdOrFound(
         _ copy: inout MPStorageSyncCopy, now: Date
     ) async throws(MPStorageSyncError) -> MPStorageSnapshot {
@@ -188,7 +187,7 @@ public actor MPStorageSync {
         // (`MPStorage.m:88-110` @ 87fe0d1c, no time bound).
         var searched = notFoundAt.map { (0...Self.freshSearchWindow).contains(now.timeIntervalSince($0)) } == true
         notFoundAt = nil
-        if copy.post != nil || copy.lastMiss == .unseenCreation {
+        if copy.post != nil {
             if let located = try await locate(&copy, now: now, searchesAgain: true) {
                 if let doubt = located.doubt { throw .transport(doubt) }
                 return located.snapshot

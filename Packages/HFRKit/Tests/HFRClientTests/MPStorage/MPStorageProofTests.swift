@@ -199,31 +199,21 @@ struct MPStorageProofTests {
 
     // MARK: Creation
 
-    @Test("A creation the search does not recognise is made once, relaunch or not, and said until a thread is found", arguments: [
-        // Under another name with a silent form, and absent from the list.
-        Thread(post: storage, row: "Profil supprimé", form: nil, text: ""),
-        Thread(post: storage, row: "MultiMP", form: nil, text: "", isListed: false)
-    ])
-    func anUnseenCreationIsNotRepeated(created: Thread) async throws {
-        let unseen = MPStorageSyncError.transport(.notFoundAfterCreation)
+    @Test("A creation whose row does not name the recipient is made once, relaunch or not")
+    func anUnprovenCreationIsNotRepeated() async throws {
         let forum = PagedMPStorageForum([])
-        await forum.willCreate(created)
+        await forum.willCreate(Thread(post: Self.storage, row: "Profil supprimé", form: nil, text: ""))
         let (sync, persistence) = Own.device(forum)
         #expect(try await sync.detect(now: Fixture.now) == .notFound)
-        await #expect(throws: unseen) { try await sync.create(now: Fixture.now) }
-        #expect(await persistence.stored.lastMiss == .unseenCreation)
-        let relaunched = Own.device(forum, copy: await persistence.stored)
-        for date in [Fixture.now, Self.nextDay] {
-            let expected = created.isListed ? Own.notProven : unseen
-            await #expect(throws: expected) { try await relaunched.sync.detect(now: date) }
-            await #expect(throws: expected) { try await relaunched.sync.create(now: date) }
-            await #expect(throws: unseen) { try await relaunched.sync.sync(now: date) }
+        await #expect(throws: MPStorageSyncError.transport(.notFoundAfterCreation)) { try await sync.create(now: Fixture.now) }
+        for loop in [sync, Own.device(forum, copy: await persistence.stored).sync] {
+            await #expect(throws: Own.notProven) { try await loop.create(now: Fixture.now) }
+            await #expect(throws: Own.notProven) { try await loop.detect(now: Fixture.now) }
         }
         #expect(await forum.writes.count == 1)
-        // HFR shows it at last.
+        // HFR names the recipient at last.
         await forum.show([try Own.storageThread(named: false)])
-        #expect(try await relaunched.sync.detect(now: Fixture.now) == .found)
-        #expect(await relaunched.persistence.stored.lastMiss == nil)
+        #expect(try await sync.detect(now: Fixture.now) == .found)
         #expect(await forum.writes.count == 1)
     }
 
