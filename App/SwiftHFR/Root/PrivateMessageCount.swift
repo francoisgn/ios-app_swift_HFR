@@ -73,6 +73,12 @@ struct PrivateMessageCountingSource: ForumDataSource {
         }
     }
 
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList {
+        try await counted(\.announcedUnreadPrivateMessages) { () async throws(ListLoadError) in
+            try await base.categoryList(category, page: page, servedAt: servedAt)
+        }
+    }
+
     func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage {
         try await counted(\.unreadPrivateMessages) { () async throws(ListLoadError) in try await base.topicList(path: path, page: page) }
     }

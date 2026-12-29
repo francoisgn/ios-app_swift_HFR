@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
+import Foundation
 import HFRModels
 import HFRNetwork
 import HFRParsing
+
+/// A topic list page with the URL HFR served it from (after redirects).
+struct ServedTopicList: Sendable {
+    let page: TopicListPage
+    let servedAt: URL?
+}
+
+extension ServedTopicList: AnnouncesPrivateMessages {
+    var announcedUnreadPrivateMessages: Int? { page.unreadPrivateMessages }
+}
 
 /// What the navigation screens need from the forum: fetch and parse, nothing else.
 protocol ForumDataSource: Sendable {
@@ -13,6 +24,9 @@ protocol ForumDataSource: Sendable {
     func topicList(
         category: CategoryID, subcategory: Int?, filter: TopicListFilter, page: Int
     ) async throws(ListLoadError) -> TopicListPage
+    /// One page of a category's unfiltered list, asked at its canonical path when `servedAt` is the URL a page of that list
+    /// was served from (#773); the answer says where it was served, for the next page.
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList
     /// One page of a forum opened from its forum-relative path (`/hfr/<cat>/<sub>/liste_sujet-1.htm`).
     func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage
     /// The favourites page for `filter` (`.favorites` or `.flagged`).
@@ -44,6 +58,18 @@ struct LiveForumDataSource: ForumDataSource {
         }
         do throws(ListPageFailure) {
             return try TopicListParser.parse(raw.text, pageURL: raw.finalURL.absoluteString)
+        } catch {
+            throw ListLoadError(error)
+        }
+    }
+
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList {
+        let raw = try await fetch { () async throws(NetworkError) -> RawPage in
+            try await fetcher.topicList(category: category, page: page, servedAt: servedAt)
+        }
+        do throws(ListPageFailure) {
+            let list = try TopicListParser.parse(raw.text, pageURL: raw.finalURL.absoluteString)
+            return ServedTopicList(page: list, servedAt: raw.finalURL)
         } catch {
             throw ListLoadError(error)
         }

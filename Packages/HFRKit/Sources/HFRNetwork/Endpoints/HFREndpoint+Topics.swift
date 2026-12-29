@@ -20,6 +20,31 @@ extension HFREndpoint {
         return try .get(url(path: path))
     }
 
+    /// R2 asked from a page of the same category's list HFR already served (#773): `/hfr/<cat>/liste_sujet-<page>.htm`, one
+    /// round trip instead of the 301 `forum1.php` costs with no filter (`R121e`, `R278a`), on a new connection. A page past the
+    /// end is asked at that path too: it is where the 301 of the id form leads, and HFR serves it with no row (`R1146a`, `R1146b`).
+    ///
+    /// Only the unfiltered list of a whole category has this form (a filtered one is served at `forum1.php` in place, `R603d`).
+    /// `served` counts only when it is a list page of this category on the forum origin (`https`, no port, no user info): any
+    /// other URL gives the `forum1.php` request of `topicList(category:subcategory:filter:page:)`. The path is never built from
+    /// ids: its segment is the one HFR served, checked against `ForumCatalogue`.
+    public static func topicList(category: CategoryID, page: Int, servedAt served: URL?) throws(NetworkError) -> HTTPRequest {
+        try requirePage(page)
+        guard let served, let segment = listSegment(of: served, category: category) else {
+            return try topicList(category: category, page: page)
+        }
+        return try .get(url(path: "/hfr/\(segment)/liste_sujet-\(page).htm"))
+    }
+
+    /// The `<cat>` segment of `served` when it is exactly `/hfr/<cat>/liste_sujet-<n>.htm` of `category` on the forum origin.
+    private static func listSegment(of served: URL, category: CategoryID) -> Substring? {
+        guard ForumOrigin.isForumPage(served),
+              let match = served.path(percentEncoded: true).wholeMatch(of: /\/hfr\/([^\/]+)\/liste_sujet-[1-9][0-9]*\.htm/),
+              ForumCatalogue.categoryID(forPath: "/hfr/\(match.output.1)/liste_sujet-1.htm") == category
+        else { return nil }
+        return match.output.1
+    }
+
     /// R5: one page of a topic (`ObjCTopicPageWorker.m:14-43, 86-94`).
     ///
     /// Always `forum2.php?config=hfr.inc&cat=..&post=..&page=..`, which HFR redirects (301) to the canonical
