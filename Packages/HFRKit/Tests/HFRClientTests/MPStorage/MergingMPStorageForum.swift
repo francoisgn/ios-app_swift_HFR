@@ -16,6 +16,7 @@ actor MergingMPStorageForum: MPStorageRemote {
     private var listed: Int?
     private var failsReads = false
     private var failsSaves = false
+    private var textAtNextSave: String?
     private(set) var writes = 0
 
     init(thread: Int? = nil, holding document: MPStorageDocument? = nil) throws {
@@ -43,6 +44,9 @@ actor MergingMPStorageForum: MPStorageRemote {
 
     func fail(reads: Bool = false, saves: Bool = false) { (failsReads, failsSaves) = (reads, saves) }
 
+    /// Another client writes `text` between the next save's read and its write.
+    func replaceAtNextSave(with text: String) { textAtNextSave = text }
+
     /// What `thread` holds.
     func document(of thread: Int) throws -> MPStorageDocument? { try texts[thread].map(MPStorageCodec.decode) }
 
@@ -58,6 +62,7 @@ actor MergingMPStorageForum: MPStorageRemote {
         _ ours: MPStorageDocument, base: MPStorageDocument?, at location: MPStorageLocation, stamp: MPStorageStamp
     ) async throws(MPStorageTransportError) -> MPStorageSaveResult {
         guard !failsSaves else { throw .network(.offline) }
+        if let text = textAtNextSave { (texts[location.post], textAtNextSave) = (text, nil) }
         let theirs = try snapshot(of: location.post)
         do {
             let merged = try MPStorageMerge.merge(base: base, ours: ours, theirs: theirs.document, stamp: stamp)
