@@ -45,8 +45,7 @@ enum WholeTreeHTML {
             let nameStart = index
             while index < bytes.count, isNameByte(bytes[index]) { index += 1 }
             // `<` as text, a comment, a declaration: not a tag.
-            guard index > nameStart else { continue }
-            let name = String(decoding: bytes[nameStart..<index], as: UTF8.self).lowercased()
+            guard index > nameStart, let name = String(bytes: bytes[nameStart..<index], encoding: .utf8)?.lowercased() else { continue }
             index = endOfTag(in: bytes, from: index)
             guard !void.contains(name), !optionalEnd.contains(name) else { continue }
             if !isEnd {

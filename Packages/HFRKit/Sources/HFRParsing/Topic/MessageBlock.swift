@@ -25,8 +25,9 @@ public struct MessageBlock: Sendable, Hashable, Identifiable, Codable {
     public var dateText: String
     /// Posting instant (Europe/Paris wall-clock time resolved by `HFRDate`); nil when `dateText` is empty.
     public var postedAt: Date?
-    /// Inner HTML of the content element (`div#para<numreponse>`), as the page serves it: not sanitized, not
-    /// normalized. The input of LOT-034; never display it as is.
+    /// Inner HTML of the content element (`div#para<numreponse>`), as the page serves it, but for crossed
+    /// tags, written repaired as a browser reads them (#317): not sanitized, not normalized. The input of LOT-034; never
+    /// display it as is.
     public var contentHTML: String
     /// Edit trailer, `<pseudo> le <date>` as printed after "Message édité par"; nil when the message was never edited.
     public var editNote: String?
