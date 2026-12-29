@@ -18,7 +18,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   made on, another storage thread's (#1203, upstream).
 - `PostingError.unsupportedPollField(name:)`: a poll input the form fetched at send does not serve as the poll needs it,
   no longer `unsupportedForm`. Source break: an exhaustive switch over `PostingError` must handle it; show that the form
-  cannot take this poll, that nothing was sent, and that removing the poll lets the edit go (#PRNUM, upstream).
+  cannot take this poll, that nothing was sent, and that removing the poll lets the edit go (#1237, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
   protocol requirement with a default (the same content) (#1203, upstream).
 
