@@ -13,7 +13,7 @@ One outcome per issue (AGENTS.md §7, harness METHODOLOGY §4):
 An issue that already carries `status: on-hold` or `status: needs-decision` beside `blocked` gets no outcome.
 Blockers are read from the issue's own `### Blocked by` and `### Depends on` sections, its "Blocked by" sentences, its
 lot's `Depends on` cell (lots.json) and the open captures that want it; FREE lists the external blockers read by hand.
-An unmapped `ezzz/HFRnow#N` and a link in a `### Blocked by` section are kept, issues read by hand included.
+Every line of a `### Blocked by` section that says more than its refs is kept, issues read by hand included.
 The table and the plan write `francoisgn/ios-app_swift_HFR#N`: below a copy notice, a bare `#N` would be read as an ezzz/HFRnow number.
 The JSON plan is what the apply step (ezzz/HFRnow#835 part 4) runs after the operator's go; it is never committed.
 """
@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent.parent / 'scripts'))
 import issue_refs  # noqa: E402
 import m5  # noqa: E402
-from hygiene import FILLER, FOOTER, HELD, blockers_of, numeric_deps  # noqa: E402
+from hygiene import FILLER, HELD, blockers_of, numeric_deps  # noqa: E402
 from sync_state import REPO, build, gh_pages, labels  # noqa: E402
 import issue_claims  # noqa: E402
 
@@ -84,7 +84,6 @@ NOTES = {
 }
 REF = re.compile(r'(?<![\w/])#(\d+)\b')
 LOT = re.compile(r'\bLOT-(\d{3})\b')
-LINK = re.compile(r'\]\(|https?://')  # what localize leaves of a link that may say more than its issue
 
 
 # The lines earlier steward runs generated: their refs and lots say everything they hold.
@@ -201,11 +200,9 @@ def classify(issues, pulls, lots, comments, ms):
         # a lot's plan is lots.json; elsewhere an unmapped dependency is a blocker of its own, as an unmapped capture is
         deps_lost = issue_refs.unmapped(section(body, 'Depends on')) if r is None else []
         free = list(dict.fromkeys(FREE.get(n, []) + lost.get(n, []) + deps_lost))
-        read_by_hand = n in FREE or n in EXTRA_REFS or n in NOTES or n in EXCLUDE
-        # a free-text line of the section that names no issue or lot is a blocker of its own unless it was read by hand;
-        # a link or an unmapped number always is
-        unread = [x for x in blockers_of(raw) or [] if not FOOTER.match(x)
-                  and (issue_refs.unmapped(x) or LINK.search(x) or (not read_by_hand and says_more(x)))]
+        # a line of the section that says more than its refs is a blocker of its own, an issue read by hand included:
+        # the hand tables cannot vouch for a line written after they were read
+        unread = [x for x in blockers_of(raw) or [] if says_more(x) and x not in free]
         holder = issue_claims.replay(comments.get(n, comments.get(str(n), []))).holder
         row = {'issue': n, 'title': title(n), 'lot': lot, 'milestone': mile, 'blockers': blockers, 'free': free,
                'claim': holder, 'note': NOTES.get(n)}
