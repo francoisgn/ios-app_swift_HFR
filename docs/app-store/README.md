@@ -17,13 +17,13 @@ review, nothing is changed on it.
 | Part | Where in App Store Connect | State |
 |---|---|---|
 | Submission | App Review | `WAITING_FOR_REVIEW`; release type **manual**: after approval the operator releases it by hand; no phased release |
-| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165). On 2026-12-25 [DELIVERY](../DELIVERY.md) §3 is behind: it still says that `master` has no Xcode Cloud workflow, but a push on `master` starts this one (#1023) |
+| Build | version page | **1.0.0 (3)** attached, `VALID`: Xcode Cloud run 3, workflow « Public Release », commit `b759ec1a` of `master` (#1165, [DELIVERY](../DELIVERY.md) §1 « Builds so far » and §3.1) |
 | [`fiche.json`](fiche.json) | version page and App Information, fr-FR | all nine texts and URLs identical to the file; « Nouveautés » empty, as for any first version |
 | [Review notes](#app-review-notes) | version page › App Review Information | identical to the text below; sign-in not required, no demo account |
 | App Review contact | same place | filled in: name, phone and e-mail (the details stay out of this file) |
 | Screenshots | version page | 33, all processed: `iphone-large` 8, `iphone-medium` 8, `ipad-13` 9, `duo-outer` 8; no inner-screen image for the iPhone Duo |
 | Creative assets | version page | product page header and search results asset present |
-| [App Privacy](#app-privacy) | App Privacy | **not found in the API**: see [what is left](#left-for-the-operator-to-confirm) |
+| [App Privacy](#app-privacy) | App Privacy | not in the API; read by the operator in the web interface on 2026-12-29: as [below](#app-privacy) |
 | [Age rating](#age-rating) | App Information › Age Ratings | answered, every answer as below |
 | [Other fields](#other-fields) | App Information, version page, Pricing and Availability | filled in, as below; read the per-country statuses there |
 | [« Nouveautés »](#release-notes-template) | version page, from the second version on | template |
@@ -36,26 +36,36 @@ The review notes describe four changes that build 1.0.0 (1) lacked. Their commit
 - #1121 (PR #1126): signed out, a tap on an author offers to sign in to block.
 - #1123 (PR #1127): « Signaler » on an Alerte Qualitay (guideline 1.2).
 
-### Left for the operator to confirm
+### Answered by the operator
 
-The questions on App Privacy, trader status, content rights and the inner screen are on #622.
+Asked on #622, answered on 2026-12-28 and, for App Privacy, 2026-12-29.
+
+- **Trader status** (EU Digital Services Act): **not a trader**. Not found in the API on 2026-12-25: `traderStatus`,
+  `traderStatuses`, `digitalServicesAct` and `appCompliance` under the app answer 404. Apple's OpenAPI specification (4.6.1) names traders
+  only in three per-country statuses (`TRADER_STATUS_NOT_PROVIDED`, `TRADER_STATUS_VERIFICATION_FAILED`,
+  `TRADER_STATUS_VERIFICATION_STATUS_MISSING`); none is returned for the 175 countries and regions.
+- **Content rights** (guideline 5.2.2): the forum is publicly accessible, and the client apps are developed in coordination and
+  cooperation with the forum's developers and maintainers. No written agreement is recorded in the repository: if App Review asks for a
+  proof, it comes from the operator.
+- **App Privacy**: the published answer shows « Search History » only, not linked to the user, as [below](#app-privacy).
+- **iPhone Duo inner screen**: screenshots (2007 × 2853) come with the next version, before April 2027; the version in review stays as it
+  is. Apple's [specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/), read on
+  2026-12-25: iPhone Duo screenshots are required from April 2027 for an app using the iOS 27.1 SDK or later. The page does not say
+  whether one screen is enough.
+
+### Left for the operator to confirm
 
 - **Before the release by hand**: look at Pricing and Availability, and at Business › Agreements, in the web interface. The API returns
   `CANNOT_SELL` for every country ([Other fields](#other-fields)), and what it means here is not established.
-- **App Privacy**: that the published answer is the one [below](#app-privacy). None found in the API on 2026-12-25: `dataUsages`,
-  `appDataUsages` and `appPrivacy` under the app answer 404, and Apple's OpenAPI specification (4.6.1) has only the privacy policy fields.
-- **Trader status** (EU Digital Services Act): which status is declared. None found in the API on 2026-12-25: `traderStatus`,
-  `traderStatuses`, `digitalServicesAct` and `appCompliance` under the app answer 404. The same specification names traders only in three
-  per-country statuses (`TRADER_STATUS_NOT_PROVIDED`, `TRADER_STATUS_VERIFICATION_FAILED`, `TRADER_STATUS_VERIFICATION_STATUS_MISSING`). None
-  of the three is returned for the 175 countries and regions; that says nothing of the status chosen.
 - **Age rating**: the rating the web interface shows, expected to be 16+ ([Age rating](#age-rating)).
 - **« What to Test »**: for the next TestFlight build, from the [text below](#testflight-notes), brought up to date. No build has a record,
   so it is created, not edited. It is not part of the version in review.
-- **Content rights**: the declaration is made, but App Store Connect does not show what the right to display the forum's content rests on
-  (guideline 5.2.2).
-- **iPhone Duo inner screen**: no screenshot (2007 × 2853), on the listing or in the repository. Apple's
-  [specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/), read on 2026-12-25: iPhone Duo
-  screenshots are required from April 2027 for an app using the iOS 27.1 SDK or later. The page does not say whether one screen is enough.
+
+### For the next version
+
+- **Keywords**, a proposal, not decided: replace `pc` and `mp` (very short) and `hfr` (already in the app's name). The operator decides,
+  and Apple's rules on keywords are to be read first.
+- **iPhone Duo inner screen**: the screenshots above.
 
 ## App Review notes
 
@@ -108,7 +118,9 @@ Decision (operator, 2026-12-22, #622). Policy URL: the one in `fiche.json`.
 5. Used for tracking: **No**.
 6. Check the preview (« Data Not Linked to You: Search History »), then **Publish**: an unpublished answer blocks the submission.
 
-These answers were not found in the API (2026-12-25). That the submission went through suggests they are published, not what they say.
+These answers cannot be read in the API (2026-12-25: `dataUsages`, `appDataUsages` and `appPrivacy` under the app answer 404, and Apple's OpenAPI
+specification 4.6.1 has only the privacy policy fields). The operator read the published ones in App Store Connect on 2026-12-29: « Search History » only,
+not linked to the user.
 
 Evidence: `GiphyClient` sends the search text, paging, a rating ceiling and the app's API key, with no cookie, pseudo or device
 identifier, and nothing before the first-use notice is accepted (`GifPickerModel`). The project runs no server, and SwiftSoup,
@@ -165,7 +177,7 @@ Read in App Store Connect on 2026-12-25.
 | Primary category | Social Networking |
 | Secondary category | News |
 | Copyright | filled in, in the form `2026 <name of the rights holder>` (no © sign: Apple adds it) |
-| Content rights | declared: the app uses third-party content (`USES_THIRD_PARTY_CONTENT`). The right to show it (guideline 5.2.2) is the operator's to confirm |
+| Content rights | declared: the app uses third-party content (`USES_THIRD_PARTY_CONTENT`). The right to show it (guideline 5.2.2): [the operator's answer](#answered-by-the-operator) |
 | Price | free (base region: United States) |
 | Countries and regions | all 175 selected (`available` true), and new ones added automatically; no pre-order |
 | Per-country status | the same two for all 175: `CANNOT_SELL` and `AVAILABLE_FOR_SALE_UNRELEASED_APP` (read again at 17:08 UTC). Apple's reference lists `CANNOT_SELL` without saying what it means. It may be normal before a first release, but nothing confirms it: a released app of the same account returns `AVAILABLE` alone, and no other unreleased app was there to compare |
