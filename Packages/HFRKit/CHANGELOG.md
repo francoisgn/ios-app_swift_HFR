@@ -14,6 +14,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   shape names a message of the page's topic (#1176, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
+- `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were
+  made on, another storage thread's (#1203, upstream).
+- `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
+  protocol requirement with a default (the same content) (#1203, upstream).
 
 ### Changed
 
@@ -22,7 +26,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   so in a note under the default line; no code change (#1207, #1209, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
-  `MPStorageSyncCopy()` still makes an empty copy (#1160, upstream) — persisted format: the field is optional, a copy
+  `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
   saved before decodes unchanged.
 
 ### Fixed
@@ -30,8 +34,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `MPStorageSync`: a new or another storage thread is no longer merged against the old thread's document, which removed
   from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
   thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local
-  edits: both sides' items are kept, and what was removed here stays removed (#1160, upstream).
-- `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1160, upstream).
+  edits: both sides' items are kept, and what was removed here stays removed (#1203, upstream).
+- `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
+  held by the other thread; the further one is kept (#1217, upstream).
+- `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 
 ## [1.0.1] - 2026-12-25
 
