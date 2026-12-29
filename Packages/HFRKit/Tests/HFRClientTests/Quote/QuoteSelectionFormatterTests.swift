@@ -225,20 +225,32 @@ struct QuoteSelectionFormatterTests {
         )
     }
 
+    @Test("[code] and [cpp]: bolding never cuts a colour or a spoiler tag, their text is bolded", arguments: [
+        ("[cpp][#ff0000]offre[/#ff0000][/cpp]", "ff", "[cpp][#ff0000]o[b]ff[/b]re[/#ff0000][/cpp]"),
+        ("[code][spoiler]oil[/spoiler][/code]", "oil", "[code][spoiler][b]oil[/b][/spoiler][/code]")
+    ])
+    func colourAndSpoilerStayTags(source: String, selection: String, expected: String) {
+        let prefill = "[quotemsg=1,2,3]\(source)[/quotemsg]\n"
+        #expect(format(prefill, selection, bold: true) == "[quotemsg=1,2,3]\(expected)[/quotemsg]\n")
+    }
+
     // MARK: - Bounded work (#1242)
 
-    /// Prefills `count` repeats long, of text a member can post, each with a selection that bolds nothing in it.
+    /// Prefills `count` repeats long, of text a member can post, each with a selection that bolds nothing in it. The two
+    /// shapes that load the forward passes are longer (16x and 8x): at 1,000 and 4,000 repeats, a pass that starts over
+    /// at each step stays under the allowance.
     private static func shapes(_ count: Int) -> [(prefill: String, selection: String)] {
         func one(_ text: String) -> String { "[quotemsg=1,2,3]\(text)[/quotemsg]\n" }
-        func repeated(_ text: String) -> String { String(repeating: text, count: count) }
+        func repeated(_ text: String, _ times: Int = count) -> String { String(repeating: text, count: times) }
         return [
             (one(repeated("[fixed]")), "absent"),
             (one(repeated("[code=c]")), "absent"),
-            (one(repeated("[fixed]x[/fixed]")), "absent"),
+            // Many closed blocks: each opening looks for its close from where the last one did (`pairs`).
+            (one(repeated("[fixed]x[/fixed]", count * 16)), "absent"),
             (one("[cpp]" + repeated("a[1] [b]") + "[/cpp]"), "absent"),
             (one("x") + repeated("[quotemsg=1,2,3]"), "absent"),
-            // Found in every tag, so each occurrence is checked against the tags.
-            (one(repeated("[a]")), "a")
+            // Found in every tag, so each occurrence is checked against the tags, from the last one reached (`visibleRange`).
+            (one(repeated("[a]", count * 8)), "a")
         ]
     }
 

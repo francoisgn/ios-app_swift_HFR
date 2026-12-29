@@ -50,9 +50,9 @@ Code in `Sources/HFRClient/Quote/`, tests in `Tests/HFRClientTests/Quote/`.
   - `[fixed]` and `[code=<lang>]` show every bracket (`R1739a`). With bolding they all stay tags, since the `[b]` it
     adds would be shown as text: a selection holding a bracket is not bolded. One holding none still is, as before and
     as legacy did, although its `[b]` is shown as text there.
-  - In `[code]` and `[cpp]`, `[*]` and the `b`, `i`, `u`, `strike`, `url`, `email`, `img`, `quote` and `quotemsg` tags
-    stay tags; any other bracket is text (`a[1]`). An index written like one of them (`a[i]`, `a[b]`) is therefore not
-    found. This is a cautious choice: `[url]` in `[cpp]` (`R1739a`) and `[b]` in `[code]` (`R443j`) are captured as
+  - In `[code]` and `[cpp]`, `[*]`, the colours (`[#ff0000]`, 3 or 6 hex digits) and the `b`, `i`, `u`, `strike`, `url`,
+    `email`, `img`, `quote`, `quotemsg` and `spoiler` tags stay tags; any other bracket is text (`a[1]`). An index written
+    like one of them (`a[i]`, `a[b]`) is therefore not found. This is a cautious choice: `[url]` in `[cpp]` (`R1739a`) and `[b]` in `[code]` (`R443j`) are captured as
     rendered, the others are not, and `BBCodeRenderer` renders only `[b]` in `[code]` and shows it as text in `[cpp]`.
   - A block that holds the opening tag of `[fixed]`, `[cpp]` or `[code]` is not read this way: HFR may render it another
     way (`R443n`). Nor is an upper-case block tag (`[B]` is text, `R443n`).

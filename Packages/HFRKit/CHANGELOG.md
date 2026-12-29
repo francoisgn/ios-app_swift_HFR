@@ -40,8 +40,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
 - `QuoteSelectionFormatter`: an excerpt that shows brackets (a line of a `[fixed]` or code block) is found, so the
-  whole prefill no longer stays; in `[code]` and `[cpp]`, the usual inline, link and quote tags stay tags. Quote blocks
-  are read in one pass, so unclosed openings in a message no longer freeze the caller (#1262, upstream).
+  whole prefill no longer stays; in `[code]` and `[cpp]`, the usual inline, link, colour, spoiler and quote tags stay
+  tags. Quote blocks are read in one pass, so unclosed openings in a message no longer freeze the caller (#1262,
+  upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 
 ## [1.0.1] - 2026-12-25

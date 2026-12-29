@@ -175,14 +175,21 @@ public enum QuoteSelectionFormatter {
 
     private static let rawNames: Set<Substring> = ["fixed", "cpp", "code"]
 
-    private static let knownTags: Set<String> = ["b", "i", "u", "strike", "url", "email", "img", "quote", "quotemsg"]
+    private static let knownTags: Set<String> = [
+        "b", "i", "u", "strike", "url", "email", "img", "quote", "quotemsg", "spoiler"
+    ]
 
-    /// Whether `bracket` is written as an inline, link, image, list-item or quote tag (HFR-PROTOCOL §6c, `R443`):
-    /// `[*]`, or a name of ``knownTags`` in any letter case, closing or not, with or without a `=…` on one line.
+    /// Whether `bracket` is written as an inline, link, image, list-item, colour, spoiler or quote tag (HFR-PROTOCOL §6c,
+    /// `R443`): `[*]`, a name of ``knownTags`` in any letter case, closing or not, with or without a `=…` on one line, or
+    /// `#` and 3 or 6 hex digits, closing or not (`[#ff0000]`).
     private static func isKnownTag(_ bracket: Substring) -> Bool {
         let inner = bracket.dropFirst().dropLast()
         if inner == "*" { return true }
         let tag = inner.hasPrefix("/") ? inner.dropFirst() : inner
+        if tag.first == "#" {
+            let digits = tag.dropFirst()
+            return (digits.count == 3 || digits.count == 6) && digits.allSatisfy { $0.isASCII && $0.isHexDigit }
+        }
         let name = tag.prefix { $0 != "=" }
         return knownTags.contains(name.lowercased()) && !tag.dropFirst(name.count).contains(where: \.isNewline)
     }
