@@ -8,17 +8,18 @@ import SwiftSoup
 
 /// Turns the raw content of a message block into the display-independent `MessageContent` of ADR 0006:
 /// sanitized HTML rendered from a new allow-listed tree, the signature split out, and the typed lists of images,
-/// smileys and links the app reads instead of re-parsing.
+/// smileys, links, embeds and quotes the app reads instead of re-parsing.
 ///
 /// Port of the content part of `LinkItem.toHTML:isMP:` (`LinkItem.m:72-74, 96-141, 163-247, 265-269`), which rewrote
 /// libxml2's serialization with regexes and inserted the result unescaped into the web view (audit C §4.2, quirks 1–3).
 /// Policy and display modes (`display_images`, `display_sig`, `embedded_videos`, blacklist quotes) stay app-side; the
-/// video embeds come from `MessageEmbedDetector` (LOT-035), whatever the settings.
+/// video embeds come from `MessageEmbedDetector` (LOT-035) and the quotes from `MessageQuoteAnalyzer` (LOT-032), whatever the
+/// settings, both read on the output tree: a message is parsed once (#803).
 public enum MessageContentNormalizer {
     /// Normalizes `MessageBlock.contentHTML`; `page` resolves relative and fragment-only links (the forum root by default).
     /// Only a backend failure throws.
     public static func normalize(contentHTML: String, relativeTo page: URL = HFRURL.base) throws(ParsingError) -> MessageContent {
-        guard let body = (try? SwiftSoup.parseBodyFragment(contentHTML))?.body() else { throw .malformedDocument }
+        let body = try HTMLDocumentLoader.body(ofFragment: contentHTML)
         return try normalize(body, relativeTo: page)
     }
 
@@ -144,9 +145,9 @@ public enum MessageContentNormalizer {
                 // A signature span without content (or with dropped content only) is no signature.
                 signatureHTML = text.isEmpty ? nil : text
             }
-            let embeds = try MessageEmbedDetector.embeds(inNormalizedHTML: html)
             return MessageContent(
-                html: html, signatureHTML: signatureHTML, images: images, smileys: smileys, links: links, embeds: embeds
+                html: html, signatureHTML: signatureHTML, images: images, smileys: smileys, links: links,
+                embeds: MessageEmbedDetector.embeds(in: main), quotes: MessageQuoteAnalyzer.quotes(in: main)
             )
         }
 

@@ -33,7 +33,7 @@ struct AboutView: View {
             // #1120: the app's own policy and support pages (App Review guideline 5.1.1(i)), signed in or out.
             ThemedSection("Aide et confidentialité") {
                 ForEach(AppWebPage.allCases, id: \.self) { page in
-                    Button { open(page) } label: {
+                    Button { open(page.action(defaultBrowser: opensInDefaultBrowser)) } label: {
                         HStack {
                             Label(page.title, systemImage: page.symbol).foregroundStyle(Color.primary)
                             Spacer()
@@ -56,16 +56,18 @@ struct AboutView: View {
             } footer: {
                 Text("Les sujets de l'app sur le forum, ouverts dans l'app.")
             }
-            // LOT-159 (operator 2026-11-24): legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the row.
+            // LOT-159, #1128: legacy's contact block (`credits.html:7-12` @ 87fe0d1c), its sentence above the rows.
             ThemedSection("Nous contacter") {
                 Text(AboutContact.notice).scaledFont(.footnote).foregroundStyle(.secondary)
-                Button { model.openForumContact() } label: {
-                    HStack {
-                        Label(AboutContact.forumTitle, systemImage: "bubble.left.and.text.bubble.right")
-                            .foregroundStyle(Color.primary)
-                        Spacer()
-                        MenuRowChevron()
+                ForEach(AboutContact.allCases, id: \.self) { contact in
+                    Button { open(contact.action(defaultBrowser: opensInDefaultBrowser)) } label: {
+                        HStack {
+                            Label(contact.title, systemImage: contact.symbol).foregroundStyle(Color.primary)
+                            Spacer()
+                            MenuRowChevron()
+                        }
                     }
+                    .accessibilityHint(contact.hint)
                 }
             }
             Section {
@@ -91,8 +93,10 @@ struct AboutView: View {
         .webLinkOpener($external)
     }
 
-    private func open(_ page: AppWebPage) {
-        page.action(defaultBrowser: services.settings.opensLinksInDefaultBrowser()).open(in: $external, openURL: openURL)
+    private var opensInDefaultBrowser: Bool { services.settings.opensLinksInDefaultBrowser() }
+
+    private func open(_ action: WebLinkAction) {
+        action.open(in: $external, openURL: openURL)
     }
 }
 
