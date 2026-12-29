@@ -10,7 +10,8 @@ public protocol MPStorageItem: Sendable, Hashable, Codable {
     var storageKey: String { get }
     /// Creation date when the wire shape has one; compared with tombstone dates.
     var storageDate: Date? { get }
-    /// The copy a merge keeps when both sides changed the item differently, or nil for the default rule.
+    /// The copy a merge keeps when both sides changed the item differently, or nil for the default rule. In a
+    /// `MPStorageMerge.rebase`, it also decides when this side changed nothing and the other document's copy differs.
     static func conflictWinner(mine: Self, other: Self) -> Self?
     /// Whether this copy, met in another document, says nothing `ancestor` did not: a removal of `ancestor` then covers it.
     func saysNothingNew(since ancestor: Self) -> Bool
