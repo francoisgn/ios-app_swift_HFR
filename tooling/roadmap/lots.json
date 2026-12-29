@@ -2144,7 +2144,7 @@
 {
 "lot": "LOT-161",
 "star": false,
-"scope": "Release pipeline: archive and TestFlight upload",
+"scope": "Release pipeline: from a promotion to a build in App Store Connect",
 "module": "App",
 "diff": "medium",
 "model": "Opus → Fable",
@@ -2200,7 +2200,7 @@
 {
 "lot": "LOT-165",
 "star": false,
-"scope": "App Store submission",
+"scope": "App Store submission and release of HFR β",
 "module": "App",
 "diff": "medium",
 "model": "Opus → Fable",

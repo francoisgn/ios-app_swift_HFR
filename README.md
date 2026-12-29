@@ -111,7 +111,7 @@ Progress on **2026-12-15**. Phases 0 to 2 prepared the port; the milestones M1 t
 | 🟠 | 🏁 **M4** · Final version | MPStorage sync, notifications, compliance, accessibility, App Store | `█████████░ 95 %` | 35 of 37 |
 | ⚪ | 🧪 **M5** · UX evolutions | The options and features not taken yet | `░░░░░░░░░░ 4 %` | 1 of 26 (LOT-176 dropped) |
 
-🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), then the App Store submission, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)). M1 and M2 also have exit checks (the first TestFlight build, hand checks) that are not lots; the first one waits for LOT-161. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
+🟢 done · 🟠 in progress · ⚪ on hold. What is left of M4: closing the release pipeline, LOT-161 ([#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)), and the App Store release, LOT-165 ([#220](https://github.com/francoisgn/ios-app_swift_HFR/issues/220)): 1.0.0 was submitted to App Review on 2026-12-24. M1 and M2 also have exit checks (the first TestFlight build, out since 2026-12-23, and hand checks) that are not lots. The former boards [#132](https://github.com/francoisgn/ios-app_swift_HFR/issues/132) (M1) and [#261](https://github.com/francoisgn/ios-app_swift_HFR/issues/261) (M2 to M5) are snapshots (#132 on 2026-12-01, #261 on 2026-12-09), not rebuilt since.
 
 <p align="center">
   <img src="docs/assets/roadmap-milestones.svg" alt="HFR β milestones: M1 MVP, then M2 read and reply complete on the Mac lane and M3 engine complete on the cloud lane, both leading to M4 final version, then M5 UX evolutions on hold; below, the life of a lot from todo (ready, blocked, triage) through ongoing (claimed, draft PR, review wanted, changes requested, approved) to done (merged, issue closed, docs up to date)" width="100%">
@@ -164,7 +164,7 @@ In the background, the app also reads the unread count and notifies of new priva
 
 - **Tests, `tooling/` and `scripts/`** check the engine: the parsers run on real, anonymized forum pages and are compared with the reference results of the legacy app, Super HFR+, which lives in another repository.
 - **`.github/workflows/`** runs lint, tests and security scans once a pull request is ready.
-- **Outside the repository**: `HFRNetwork` talks over HTTPS to forum.hardware.fr and to community and media services (quality alerts, image hosting, GIF search); Xcode Cloud is the documented path from the `beta` branch to TestFlight ([DELIVERY](docs/DELIVERY.md)).
+- **Outside the repository**: `HFRNetwork` talks over HTTPS to forum.hardware.fr and to community and media services (quality alerts, image hosting, GIF search); Xcode Cloud builds the `beta` branch for TestFlight and `master` for the App Store ([DELIVERY](docs/DELIVERY.md)).
 
 Boundaries are enforced by `Package.swift` and checked in CI. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [decision records](docs/adr/).
 
@@ -216,7 +216,7 @@ Every piece of the migration follows the same loop:
 | [docs/agents/](docs/agents/) | Agent process: parallel sessions, review rounds, lessons |
 | [docs/audit/](docs/audit/README.md) · [docs/research/](docs/research/) | Reference material: the legacy audit and its open questions, external comparisons |
 | [docs/migration/GAP-LEGACY-VS-SWIFT.md](docs/migration/GAP-LEGACY-VS-SWIFT.md) | Gap report legacy app vs HFR β (M1–M4), one row per feature: the record of the parity work, no longer a target for the UI; images in `docs/assets/gap-legacy-vs-swift-*.png` |
-| [docs/DELIVERY.md](docs/DELIVERY.md) | Branch model A (`dev-swift` → `beta` → `master`), promotions, TestFlight through Xcode Cloud and its secrets |
+| [docs/DELIVERY.md](docs/DELIVERY.md) | Branch model A (`dev-swift` → `beta` → `master`), promotions, TestFlight and App Store builds through Xcode Cloud, secrets, the `app-publish` skill of each step |
 | [docs/migration/EZZZ-CUTOVER.md](docs/migration/EZZZ-CUTOVER.md) | Historical runbook of the 2026-10-27 move to `ezzz/HFRnow`, left on 2026-12-11 ([ADR 0016](docs/adr/0016-independent-repository-branch-model-a.md)) |
 
 ## Quick start
