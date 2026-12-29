@@ -13,7 +13,12 @@ One outcome per issue (AGENTS.md §7, harness METHODOLOGY §4):
 An issue that already carries `status: on-hold` or `status: needs-decision` beside `blocked` gets no outcome.
 Blockers are read from the issue's own `### Blocked by` and `### Depends on` sections, its "Blocked by" sentences, its
 lot's `Depends on` cell (lots.json) and the open captures that want it; FREE lists the external blockers read by hand.
-Every line of a `### Blocked by` section that says more than its refs is kept, issues read by hand included.
+A line of a `### Blocked by` section that says more than its refs is written in the `blocked` lines, or quoted (cut at 160
+characters) in the question when every issue named is closed, issues read by hand included; an `on-hold` outcome writes its
+decision only, and the question about a blocker closed without being done does not quote it.
+Not counted as saying more, unless the line holds a URL or an unmapped `ezzz/HFRnow#N`: refs and `LOT-N`, separators and
+`and`/`et`, every word of a parenthesised note that names a `#N` or `LOT-N`, a note of one word with no `/` or `:`, a
+`dependencies not done:` prefix, and the whole of a line that starts with `none`.
 The table and the plan write `francoisgn/ios-app_swift_HFR#N`: below a copy notice, a bare `#N` would be read as an ezzz/HFRnow number.
 The JSON plan is what the apply step (ezzz/HFRnow#835 part 4) runs after the operator's go; it is never committed.
 """
@@ -202,7 +207,8 @@ def classify(issues, pulls, lots, comments, ms):
         free = list(dict.fromkeys(FREE.get(n, []) + lost.get(n, []) + deps_lost))
         # a line of the section that says more than its refs is a blocker of its own, an issue read by hand included:
         # the hand tables cannot vouch for a line written after they were read
-        unread = [x for x in blockers_of(raw) or [] if says_more(x) and x not in free]
+        unread = [x for x in blockers_of(raw) or []
+                  if (says_more(x) or issue_refs.unmapped(x) or '://' in x) and x not in free]
         holder = issue_claims.replay(comments.get(n, comments.get(str(n), []))).holder
         row = {'issue': n, 'title': title(n), 'lot': lot, 'milestone': mile, 'blockers': blockers, 'free': free,
                'claim': holder, 'note': NOTES.get(n)}

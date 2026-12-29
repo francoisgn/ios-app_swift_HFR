@@ -1057,6 +1057,15 @@ class ClassifyKeepsEveryBlocker(unittest.TestCase):
             row = self.rows(issues[0], issue(220), issues[2])[271]
             self.assertEqual((row["outcome"], row["blocked_by"]), ("blocked", ["#220", line]))
 
+    def test_a_note_that_names_a_ref_hides_no_unmapped_number_and_no_url(self):
+        for line in ("#220 (LOT-057, ezzz/HFRnow#28)", "#220 (see #12, https://example.com/decision)"):
+            body = f"### Blocked by\n\n- #220\n- {line}\n"
+            for n in (70, 271):  # 271 is read by hand
+                issues = [issue(n, labels=["status: blocked"], body=body)] + [issue(x, "closed") for x in (12, 220, 262)]
+                row = self.rows(*issues)[n]
+                self.assertEqual(row["outcome"], "needs-decision", (n, line))
+                self.assertIn(line, row["question"], (n, line))
+
     def test_a_number_under_both_sections_is_written_once(self):
         body = COPY + "### Blocked by\n\n- #28\n\n### Depends on\n\n- #28\n"
         self.assertEqual(self.rows(issue(70, labels=["status: blocked"], body=body))[70]["blocked_by"], ["ezzz/HFRnow#28"])
