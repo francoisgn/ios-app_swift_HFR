@@ -35,10 +35,9 @@ A dependency change in `HFRKit` re-resolves and commits this project's `Package.
 xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 ```
 
-Release to TestFlight (maintainer's Mac): `scripts/release-testflight.sh --version X.Y --build N --dry-run`, then `--upload`
-([LOT-161](../docs/lots/LOT-161-release-pipeline.md); credentials stay outside the repository). The internal beta is the
-configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-GLASS-H as in Debug and Release, product name « HFR Beta »),
-released with `scripts/release-testflight.sh --beta`.
+TestFlight and App Store builds come from Xcode Cloud, on a promotion to `beta` or `master` ([DELIVERY](../docs/DELIVERY.md)).
+`scripts/release-testflight.sh` is a fallback from the maintainer's Mac ([LOT-161](../docs/lots/LOT-161-release-pipeline.md)). The TestFlight build is the
+configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-GLASS-H as in Debug and Release, product name « HFR Beta »).
 
 The app has one identity in every configuration (Debug, Release, Beta; [ADR 0018](../docs/adr/0018-one-app-identity.md)): bundle id
 `com.francois-g.hfrbeta` (tests `com.francois-g.hfrbeta.tests`), team `6CG7VUW5Q9`, display name « HFR β », the App Store

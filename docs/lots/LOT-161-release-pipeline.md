@@ -1,10 +1,26 @@
-# LOT-161 — Release pipeline: archive and TestFlight upload
+# LOT-161 — Release pipeline: from a promotion to a build in App Store Connect
 
-- **Module:** App (tooling: `scripts/release-testflight.sh`)
+- **Module:** App (Xcode Cloud, `App/ci_scripts/ci_post_clone.sh`; fallback `scripts/release-testflight.sh`)
 - **Difficulty / model:** medium · Opus 5.5 → Fable (AGENTS.md §6)
-- **Issue:** [ezzz/HFRnow#251](https://github.com/ezzz/HFRnow/issues/251)
+- **Issue:** [#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216) (copied from ezzz/HFRnow#251: a `#251` below is that issue, and other bare numbers in passages dated before 2026-12-11 are ezzz/HFRnow's)
 - **Inputs:** [LOT-080](LOT-080-app-target.md) (app target, scheme `SwiftHFR`) · [LOT-160](LOT-160-privacy-manifest.md) (manifest,
   export compliance) · [ADR 0007](../adr/0007-third-party-api-keys.md) (keys outside the repository) · [ADR 0012](../adr/0012-app-project-file-strategy.md)
+
+## Present scope (2026-12-29)
+
+HFR β ships through **Xcode Cloud** on a branch promotion, for TestFlight (`beta`) and for the App Store (`master`), under one identity ([ADR 0018](../adr/0018-one-app-identity.md)). The branches, workflows, secrets, steps and the `app-publish` skill behind each step are in [DELIVERY](../DELIVERY.md), and only there. The submission to App Review is [LOT-165](LOT-165-app-store-submission.md).
+
+| Part | State |
+|---|---|
+| Identity, `Beta` configuration, signing by Xcode Cloud | done (#1006, #1020) |
+| « TestFlight (beta) » | done: builds 1.0.0 (1), (2) and (4) |
+| « Public Release » | done: build 1.0.0 (3), submitted on 2026-12-24 |
+| A new build reaches the internal group by itself | not established: build 1 was attached by hand, build 4 was not in the group on 2026-12-28 ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023)) |
+| `scripts/release-testflight.sh` | a fallback, never used for an upload. Its follow-ups are [#760](https://github.com/francoisgn/ios-app_swift_HFR/issues/760) and [#1109](https://github.com/francoisgn/ios-app_swift_HFR/issues/1109) |
+
+Version and build numbers: the project sets the version, Xcode Cloud the build ([DELIVERY §1](../DELIVERY.md#1-branches)). The numbering rules below are the script's.
+
+**Everything below describes the fallback script and records how the lot was built.** It is not the way a build ships.
 
 ## Legacy sources
 Read-only, ezzz/HFRnow `master` @ `21173e77`:
@@ -17,7 +33,7 @@ Read-only, ezzz/HFRnow `master` @ `21173e77`:
   the last legacy tag is `build#30`, but the project file went on to 4.0.3 (36).
 
 ## Behaviour
-One Mac script, run by the maintainer (no `workflow_dispatch`: workflows only run from the legacy default branch, ADR 0010).
+One Mac script, run by the maintainer. It dates from the time when the repository was hosted on ezzz/HFRnow (ADR 0010, superseded).
 
 ```sh
 scripts/release-testflight.sh --version 1.0.0 --build 1 --dry-run [--unsigned]   # stops before the upload
@@ -67,7 +83,7 @@ that bundle id is installed; nothing is sent to Apple). Before the first signed 
 project in Xcode once with the team's account, or download it from the developer portal) or sets `HFR_ALLOW_PROVISIONING_UPDATES=1`.
 The script never edits `project.pbxproj` nor the operator's signing settings: the version and build exist only in the archive.
 
-### Version and build rule — OPEN QUESTION (operator)
+### Version and build rule (settled 2026-12-23; the question is kept as a record)
 App Store Connect refuses a version lower than the last one on the App Store and a build number already used for that version.
 The highest legacy values found are 4.0.3 (36) (above); what App Store Connect actually holds is only visible to the operator
 (TestFlight tab of the app record), and that is the real floor.
@@ -89,7 +105,7 @@ A keeps one monotonic counter, so a TestFlight crash report or a tester's "build
 App Store Connect but makes legacy build 1–36 and SwiftHFR build 1–36 ambiguous. Asked on #251; the script enforces only what is
 certain (numeric values, version above 4.0.3) until the operator decides, then this section records the rule.
 
-After an upload (by hand, operator-confirmed): record the version and build on #251 or the PR, paste the release notes in
+After an upload by the script (by hand, operator-confirmed): record the version and build on #216, paste the release notes in
 TestFlight ("What to Test"), tag the commit `swifthfr-<version>-<build>` and push the tag (the next release notes start from it).
 
 ### Release notes template
@@ -203,7 +219,7 @@ tester; create the internal testing group with ezzz and the operator. The operat
 2. Operator: `scripts/release-testflight.sh --beta --version 1.0.0 --dry-run` on `dev-swift` = `origin/dev-swift`, clean tree
    (signed archive and export; nothing uploaded, counter untouched).
 3. Operator only, confirmed: `scripts/release-testflight.sh --beta --version 1.0.0 --upload`, type `upload beta com.francois-g.hfrbeta 1.0.0 (N)`. Then
-   record the build on #251, add the build to the internal group if it is not automatic, paste the notes in "What to
+   record the build on #216, add the build to the internal group if it is not automatic, paste the notes in "What to
    Test", tag `swifthfr-beta-1.0.0-N` (operator-confirmed push).
 
 ### Known limits of the beta id
