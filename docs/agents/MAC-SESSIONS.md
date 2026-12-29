@@ -31,7 +31,7 @@ You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo franco
 - Write captures (✍️ in #270) send something to the forum. Pre-approved for this session: WRITE_CAPTURES = private-only, which means MP flows between the operator's two own accounts, as the LOT-001 checklist allows. Any ✍️ capture that writes publicly (a post, a new topic, an alert, a vote, a flag, an upload) is SKIPPED and listed in the report. The operator may edit WRITE_CAPTURES here before pasting: none, private-only, or a list of issue numbers.
 - Follow AGENTS.md (§0 guardrails, §3 ground rules), docs/agents/ORCHESTRATION.md, REVIEW-ROUNDS.md, LESSONS.md and docs/FIXTURES.md. They win over this prompt if they conflict. In that case, follow them and say so in the report.
 - Never @mention anyone in GitHub text (it sends e-mails). Write people's names without the @.
-- Numbers: inside an issue copied from ezzz/HFRnow (#270 is one), `#N` is still the ezzz/HFRnow number. Translate it with `issue-map.json` (branch `tracker-archive`) and check the title before you read, claim or comment; a number missing from the map has no issue here.
+- Numbers: inside an issue copied from ezzz/HFRnow (#270 is one), `#N` in the copied description is an ezzz/HFRnow number; in comments since 2026-12-11 it is this repository's. Translate an ezzz/HFRnow one with `issue-map.json` (branch `tracker-archive`) and check the title before you read, claim or comment; a number missing from the map has no issue here.
 - Tokens are scarce: read only the files you need, keep tool output short (filter xcodebuild and test logs to errors and the final status), and do not re-read what you already read.
 - Stop conditions: the capture backlog (#270 tiers 1 to 4) is done or only blocked items are left; or 6 hours have passed; or the CI is red on dev-swift for a reason outside your work (report it, do not fix it); or a request budget or HFR answer looks abnormal (a 403, a captcha, a ban message): stop all HFR traffic at once and report.
 
@@ -94,7 +94,7 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 ## 0. Autonomy contract
 - The operator is NOT watching. Never stop to ask a question. When something needs the operator's decision, post it on the issue concerned ("Decision needed (operator)") and move on.
 - Follow AGENTS.md, docs/agents/ORCHESTRATION.md, REVIEW-ROUNDS.md and LESSONS.md. Never @mention anyone in GitHub text.
-- Inside an issue copied from ezzz/HFRnow, `#N` is still the ezzz/HFRnow number: translate it with `issue-map.json` (branch `tracker-archive`) and check the title before you act on it.
+- Inside an issue copied from ezzz/HFRnow (#795 is one), `#N` in the copied description is an ezzz/HFRnow number; in comments since 2026-12-11 it is this repository's. Translate an ezzz/HFRnow one with `issue-map.json` (branch `tracker-archive`) and check the title before you act on it.
 - Keep tool output short (filter build and test logs to errors and the final status).
 - Stop when every unticked box of #795 has been tried or set aside, or after 3 hours.
 
@@ -106,6 +106,7 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 
 ## 2. Run the checks (the app on the iOS 27 simulator, and on an iOS 26 one since the minimum is 26, #917; then a device if one is connected)
 - Run every line a simulator can prove. A line that needs a device is run only if one is connected; one that needs the operator's judgement is not decided for them. Leave those unticked and list them in the report.
+- On a physical device, never uninstall the app, erase or sign out an account, erase app data, or change the Apple ID, iCloud or system settings. A line that needs one of these stays unticked and is listed for the operator, who does it.
 - Build once from the current dev-swift head (Debug, simulator), install, then run every check that uses this build in a row; that is what will ship. Group checks by screen to save launches. Record the build SHA and, for each check, the merge commit it covers.
 - A check that fails on the head is reproduced on a build at the SHA of the merge it covers before anything is blamed or reverted: if it passes there, a later merge broke it, so find that merge (`git bisect` between the two) and name it instead.
 - For each check: the steps from its line and the issue it names, what you saw, and a screenshot saved under `docs/assets/checks/<issue>-<n>.png` (light mode; dark mode and Dynamic Type XL too when the issue asks). Never commit a screenshot that shows a real pseudo, a private message or a cookie. Use the operator's fixture accounts and fixture MP threads only.
@@ -122,4 +123,5 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 ## 4. Housekeeping and report
 - Erase the simulator content you created (`xcrun simctl erase` on clones only), remove worktrees and DerivedData you made, and leave the checkout on dev-swift, clean.
 - No report comment on a tracker issue: each result is already on its issue. Print the report in the terminal (each check → pass or fail, the fixes merged, the issues opened, the reverts, the decisions needed), then put what is still open for the others into the description of the open `[SwiftHFR] Sessions sync` issue (#1225 on 2026-12-29), by its own rules: rewritten in place, no comment. Both sessions keep this description together (operator, 2026-12-29, the rules of #1225): each rewrites it in place and re-reads it just before, so this edit needs no confirmation. Leave the other sessions' lines as they are.
+- Last, give the claim back, even with boxes left unticked: comment `/release mac/verify-merges` on #795.
 ```
