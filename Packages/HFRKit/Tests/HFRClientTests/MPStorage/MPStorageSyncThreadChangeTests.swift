@@ -200,7 +200,9 @@ struct MPStorageSyncThreadChangeTests {
         let base = try MPStorageCodec.encodeForWriting(try Self.document(1, 2))
         let pending = hasEdit ? try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3)) : nil
         let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(4))
-        let device = Device(forum: forum, copy: MPStorageSyncCopy(post: post, base: base, basePost: nil, pending: pending))
+        let device = Device(forum: forum, copy: MPStorageSyncCopy(
+            post: post, confirmedPost: nil, base: base, basePost: nil, pending: pending
+        ))
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: true))
         let expected = hasEdit ? Items(1, 2, 3, 4) : Items(1, 2, 4)
         #expect(try await device.shown() == expected)
@@ -211,7 +213,9 @@ struct MPStorageSyncThreadChangeTests {
     func aBaseOfUnknownThreadUnchangedWritesNothing() async throws {
         let document = try Self.document(1, 2)
         let forum = try MergingMPStorageForum(thread: Self.old, holding: document)
-        let copy = MPStorageSyncCopy(post: Self.old, base: try MPStorageCodec.encodeForWriting(document), basePost: nil)
+        let copy = MPStorageSyncCopy(
+            post: Self.old, confirmedPost: nil, base: try MPStorageCodec.encodeForWriting(document), basePost: nil
+        )
         let device = Device(forum: forum, copy: copy)
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(await forum.writes == 0)
@@ -231,7 +235,8 @@ extension MPStorageSyncThreadChangeTests {
     func aPendingRemovalIsNotUndone(basePost: Int?, failsFirst: Bool) async throws {
         let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(1, 2, 4))
         var device = Device(forum: forum, copy: MPStorageSyncCopy(
-            post: Self.old, base: try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3)), basePost: basePost,
+            post: Self.old, confirmedPost: nil, base: try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3)),
+            basePost: basePost,
             pending: try MPStorageCodec.encodeForWriting(try Self.document(1, 3))
         ))
         if failsFirst {
@@ -261,7 +266,9 @@ extension MPStorageSyncThreadChangeTests {
     @Test("A base without a 0.1 entry is not carried over: the forum's document is adopted", arguments: [9, nil])
     func aBaseWithoutAWritableEntryIsReplaced(basePost: Int?) async throws {
         let forum = try MergingMPStorageForum(thread: Self.old, holding: try Self.document(1))
-        let device = Device(forum: forum, copy: MPStorageSyncCopy(post: Self.old, base: #"{"data":[]}"#, basePost: basePost))
+        let device = Device(forum: forum, copy: MPStorageSyncCopy(
+            post: Self.old, confirmedPost: nil, base: #"{"data":[]}"#, basePost: basePost
+        ))
         #expect(try await device.sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(await device.persistence.stored.pending == nil)
         #expect(try await device.shown() == Items(1))

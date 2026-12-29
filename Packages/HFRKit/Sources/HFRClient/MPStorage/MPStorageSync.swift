@@ -163,7 +163,8 @@ public actor MPStorageSync {
             } catch {
                 throw .transport(error)
             }
-            copy.post = snapshot.location.post
+            // `create` returns a thread its search found, so it is proven like one `locate` finds.
+            (copy.post, copy.confirmedPost) = (snapshot.location.post, snapshot.location.post)
             copy.lastSearch = nil
             adopt(snapshot, into: &copy, now: now)
             try await persistence.save(copy)
@@ -193,20 +194,27 @@ public actor MPStorageSync {
         return true
     }
 
-    /// The forum copy: the cached thread, or, when it is unknown or not this account's (`notAddressed`; `editLinkMissing`,
-    /// another member's thread with the storage subject, #1200 P1), the thread the MP list shows, cached in `copy`. Nil
-    /// when the list ends without one: the cached id is then dropped, not the base nor its thread, which may be found again.
+    /// The forum copy: the cached thread, or, when it is unknown or not the account's storage (`notAddressed`;
+    /// `editLinkMissing`, another member's thread with the storage subject, #1200 P1; `otherRecipient`, the account's own
+    /// message to another member, #1260), the thread the MP list shows, cached in `copy`. Nil when the list ends without
+    /// one: the cached id is then dropped, not the base nor its thread, which may be found again.
+    ///
+    /// A cached thread whose form names nobody, and that no search returned yet, may be another member's conversation cached by
+    /// an earlier version: the MP list decides, once, and `confirmedPost` keeps the answer.
     private func locate(_ copy: inout MPStorageSyncCopy) async throws(MPStorageSyncError) -> MPStorageSnapshot? {
         do throws(MPStorageTransportError) {
             if let post = copy.post {
                 do throws(MPStorageTransportError) {
-                    return try await remote.read(post: post)
-                } catch .notAddressed, .editLinkMissing {
-                    copy.post = nil
+                    let snapshot = try await remote.read(post: post)
+                    if snapshot.namesRecipient { copy.confirmedPost = post }
+                    if copy.confirmedPost == post { return snapshot }
+                } catch .notAddressed, .editLinkMissing, .otherRecipient {
+                    // Not the storage: searched again below.
                 }
+                (copy.post, copy.confirmedPost) = (nil, nil)
             }
             guard let post = try await remote.findThread() else { return nil }
-            copy.post = post
+            (copy.post, copy.confirmedPost) = (post, post)
             copy.lastSearch = nil
             return try await remote.read(post: post)
         } catch {

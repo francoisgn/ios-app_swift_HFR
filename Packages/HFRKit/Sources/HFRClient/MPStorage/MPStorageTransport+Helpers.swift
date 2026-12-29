@@ -53,6 +53,21 @@ extension MPStorageTransport {
             && fields.field(named: "sujet")?.value == MPStorageDocument.subject
     }
 
+    /// Who an edit form says the thread is with (« Destinataire », `R60b`).
+    enum FormRecipient {
+        /// The storage recipient, alone.
+        case storage
+        /// Someone else, or a group.
+        case other
+        /// The form names nobody: some accounts are never served the row (`R43a`, `R95c`).
+        case unnamed
+    }
+
+    static func recipient(of form: PostingForm) -> FormRecipient {
+        guard let names = form.layout.recipients else { return .unnamed }
+        return names.map(PseudoKey.comparisonKey) == [PseudoKey.comparisonKey(MPStorageDocument.recipient)] ? .storage : .other
+    }
+
     /// The document text to post, through LOT-062's write guards.
     static func encode(_ document: MPStorageDocument) throws(MPStorageTransportError) -> String {
         do {

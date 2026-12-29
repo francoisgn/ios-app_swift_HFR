@@ -71,7 +71,7 @@ actor FakeMPStorageRemote: MPStorageRemote {
         guard let thread, let document = try? MPStorageCodec.decode(text) else { throw .invalidDocument }
         return MPStorageSnapshot(
             location: MPStorageLocation(post: thread, numreponse: 1, editURL: URL(fileURLWithPath: "/edit")), text: text,
-            document: document
+            document: document, namesRecipient: true
         )
     }
 }
@@ -377,11 +377,12 @@ struct MPStorageSyncModelTests {
 }
 
 extension MPStorageSyncModelTests {
-    @Test("#1160: the device store keeps the thread of the base, so a relaunch knows it")
+    @Test("#1160: the device store keeps the thread of the base and the proven thread (#1260), so a relaunch knows it")
     func theStoredCopyKeepsTheThreadOfItsBase() async throws {
         let fixture = try await Self.make(thread: 7)
         let copy = MPStorageSyncCopy(
-            post: 42, base: "b", basePost: 7, pending: "p", lastSync: Self.now, lastSearch: Self.now.addingTimeInterval(1)
+            post: 42, confirmedPost: 41, base: "b", basePost: 7, pending: "p", lastSync: Self.now,
+            lastSearch: Self.now.addingTimeInterval(1)
         )
         try await fixture.persistence.save(copy)
         #expect(try await fixture.persistence.load() == copy)

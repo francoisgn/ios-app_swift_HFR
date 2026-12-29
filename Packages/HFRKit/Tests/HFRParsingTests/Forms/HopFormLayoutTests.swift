@@ -83,6 +83,17 @@ struct HopFormLayoutTests {
         #expect(message.maxLengths["dest"] == nil)
     }
 
+    @Test("#1260: the « Destinataire » row of a private thread's form; user2's forms and the new-MP form have none", arguments: [
+        ("R60b-mpstorage-edit-form-first-post", ["user3"]), ("R130b-mp-edit-form-leading-newline", ["user2"]),
+        ("R124-mp-reply-composer-after-removal-no-newdest", ["user4"]),
+        ("R123c-mp-reply-composer-group-owner-newdest", ["user3", "user2"]),
+        ("R43a-mp-edit-form-first-post", nil), ("R95c-mp-edit-form-bbcode-source", nil), ("R45b-new-mp-form", nil),
+        ("R63b-public-edit-form-first-post", nil)
+    ] as [(String, [String]?)])
+    func recipients(capture: String, expected: [String]?) throws {
+        #expect(try HopFormParser.layout(Fixture.capture(capture)).recipients == expected)
+    }
+
     @Test("Disabled controls, named buttons and unnamed controls on a small page")
     func inlineShapes() throws {
         let html = """

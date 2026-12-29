@@ -127,7 +127,10 @@ enum MPStorageSyncFixture {
 
     /// The copy of a device that read `base` from the storage thread, with the edits made on it since.
     static func synced(_ base: String, pending: String? = nil) -> MPStorageSyncCopy {
-        MPStorageSyncCopy(post: MPStorageCapture.post, base: base, basePost: MPStorageCapture.post, pending: pending)
+        MPStorageSyncCopy(
+            post: MPStorageCapture.post, confirmedPost: MPStorageCapture.post, base: base, basePost: MPStorageCapture.post,
+            pending: pending
+        )
     }
 
     static func document(blocking names: [String] = [], flags: [MPStorageMPFlag] = []) throws -> MPStorageDocument {
@@ -142,7 +145,9 @@ enum MPStorageSyncFixture {
     }
 
     static func snapshot(blocking names: [String] = [], post: Int = MPStorageCapture.post) throws -> MPStorageSnapshot {
-        MPStorageSnapshot(location: location(post), text: try text(blocking: names), document: try document(blocking: names))
+        MPStorageSnapshot(
+            location: location(post), text: try text(blocking: names), document: try document(blocking: names), namesRecipient: true
+        )
     }
 
     static func saved(blocking names: [String], wrote: Bool = true) throws -> MPStorageSaveResult {

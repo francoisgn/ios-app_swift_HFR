@@ -32,6 +32,10 @@ public enum MPStorageTransportError: Error, Sendable, Equatable {
     /// carries none (`RU1`, `R44`), so a thread with the storage subject that another member sent is not the account's
     /// (#1200 P1): the search skips it, and a cached `post` that answers this is found again, like `notAddressed`.
     case editLinkMissing
+    /// The first message is the account's own, but its edit form names someone else than the storage recipient: a message with
+    /// the storage subject sent to another member, who would read what is written there (#1260). Nothing is written; a cached
+    /// `post` that answers this is found again, like `notAddressed`.
+    case otherRecipient
     /// The edit form is not the storage message's (another thread, message or subject, not an edit form).
     case notStorageForm
     /// The stored text is not a readable document (invalid JSON, no `data`, a lone surrogate escape).

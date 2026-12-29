@@ -12,12 +12,17 @@ public struct MPStorageThreadSearch: Sendable, Hashable {
     /// (#739), and a candidate is the storage thread only once its first message proves to be the account's (its edit link,
     /// `MPStorageTransport`).
     public var candidates: [Int]
+    /// The candidates whose row names the storage recipient as its only interlocutor. The others are the account's own
+    /// unanswered messages to someone the row names otherwise: the storage thread under another name, or a message to another
+    /// member, which is never used as the storage (#1260). They need another proof (the edit form, `MPStorageTransport`).
+    public var namingRecipient: Set<Int>
     /// The page's pager. The caller walks on with `navigation.nextPath` while no candidate is the account's.
     public var navigation: PageNavigation
 
     /// Creates a search result.
-    public init(candidates: [Int], navigation: PageNavigation) {
+    public init(candidates: [Int], namingRecipient: Set<Int> = [], navigation: PageNavigation) {
         self.candidates = candidates
+        self.namingRecipient = namingRecipient
         self.navigation = navigation
     }
 }

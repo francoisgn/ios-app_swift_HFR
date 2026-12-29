@@ -51,7 +51,7 @@ struct MPStorageListWalkTests {
         do throws(MPStorageTransportError) {
             return .success(try await MPStorageTransport.walk(
                 from: first, maximumPages: maximumPages, fetch: { url in await pages.next(url) },
-                isAccountThread: { post in await checks.check(post) }
+                isStorageThread: { post, _ in await checks.check(post) }
             ))
         } catch {
             return .failure(error)

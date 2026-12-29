@@ -32,24 +32,29 @@ public struct MPStorageTransport: Sendable {
     /// without it.
     ///
     /// Any member can send an MP with the storage subject (#1200 P1), and opening it marks it read: only a row that names the
-    /// storage recipient alone, or whose only message is the account's, is a candidate (#739). The first candidate whose first
-    /// message carries the account's edit link is the thread; legacy took the first row. Each candidate costs one GET of its
-    /// first page (`R60a`).
-    /// - Throws: `network`, `list`, `unexpectedPage`, `searchLimitReached`, and a candidate's `threadPage`.
+    /// storage recipient alone, or whose only message is the account's, is a candidate (#739). The thread is the first
+    /// candidate whose first message carries the account's edit link and that is sent to the storage recipient: its row says
+    /// so, or else its edit form (#1260); legacy took the first row. A candidate costs one GET of its first page (`R60a`), and
+    /// one of its edit form (`R60b`) when its row names someone else.
+    /// - Throws: `network`, `list`, `unexpectedPage`, `searchLimitReached`, a candidate's `threadPage`, and the errors of
+    ///   loading its edit form (`posting`, `notStorageForm`).
     public func findThread(in session: HFRSession) async throws(MPStorageTransportError) -> Int? {
         try await findThread(through: session)
     }
 
     /// Reads the document of thread `post`: its first page (`R60a`), then its first message's edit form (`R60b`).
-    /// - Throws: `notAddressed` (stale `post`: find again), `threadPage`, `editLinkMissing`, `notStorageForm`,
-    ///   `invalidDocument`, `posting` (form load), `unexpectedPage`, `network`.
+    /// - Throws: `notAddressed` (stale `post`: find again), `otherRecipient` (another member's conversation: find again),
+    ///   `threadPage`, `editLinkMissing`, `notStorageForm`, `invalidDocument`, `posting` (form load), `unexpectedPage`,
+    ///   `network`.
     public func read(post: Int, in session: HFRSession) async throws(MPStorageTransportError) -> MPStorageSnapshot {
         try await read(post: post, through: session)
     }
 
     /// Writes `ours` (the last read copy `base` plus local edits) merged with the copy stored now, when the merge
     /// changes it, then reads it back. `base` nil merges without history (LOT-062: divergent items keep the forum's).
-    /// - Throws: `document` (merge or write guards: nothing sent), `posting` (`.unconfirmed`: may be stored),
+    /// `location` must come from a thread `findThread` returned, or from a snapshot that `namesRecipient`: a form that names
+    /// nobody cannot refuse another member's conversation (#1260). One that names someone else is refused here, before the POST.
+    /// - Throws: `otherRecipient` and `document` (merge or write guards): nothing sent; `posting` (`.unconfirmed`: may be stored),
     ///   `notVerified` (confirmed, but the copy read back differs or could not be read), and the errors of reading the edit
     ///   form; a stale location (thread deleted) is `posting(.formUnavailable)`: find the thread again.
     public func save(
@@ -94,11 +99,14 @@ extension MPStorageTransport {
                 throw .list(error)
             }
         }
-        func isAccountThread(_ post: Int) async throws(MPStorageTransportError) -> Bool {
+        func isStorageThread(_ post: Int, namesRecipient: Bool) async throws(MPStorageTransportError) -> Bool {
             do throws(MPStorageTransportError) {
-                _ = try await locate(post: post, through: session)
-                return true
-            } catch .editLinkMissing, .notAddressed, .threadPage(.notStorageThread) {
+                let location = try await locate(post: post, through: session)
+                if namesRecipient { return true }
+                // The account's own message, to someone the row does not call the storage recipient: only its form can tell
+                // the storage thread from a message to another member. A form that names nobody leaves it out too (#1260).
+                return Self.recipient(of: try await storageForm(at: location, through: session)) == .storage
+            } catch .editLinkMissing, .notAddressed, .otherRecipient, .threadPage(.notStorageThread) {
                 // A thread whose first message is not the account's, one the account no longer belongs to, or a thread
                 // whose page title is not exactly the subject although its list row matched (`isStorageSubject` also
                 // takes a `[non lu] ` prefix). Any other failure stops the search: a page that could not be read may be
@@ -107,24 +115,24 @@ extension MPStorageTransport {
             }
         }
         return try await Self.walk(
-            from: first.url, maximumPages: Self.maximumListPages, fetch: fetch, isAccountThread: isAccountThread
+            from: first.url, maximumPages: Self.maximumListPages, fetch: fetch, isStorageThread: isStorageThread
         )
     }
 
     /// Walks the MP list from `first`, following each page's `nextPath`, until a page shows a candidate that
-    /// `isAccountThread` accepts, or has no next page. Candidates are tried in list order. A next link off the forum, or a
+    /// `isStorageThread` accepts, or has no next page. Candidates are tried in list order. A next link off the forum, or a
     /// page number that does not grow, stops the walk: HFR's pager always moves on.
     static func walk(
         from first: URL,
         maximumPages: Int,
         fetch: (URL) async throws(MPStorageTransportError) -> MPStorageThreadSearch,
-        isAccountThread: (Int) async throws(MPStorageTransportError) -> Bool
+        isStorageThread: (_ post: Int, _ namesRecipient: Bool) async throws(MPStorageTransportError) -> Bool
     ) async throws(MPStorageTransportError) -> Int? {
         var url = first
         var previous = 0
         for _ in 0..<maximumPages {
             let search = try await fetch(url)
-            for post in search.candidates where try await isAccountThread(post) {
+            for post in search.candidates where try await isStorageThread(post, search.namingRecipient.contains(post)) {
                 return post
             }
             let navigation = search.navigation
@@ -216,23 +224,34 @@ extension MPStorageTransport {
         return .created(try await read(post: post, through: session))
     }
 
-    /// The edit form at `location` and the document it holds, after checking it is the storage message's form.
-    func storedCopy(
+    /// The edit form at `location`, after checking it is the storage message's and does not name another recipient.
+    func storageForm(
         at location: MPStorageLocation, through session: any PostingSession
-    ) async throws(MPStorageTransportError) -> (form: PostingForm, snapshot: MPStorageSnapshot) {
+    ) async throws(MPStorageTransportError) -> PostingForm {
         let form: PostingForm
         do {
             form = try await posting.loadForm(at: location.editURL, through: session, timeout: Self.formTimeout)
         } catch {
             throw .posting(error)
         }
-        guard Self.isStorageForm(form, at: location), let text = form.form.textareaContent else { throw .notStorageForm }
+        guard Self.isStorageForm(form, at: location) else { throw .notStorageForm }
+        guard Self.recipient(of: form) != .other else { throw .otherRecipient }
+        return form
+    }
+
+    /// The edit form at `location` and the document it holds.
+    func storedCopy(
+        at location: MPStorageLocation, through session: any PostingSession
+    ) async throws(MPStorageTransportError) -> (form: PostingForm, snapshot: MPStorageSnapshot) {
+        let form = try await storageForm(at: location, through: session)
+        guard let text = form.form.textareaContent else { throw .notStorageForm }
         let document: MPStorageDocument
         do {
             document = try MPStorageCodec.decode(text)
         } catch {
             throw .invalidDocument
         }
-        return (form, MPStorageSnapshot(location: location, text: text, document: document))
+        let namesRecipient = Self.recipient(of: form) == .storage
+        return (form, MPStorageSnapshot(location: location, text: text, document: document, namesRecipient: namesRecipient))
     }
 }

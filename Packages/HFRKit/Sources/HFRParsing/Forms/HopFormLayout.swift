@@ -30,12 +30,21 @@ public struct HopFormLayout: Sendable, Hashable {
     public var checkboxLabels: [String: String]
     /// The `maxlength` of each input that has a valid one, by name, first input of a name wins (`sujet`: 70, `R45a`).
     public var maxLengths: [String: Int]
+    /// The names in the « Destinataire » row of a form of an existing private thread: every member but the account, one for a
+    /// one-to-one thread (plain text, `R60b`, `R124`), several in the group owner's `newdest` input (`R123c`). Nil when the
+    /// form has no such row or an empty one, which proves nothing: some accounts are never served it, not even on the thread
+    /// they started (user2's `R43a`, `R95c`, where user1's `R130b` has it).
+    public var recipients: [String]?
 
     /// Creates a layout.
-    public init(controls: [Control] = [], checkboxLabels: [String: String] = [:], maxLengths: [String: Int] = [:]) {
+    public init(
+        controls: [Control] = [], checkboxLabels: [String: String] = [:], maxLengths: [String: Int] = [:],
+        recipients: [String]? = nil
+    ) {
         self.controls = controls
         self.checkboxLabels = checkboxLabels
         self.maxLengths = maxLengths
+        self.recipients = recipients
     }
 }
 
@@ -96,7 +105,24 @@ extension HopFormParser {
                 continue
             }
         }
-        return HopFormLayout(controls: controls, checkboxLabels: labels(in: form, for: checkboxIDs), maxLengths: maxLengths)
+        return HopFormLayout(
+            controls: controls, checkboxLabels: labels(in: form, for: checkboxIDs), maxLengths: maxLengths,
+            recipients: recipients(in: form)
+        )
+    }
+
+    /// The names of the `th.repCase1` row « Destinataire » (« Destinataires » for a group), joined by commas when several. The
+    /// new-MP form's label is « Pseudo des destinataires » (`R45b`): it names nobody yet, and is not read.
+    private static func recipients(in form: Element) -> [String]? {
+        let labels = form.descendants(matching: .classToken("repCase1")).filter {
+            ["Destinataire", "Destinataires"].contains($0.rawText.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        let names = labels.compactMap { try? $0.nextElementSibling() }.flatMap { cell in
+            let roster = (try? cell.getElementsByAttributeValue("name", "newdest"))?.first().flatMap { try? $0.attr("value") }
+            return (roster ?? cell.rawText).split(separator: ",", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        return names.contains { !$0.isEmpty } ? names : nil
     }
 
     /// Label texts of the checkboxes, matched by the label's `for` and the box's `id` (HFR writes the label after the box).

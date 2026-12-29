@@ -87,14 +87,16 @@ import Testing
     }
 
     /// The same format version: a new one would make an earlier version refuse the whole file after a downgrade.
-    @Test func theThreadOfTheBaseIsStoredWithoutANewFormatVersion() async throws {
+    @Test("#1160, #1260: the thread of the base and the proven thread are stored without a new format version")
+    func theThreadsAreStoredWithoutANewFormatVersion() async throws {
         let persistence = InMemorySmallStorePersistence<MPStorageCopyDocument>()
-        let copy = MPStorageCopy(post: 42, base: "b", basePost: 7, pending: "p")
+        let copy = MPStorageCopy(post: 42, confirmedPost: 41, base: "b", basePost: 7, pending: "p")
         try await MPStorageCopyStore(persistence: persistence).save(copy, for: "Alice")
         let document = try #require(persistence.document)
         let data = try JSONEncoder().encode(document)
         #expect(document.version == 1)
         #expect(try JSONDecoder().decode(MPStorageCopyDocument.self, from: data).accounts["alice"] == copy)
         #expect(String(bytes: data, encoding: .utf8)?.contains(#""basePost":7"#) == true)
+        #expect(String(bytes: data, encoding: .utf8)?.contains(#""confirmedPost":41"#) == true)
     }
 }

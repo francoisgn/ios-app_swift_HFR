@@ -10,6 +10,9 @@ import HFRNetwork
 public struct MPStorageSyncCopy: Sendable, Hashable {
     /// The storage thread's id; nil until found.
     public var post: Int?
+    /// The thread proven to be sent to the storage recipient, by its MP list row or its edit form (#1260). A cached `post` that
+    /// differs (nil in a copy an earlier version stored) is proven again before it is used; nothing is written to it until then.
+    public var confirmedPost: Int?
     /// The document text last read or written: the merge base (LOT-062).
     public var base: String?
     /// The thread `base` was read from, apart from `post`, where the thread is now (#1160); nil without a base, and in a copy
@@ -25,12 +28,14 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     /// Creates an empty copy.
     public init() {}
 
-    /// Creates a copy. `basePost` has no default, so that an adapter that does not store it does not compile (#1160).
+    /// Creates a copy. `confirmedPost` and `basePost` have no default, so that an adapter that does not store them does not
+    /// compile (#1160, #1260).
     public init(
-        post: Int? = nil, base: String? = nil, basePost: Int?, pending: String? = nil, lastSync: Date? = nil,
-        lastSearch: Date? = nil
+        post: Int? = nil, confirmedPost: Int?, base: String? = nil, basePost: Int?, pending: String? = nil,
+        lastSync: Date? = nil, lastSearch: Date? = nil
     ) {
         self.post = post
+        self.confirmedPost = confirmedPost
         self.base = base
         self.basePost = basePost
         self.pending = pending
@@ -54,9 +59,10 @@ public protocol MPStorageSyncPersistence: Sendable {
 
 /// The forum side of the sync loop: LOT-052's transport in the account's session (`LiveMPStorageRemote`).
 public protocol MPStorageRemote: Sendable {
-    /// The storage thread's id, or nil when the MP list ends without it.
+    /// The storage thread's id, or nil when the MP list ends without it. Only a thread proven to be sent to the storage
+    /// recipient is returned (#1260): the sync loop writes to it.
     func findThread() async throws(MPStorageTransportError) -> Int?
-    /// The document of thread `post`.
+    /// The document of thread `post`; `otherRecipient` when its form names someone else than the storage recipient.
     func read(post: Int) async throws(MPStorageTransportError) -> MPStorageSnapshot
     /// Merges and writes `ours`, then reads it back.
     func save(
