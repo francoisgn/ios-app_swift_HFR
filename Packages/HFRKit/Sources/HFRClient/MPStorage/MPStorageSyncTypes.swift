@@ -15,8 +15,8 @@ public struct MPStorageSyncCopy: Sendable, Hashable {
     public var confirmedPost: Int?
     /// The document text last read or written: the merge base (LOT-062).
     public var base: String?
-    /// The thread `base` was read from, apart from `post`, where the thread is now (#1160); nil without a base, and in a copy
-    /// an earlier version stored: the base then only tells what was removed here.
+    /// The thread `base` was read from, apart from `post`, where the thread is now (#1160); nil without a base, in a copy an
+    /// earlier version stored, and once that thread lost its `0.1` entry (#1219): the base then only tells what was removed here.
     public var basePost: Int?
     /// The document text with local edits not yet written; nil when there are none.
     public var pending: String?
@@ -157,7 +157,8 @@ public enum MPStorageSyncError: Error, Sendable, Equatable {
 
 /// The result of `MPStorageSync.detect`.
 public enum MPStorageDetection: Sendable, Equatable {
-    /// The account has a storage thread; its document is now the device copy.
+    /// The account has a storage thread; its document is now the device copy, unless local edits wait or it has no `0.1` entry
+    /// while the copy has one (#1219).
     case found
     /// The MP list ends without a storage thread.
     case notFound

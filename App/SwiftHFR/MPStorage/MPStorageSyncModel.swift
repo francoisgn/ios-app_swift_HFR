@@ -65,7 +65,7 @@ final class MPStorageSyncModel {
     private(set) var creationPrompt = CreationPrompt.settings
     /// Called after every successful call that found the storage thread and leaves a document (LOT-131 merges the blocklist
     /// there; it checks the state itself): the document shown before the call (nil when none was ever read) and the one
-    /// shown after it. Not called after an edit that changed nothing (nothing was written or read).
+    /// shown after it. Not called after an edit that changed nothing, unless the forum was read for it (#1219).
     @ObservationIgnored var afterSync: (@MainActor (_ before: MPStorageDocument?, _ after: MPStorageDocument) async -> Void)?
     /// The document shown (local edits included), for the MP list flags; nil before the first read. Ungated: LOT-131 and
     /// LOT-132 read their section through `document(for:)`, which honours the function's switch.
@@ -255,23 +255,34 @@ final class MPStorageSyncModel {
     }
 
     /// Applies a LOT-062 edit of `function`'s section locally, then writes it (LOT-131, LOT-132). Only while `on` and the
-    /// function is on; returns whether it changed the document. A failed write keeps the edit for the next sync.
+    /// function is on; returns whether it changed the document. A failed write keeps the edit for the next sync. A device
+    /// copy without a `0.1` entry takes no edit: the forum is read first, and the edit made on what it holds now (#1219).
     @discardableResult
     func edit(
         _ function: MPStorageFunction, _ change: @escaping @Sendable (inout MPStorageDocument, MPStorageStamp) throws -> Bool
     ) async -> Bool {
         guard isOn, isEnabled(function) else { return false }
         var changed = false
+        var hasRead = false
         await run { [self] () async throws(MPStorageSyncError) in
-            changed = try await sync.edit(now: clock(), change)
+            do throws(MPStorageSyncError) {
+                changed = try await sync.edit(now: clock(), change)
+            } catch .document(.noWritableEntry) {
+                try await syncOnce()
+                // No thread any more: `run` says so.
+                guard !threadMissing else { return }
+                hasRead = true
+                changed = try await sync.edit(now: clock(), change)
+            }
             guard changed else { return }
             // Local first: the edit shows before the forum exchange, which can take long on a slow network (LOT-132). The
             // merge's "before" was taken when the call began, so `afterSync` still diffs the documents around the call.
             _ = await loadCopy()
             try await syncOnce()
         } merges: {
-            // An edit that changed nothing neither read nor wrote: no merge. Per call, never model state (calls overlap).
-            changed
+            // An edit that changed nothing neither read nor wrote: no merge, unless the forum was read for it. Per call, never
+            // model state (calls overlap).
+            changed || hasRead
         }
         return changed
     }
@@ -357,6 +368,10 @@ extension MPStorageSyncModel {
             "La copie locale du stockage MP est illisible."
         case .notLoaded:
             "Le stockage MP n'a pas encore été lu."
+        // The forum's document has no entry this app reads (#1219): nothing the member wrote. For an edit, it was read just
+        // before (`edit(_:_:)`).
+        case .document(.noWritableEntry), .transport(.document(.noWritableEntry)):
+            message(for: MPStorageTransportError.invalidDocument)
         case .document, .transport(.document):
             "Le stockage MP ne peut pas être écrit : caractère non pris en charge ou taille maximale atteinte."
         case .transport(let failure):

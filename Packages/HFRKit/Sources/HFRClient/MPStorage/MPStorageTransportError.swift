@@ -46,7 +46,8 @@ public enum MPStorageTransportError: Error, Sendable, Equatable {
     /// From `read`: as `invalidDocument`, in a thread whose form names nobody: it may be a message to another member (#1260).
     /// `MPStorageSync` never gives it: it says `invalidDocument`, or leaves the thread.
     case unprovenDocument
-    /// The merged document cannot be written (no `0.1` entry, a non-BMP character, too large): nothing was sent.
+    /// The merged document cannot be written (no `0.1` entry, a non-BMP character, too large): nothing was sent. From
+    /// `MPStorageSync`, `noWritableEntry` with no edit waiting too: the forum's document would have emptied the device (#1219).
     case document(MPStorageError)
     /// Loading a form or posting it failed; `.unconfirmed` means the write may have been stored.
     case posting(PostingError)
