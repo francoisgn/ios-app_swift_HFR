@@ -33,6 +33,7 @@ public enum MPStorageMerge {
     /// (#1160): `ours` is `ancestor` plus local edits, `theirs` never saw `ancestor`. What `theirs` lacks was not deleted there,
     /// so nothing of `ours` is dropped for it; the local edits hold, removals included: an item `ancestor` had and `ours`
     /// lacks leaves `theirs` too, unless `theirs` holds a different or later copy of it (a change beats a deletion, reported).
+    /// An item not changed here takes `theirs`'s copy, but a read position keeps the further one (`conflictWinner`, #1206).
     /// Without `ancestor`, the same as `merge` without a base.
     public static func rebase(
         _ ours: MPStorageDocument,
@@ -194,7 +195,11 @@ public enum MPStorageMerge {
             switch (copies.mine, copies.other) {
             case let (mine?, other?):
                 if mine == other { return mine }
-                if baseKnown, mine == original { return other }
+                if baseKnown, mine == original {
+                    // Another document never saw the ancestor: its earlier read position is no move back (#1206).
+                    if !theirsFollowsBase, let winner = Item.conflictWinner(mine: mine, other: other) { return winner }
+                    return other
+                }
                 if baseKnown, other == original { return mine }
                 // An item with its own rule (a read position keeps the further one, #858) decides a real conflict itself.
                 if let winner = Item.conflictWinner(mine: mine, other: other) {
