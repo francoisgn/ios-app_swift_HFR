@@ -37,10 +37,11 @@ struct AppWebPageTests {
         #expect(page.action(defaultBrowser: true) == .defaultBrowser(url))
     }
 
-    /// The real screen, signed out, as VoiceOver uses it: both rows are there under their titles, and activating one opens its page.
+    /// The real screen, signed out, as VoiceOver uses it: the two pages and the two contacts (#1128) are there under
+    /// their titles, and activating one opens its address.
     /// « Navigateur par défaut » is on, so the address reaches `openURL` and nothing is requested.
     @Test(.timeLimit(.minutes(1)))
-    func creditsOpensBothPagesSignedOut() async throws {
+    func creditsOpensItsPagesAndContactsSignedOut() async throws {
         HostedAccessibility.beginAutomation()
         defer { HostedAccessibility.endAutomation() }
         let opened = OpenedURLs()
@@ -55,18 +56,20 @@ struct AppWebPageTests {
         window.rootViewController = UIHostingController(rootView: root)
         window.isHidden = false
         defer { window.isHidden = true }
-        for page in AppWebPage.allCases {
+        var rows: [(title: String, address: String)] = AppWebPage.allCases.map { ($0.title, $0.address) }
+        rows += AboutContact.allCases.map { ($0.title, $0.address) }
+        for title in rows.map({ $0.title }) {
             var row: NSObject?
             await until(every: .milliseconds(50)) {
                 window.layoutIfNeeded()
                 row = HostedAccessibility.elements(under: window).first {
-                    $0.accessibilityLabel == page.title && $0.accessibilityTraits.contains(.button)
+                    $0.accessibilityLabel == title && $0.accessibilityTraits.contains(.button)
                 }
                 return row != nil
             }
-            #expect(try #require(row, "no « \(page.title) » row in Crédits").accessibilityActivate())
+            #expect(try #require(row, "no « \(title) » row in Crédits").accessibilityActivate())
         }
-        #expect(opened.addresses == [Self.policy, Self.support])
+        #expect(opened.addresses == rows.map { $0.address })
     }
 
     private final class OpenedURLs { var addresses: [String] = [] }
