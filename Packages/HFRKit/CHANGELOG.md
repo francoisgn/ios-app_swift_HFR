@@ -46,6 +46,14 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
   thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local
   edits: both sides' items are kept, and what was removed here stays removed (#1203, upstream).
+- `MPStorageSync` and `MPStorageTransport`: a message with the storage subject that the account sent to another member is no
+  longer taken for its storage thread, which blocked the sync or wrote the account's lists where that member reads them. A
+  thread is used only when its MP list row or its edit form names the storage recipient alone; a device that remembers
+  the wrong thread leaves it and moves its items to the right one. Source breaks: `MPStorageSyncCopy.init` takes
+  `confirmedPost`, with no default value (store and give back the field, as `basePost`), and `MPStorageTransportError` has
+  a new case, `otherRecipient`. New: `HopFormLayout.recipients`, `MPStorageThreadSearch.namingRecipient`,
+  `MPStorageSnapshot.namesRecipient` (#1263, upstream) — persisted format: the field is optional, a copy saved before
+  decodes unchanged.
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
