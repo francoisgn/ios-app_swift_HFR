@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import UIKit
 
 // Where touches land around the docked bar (#853), apart so the suite's file stays readable (#1194).

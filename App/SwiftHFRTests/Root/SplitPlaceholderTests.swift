@@ -1,9 +1,13 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRModels
 import HFRStorage
 @testable import SwiftHFR
 import SwiftUI
 import Foundation
 import Testing
+import UIKit
 
 /// #1872: a detail placeholder is never shown alone, full width, with the list column hidden. The detail « has content » only when
 /// its view shows a reader (`RootModel.splitDetailTopic`), and `DuoSplitColumns.visibility` brings the list back otherwise
@@ -157,6 +161,26 @@ struct SplitPlaceholderTests {
         #expect(DuoSplitColumns.usesList(.tab(.categories)) && DuoSplitColumns.usesList(.tab(.favorites)))
     }
 
+    // MARK: The system's write while the window is away (#1200)
+
+    @Test func aPhonesSplitWritesNothingWhileItsWindowIsAway() {
+        #expect(storedAfterAWrite(isAway: true, idiom: .phone) == .detailOnly)
+        #expect(storedAfterAWrite(isAway: false, idiom: .phone) == .doubleColumn)
+        #expect(storedAfterAWrite(isAway: true, idiom: .pad) == .doubleColumn)
+        #expect(storedAfterAWrite(isAway: false, idiom: .pad) == .doubleColumn)
+    }
+
+    /// The stored visibility, `.detailOnly` at first, once the split wrote `.doubleColumn`.
+    private func storedAfterAWrite(isAway: Bool, idiom: UIUserInterfaceIdiom) -> NavigationSplitViewVisibility {
+        let stored = StoredVisibility()
+        let binding = DuoSplitColumns.splitBinding(
+            Binding(get: { stored.value }, set: { stored.value = $0 }), isAway: isAway, idiom: idiom
+        )
+        #expect(binding.wrappedValue == .detailOnly)
+        binding.wrappedValue = .doubleColumn
+        return stored.value
+    }
+
     // MARK: `ReaderSlot.hasReader` is the one « has a reader » rule
 
     @Test func theSlotKnowsWhetherAReaderCanBeBuiltWithoutBuildingOne() {
@@ -184,4 +208,9 @@ struct SplitPlaceholderTests {
         #expect(source.contains(".onAppear { ensureVisibleList() }"))
         #expect(source.contains("destinationChanged: old.destination != new.destination"))
     }
+}
+
+/// What a `Binding` writes to, whose closures are `@Sendable`.
+private final class StoredVisibility: @unchecked Sendable {
+    var value = NavigationSplitViewVisibility.detailOnly
 }

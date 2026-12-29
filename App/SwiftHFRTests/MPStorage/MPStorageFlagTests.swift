@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRModels
 import HFRStorage
@@ -11,7 +14,7 @@ struct MPStorageFlagTests {
     @Test func aFlaggedGroupRowSaysWhereAndOpensThere() async throws {
         let text = try MPStorageSyncModelTests.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
         let fixture = try await MPStorageSyncModelTests.make(
-            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text
         )
         await fixture.model.start()
         let list = MessageListModel(source: FakePrivateMessages(), mpStorage: fixture.model)
@@ -29,7 +32,7 @@ struct MPStorageFlagTests {
             MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2), MPStorageMPFlag(topic: 32, page: 0)
         ])
         let fixture = try await MPStorageSyncModelTests.make(
-            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text
         )
         await fixture.model.start()
         let list = MessageListModel(source: FakePrivateMessages(), mpStorage: fixture.model)

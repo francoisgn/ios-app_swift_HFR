@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The composer's text fields, in the order a new private message visits them.
 enum ComposerField: Hashable {
     case recipient, subject, text

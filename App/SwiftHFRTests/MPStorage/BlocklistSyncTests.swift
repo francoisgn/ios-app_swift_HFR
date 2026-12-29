@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 @testable import HFRClient
 import HFRModels
@@ -111,7 +114,7 @@ struct BlocklistSyncModelTests {
 
     /// The copy of an account that synced `names` before.
     static func syncedCopy(_ names: [String]) -> MPStorageCopy {
-        MPStorageCopy(post: 7, base: blocklistDocumentText(names))
+        MPStorageCopy(post: 7, base: blocklistDocumentText(names), basePost: 7)
     }
 
     @Test func aStartMergesBothListsInsteadOfReplacingTheLocalOne() async throws {
@@ -206,6 +209,23 @@ struct BlocklistSyncModelTests {
         await fixture.base.model.start()
         #expect(fixture.base.model.threadMissing)
         #expect(await fixture.local() == ["Alpha"])
+    }
+
+    @Test("#1160: a storage thread created after the old one is gone takes the device's list, and removes nothing from it")
+    func aCreatedThreadNeverEmptiesTheDeviceList() async throws {
+        let fixture = try await Self.make(
+            thread: 7, state: .on, copy: Self.syncedCopy(["Alpha", "Beta"]), remote: ["Alpha", "Beta"], local: ["Alpha", "Beta"]
+        )
+        await fixture.base.model.start()
+        await fixture.remote.loseThread()
+        try await fixture.manager.add("Gamma", to: .blocklist)
+        await fixture.sync.handle(BlocklistChange(pseudo: "Gamma", added: true))
+        #expect(fixture.base.model.threadMissing)
+        await fixture.base.model.setEnabled(true)
+        #expect(fixture.base.model.asksCreation)
+        await fixture.base.model.answerCreation(true)
+        #expect(Set(await fixture.local()) == ["Alpha", "Beta", "Gamma"])
+        #expect(Set(try await fixture.remote.blocklist()) == ["Alpha", "Beta", "Gamma"])
     }
 
     @Test func anEditThatChangesNothingStartsNoMerge() async throws {

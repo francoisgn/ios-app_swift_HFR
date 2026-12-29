@@ -6,12 +6,14 @@
 Rules (all derived, nothing hand-written):
   closed   = closed issues             ready    = open + `status: ready`
   claimed  = open + `status: claimed`  external = open + `external: ready`
-  on_hold  = open + `status: on-hold`  needs_decision = open + `status: needs-decision` (#835: states of their own,
+  on_hold  = open + `status: on-hold`  needs_decision = open + `status: needs-decision` (ezzz/HFRnow#835: states of their own,
              neither blocked nor ready)
   open PRs naming LOT-XXX (title or body) -> ongoing (draft or review, reviewer from the lot's routing)
   merged PRs on dev-swift naming LOT-XXX (title) -> merged_pr
   capture  = lot issues waiting on an open capture: their `### Captures needed` section, or an open `host: mac`
              issue whose `### Wanted by` names them
+Both sections are read through issue_refs.localize (a copied description holds ezzz/HFRnow numbers, #1155); a number the
+map lacks in `Captures needed` stays as a capture (`ezzz/HFRnow#N`), never counted as closed.
 """
 import json
 import re
@@ -20,8 +22,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from issue_refs import REPO, localize, unmapped  # REPO: the tools import it from here
+
 HERE = Path(__file__).resolve().parent
-REPO = 'francoisgn/ios-app_swift_HFR'
 LOT_RE = re.compile(r'\bLOT-(\d{3})\b')
 
 
@@ -74,16 +77,19 @@ def build(issues, pulls, lots):
     for i in issues:
         if i['state'].lower() != 'open' or i['number'] not in lot_issues:
             continue
-        sec = re.search(r'### Captures needed\s*\n(.*?)(?=\n###|\Z)', i.get('body') or '', re.S)
-        for m in re.findall(r'#(\d+)', sec.group(1) if sec else ''):
+        sec = re.search(r'### Captures needed\s*\n(.*?)(?=\n###|\Z)', localize(i.get('body')), re.S)
+        text = sec.group(1) if sec else ''
+        for m in re.findall(r'(?<![\w/])#(\d+)', text):
             if int(m) in known and int(m) not in closed and int(m) != i['number']:  # not planned / duplicate stays a blocker
                 capture.setdefault(i['number'], set()).add(f'#{m}')
+        for ref in unmapped(text):
+            capture.setdefault(i['number'], set()).add(ref)
     for i in issues:  # the other direction: an open capture issue's `### Wanted by` names the lots it blocks
         if i['state'].lower() != 'open' or 'host: mac' not in labels(i) or i['number'] in lot_issues:
             continue
-        sec = re.search(r'### Wanted by\s*\n(.*?)(?=\n###|\Z)', i.get('body') or '', re.S)
+        sec = re.search(r'### Wanted by\s*\n(.*?)(?=\n###|\Z)', localize(i.get('body')), re.S)
         text = sec.group(1) if sec else ''
-        wanted = {int(m) for m in re.findall(r'#(\d+)', text)} | {by_lot[f'LOT-{m}']['issue'] for m in LOT_RE.findall(text) if f'LOT-{m}' in by_lot}
+        wanted = {int(m) for m in re.findall(r'(?<![\w/])#(\d+)', text)} | {by_lot[f'LOT-{m}']['issue'] for m in LOT_RE.findall(text) if f'LOT-{m}' in by_lot}
         for m in wanted & lot_issues:
             if m not in closed:
                 capture.setdefault(m, set()).add(f"#{i['number']}")
@@ -108,7 +114,7 @@ def build(issues, pulls, lots):
         'on_hold': sorted(on_hold), 'needs_decision': sorted(needs_decision),
         'generated_at': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
         'prs': prs, 'merged_pr': merged,
-        'capture': {str(k): ', '.join(sorted(v, key=lambda x: int(x[1:]))) for k, v in sorted(capture.items())},
+        'capture': {str(k): ', '.join(sorted(v, key=lambda x: int(x.rsplit('#', 1)[1]))) for k, v in sorted(capture.items())},
     }
 
 

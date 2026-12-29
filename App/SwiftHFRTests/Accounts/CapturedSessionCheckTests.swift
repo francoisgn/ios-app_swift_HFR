@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 // The probe seam of `SessionRefreshFlow` is internal (LOT-044): Debug builds of the package are testable, so the app
 // tests reach it the way the engine tests do, without a public test API.

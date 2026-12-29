@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import HFRStorage
 
 // Port of HFRswift/Swift/HFRswiftApp.swift (the launch `.task` calling `requestNotificationAuthorization`, :27-29) @ 87fe0d1c.

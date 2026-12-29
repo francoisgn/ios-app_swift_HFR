@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import UIKit
 
 // Port of HFRswift/Swift/MessagesView.swift (`presentPopupMenu` :2011-2058, `popupAnchor` :2062-2081, the edit menu delegate

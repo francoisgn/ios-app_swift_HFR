@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRClient
 import HFRModels
@@ -256,7 +259,7 @@ struct MPStorageSyncModelTests {
     }
 
     @Test func switchingOffDeletesNothing() async throws {
-        let copy = MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument, lastSync: Self.now)
+        let copy = MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument, basePost: 7, lastSync: Self.now)
         let fixture = try await Self.make(thread: 7, state: .on, copy: copy)
         await fixture.model.setEnabled(false)
         #expect(fixture.model.record?.state == .off)
@@ -304,7 +307,7 @@ struct MPStorageSyncModelTests {
 
     @Test func anEditIsWrittenWhileOn() async throws {
         let fixture = try await Self.make(
-            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument)
+            thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument, basePost: 7)
         )
         let changed = await fixture.model.edit(.ignoreList) { document, stamp in
             try document.addBlocklistEntry(username: "user9", stamp: stamp)
@@ -316,7 +319,7 @@ struct MPStorageSyncModelTests {
 
     @Test func noEditWhileNotOn() async throws {
         let fixture = try await Self.make(
-            thread: 7, state: .declined, copy: MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument)
+            thread: 7, state: .declined, copy: MPStorageCopy(post: 7, base: FakeMPStorageRemote.emptyDocument, basePost: 7)
         )
         let changed = await fixture.model.edit(.ignoreList) { document, stamp in
             try document.addBlocklistEntry(username: "user9", stamp: stamp)
@@ -335,7 +338,7 @@ struct MPStorageSyncModelTests {
 
     @Test func flagsShowOnlyOnGroupRowsWhileOn() async throws {
         let text = try Self.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2), MPStorageMPFlag(topic: 30, page: 1)])
-        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
+        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text)
         await fixture.model.start()
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
         #expect(fixture.model.flag(for: messageThread(30)) == nil) // one-to-one
@@ -346,7 +349,7 @@ struct MPStorageSyncModelTests {
     /// #1727: legacy shows the flags whenever MP storage is on; « dark topic » (#1014) no longer gates them.
     @Test func flagsShowWhateverTheDarkTopicOptionSays() async throws {
         let text = try Self.flagged([MPStorageMPFlag(topic: 31, pValue: "1", href: "t555", page: 2)])
-        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
+        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text)
         await fixture.model.start()
         fixture.model.experimental?.set(.mpDarkTopic, isOn: false)
         #expect(fixture.model.flag(for: messageThread(31, group: true))?.href == "t555")
@@ -360,7 +363,7 @@ struct MPStorageSyncModelTests {
 
     @Test func aFlagWithoutPageIsIgnored() async throws {
         let text = try Self.flagged([MPStorageMPFlag(topic: 31, href: "t555"), MPStorageMPFlag(topic: 32, page: 0)])
-        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text), text: text)
+        let fixture = try await Self.make(thread: 7, state: .on, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text)
         await fixture.model.start()
         #expect(fixture.model.flag(for: messageThread(31, group: true)) == nil)
         #expect(fixture.model.flag(for: messageThread(32, group: true)) == nil)
@@ -370,5 +373,17 @@ struct MPStorageSyncModelTests {
         #expect(MPStorageSettingsRows.stateText(.on) == "Activé pour ce compte")
         #expect(MPStorageSettingsRows.stateText(nil) == "État enregistré illisible")
         #expect(MPStorageSettingsRows.lastSyncText(nil) == "Jamais")
+    }
+}
+
+extension MPStorageSyncModelTests {
+    @Test("#1160: the device store keeps the thread of the base, so a relaunch knows it")
+    func theStoredCopyKeepsTheThreadOfItsBase() async throws {
+        let fixture = try await Self.make(thread: 7)
+        let copy = MPStorageSyncCopy(
+            post: 42, base: "b", basePost: 7, pending: "p", lastSync: Self.now, lastSearch: Self.now.addingTimeInterval(1)
+        )
+        try await fixture.persistence.save(copy)
+        #expect(try await fixture.persistence.load() == copy)
     }
 }

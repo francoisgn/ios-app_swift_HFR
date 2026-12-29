@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import Foundation
 import HFRClient
 import HFRModels
@@ -27,7 +30,7 @@ struct BookmarkActionModelTests {
         state: MPStorageSyncState?, thread: Int? = 7, bookmarks: [MPStorageBookmark] = [], read: Bool = true
     ) async throws -> Setup {
         let text = try bookmarkDocumentText(bookmarks)
-        let copy = read ? MPStorageCopy(post: thread, base: text) : MPStorageCopy(post: thread)
+        let copy = read ? MPStorageCopy(post: thread, base: text, basePost: thread) : MPStorageCopy(post: thread)
         let fixture = try await MPStorageSyncModelTests.make(thread: thread, state: state, copy: copy, text: text)
         let said = Said()
         return Setup(model: BookmarkActionModel(mpStorage: fixture.model, confirm: { said.lines.append($0) }), fixture: fixture, said: said)
@@ -280,7 +283,7 @@ struct GatedBookmarks {
         let states = MPStorageSyncStateStore(settings: InMemorySettingsStore())
         states.set(state, for: MPStorageSyncModelTests.account, at: MPStorageSyncModelTests.now)
         let copies = MPStorageCopyStore(persistence: InMemorySmallStorePersistence<MPStorageCopyDocument>())
-        try await copies.save(MPStorageCopy(post: thread, base: base), for: MPStorageSyncModelTests.account)
+        try await copies.save(MPStorageCopy(post: thread, base: base, basePost: thread), for: MPStorageSyncModelTests.account)
         let persistence = MPStorageCopyPersistence(store: copies, account: MPStorageSyncModelTests.account)
         let sync = MPStorageSyncModel(
             account: MPStorageSyncModelTests.account,

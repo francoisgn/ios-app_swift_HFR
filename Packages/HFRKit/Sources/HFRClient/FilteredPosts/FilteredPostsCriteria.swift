@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 import HFRModels
 import HFRParsing
 
-/// Which messages of a topic the post filter keeps (legacy "Filtrer les posts", `ParseMessagesOperation.m:176-347`).
+/// Which messages of a topic the post filter keeps.
+/// Port of the legacy "Filtrer les posts" rules (`ParseMessagesOperation.m:176-347` @ 2440d79).
 ///
 /// A message is kept when any rule holds:
 /// - it was quoted at least `minimumQuoteCount` times (HFR's own "Message cité N fois" trailer, `quotedByCount`);

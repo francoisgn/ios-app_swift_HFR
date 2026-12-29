@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 // Port of none @ 87fe0d1c: legacy was the app this update replaces and never imported its data (GAP-170, new UX: #754).

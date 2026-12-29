@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import SwiftUI
 
 // Port of HFRswift/Swift/AnswerView.swift (sub-category `Picker`, :395-420) @ 2440d79 (GAP-098). Moved out of

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import Foundation
 
 // Port of HFRswift/Swift/Common.swift (AppHaptics.refreshStarted / refreshCompleted, lines 108-114) @ 87fe0d1c. Differences: the

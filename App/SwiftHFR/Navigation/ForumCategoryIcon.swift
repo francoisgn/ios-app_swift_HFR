@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import HFRModels
 
 // Port of Classes/Forum.m (getImageFromID:) @ 87fe0d1c. Differences: keyed by the catalogue's category id, which the legacy

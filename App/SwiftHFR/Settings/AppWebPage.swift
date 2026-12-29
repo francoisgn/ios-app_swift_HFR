@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The app's own public pages, opened from Crédits (#1120): the privacy policy, which App Review guideline 5.1.1(i) wants inside

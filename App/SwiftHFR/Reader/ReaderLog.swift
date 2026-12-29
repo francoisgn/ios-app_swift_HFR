@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import os
 
 /// Debug trace of the reader's lifecycle (issue #566), for a device check: `subsystem:SwiftHFR category:reader` in the

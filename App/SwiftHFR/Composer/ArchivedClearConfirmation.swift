@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Observation
 
 /// The « Vider » confirmation of the archived-drafts sheet (#1179): asking only raises the question; the archive is emptied by

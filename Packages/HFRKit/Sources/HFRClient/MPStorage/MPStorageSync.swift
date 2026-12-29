@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
 import Foundation
 import HFRModels
@@ -58,9 +59,10 @@ public actor MPStorageSync {
     // MARK: Calls
 
     /// Looks for the account's storage thread without writing anything (ADR 0013 §7, "found → on"): the cached thread
-    /// first, then the MP list. Found, its document becomes the copy's base (unless local edits wait, which keep theirs);
-    /// not found, `lastSearch` is `now`. A search that stops at its limit throws `searchLimitReached` and dates `lastSearch`
-    /// too (the next start waits `searchInterval`), but stores no thread and does not count as "not found" for `create`.
+    /// first, then the MP list. Found, its document becomes the copy's base (unless local edits wait, which keep theirs, or
+    /// the device's document came from another thread: it then waits as edits, `carryOver(_:to:)`); not found, `lastSearch`
+    /// is `now`. A search that stops at its limit throws `searchLimitReached` and dates `lastSearch` too (the next start
+    /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`.
     public func detect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performDetect(now: now) }
     }
@@ -70,7 +72,8 @@ public actor MPStorageSync {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performSync(now: now) }
     }
 
-    /// Creates the storage thread (the member agreed), unless one exists, then writes the pending edits if any.
+    /// Creates the storage thread (the member agreed), unless one exists, then writes the pending edits if any: a new thread
+    /// also gets the document the device held.
     public func create(now: Date) async throws(MPStorageSyncError) {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performCreate(now: now) }
     }
@@ -114,12 +117,22 @@ public actor MPStorageSync {
                 return .noThread
             }
             var wrote = false
+            Self.carryOver(&copy, to: snapshot.location.post)
             if let pendingText = copy.pending {
                 guard let ours = try Self.decode(pendingText) else { throw .unreadableCopy }
                 let base = try? Self.decode(copy.base)
-                let result = try await write(ours, base: base, at: snapshot.location, now: now)
+                let result = if copy.basePost == snapshot.location.post {
+                    try await write(ours, base: base, at: snapshot.location, now: now)
+                } else {
+                    // Not stored: a write that fails leaves the edits and their own base, and the next sync moves them again.
+                    try await write(
+                        try rebase(ours, from: base, onto: snapshot.document, now: now), base: snapshot.document,
+                        at: snapshot.location, now: now
+                    )
+                }
                 wrote = result.wrote
                 copy.base = result.snapshot.text
+                copy.basePost = snapshot.location.post
                 copy.pending = nil
                 copy.lastSync = now
             } else {
@@ -182,7 +195,7 @@ public actor MPStorageSync {
 
     /// The forum copy: the cached thread, or, when it is unknown or not this account's (`notAddressed`; `editLinkMissing`,
     /// another member's thread with the storage subject, #1200 P1), the thread the MP list shows, cached in `copy`. Nil
-    /// when the list ends without one (the cached id is then dropped).
+    /// when the list ends without one: the cached id is then dropped, not the base nor its thread, which may be found again.
     private func locate(_ copy: inout MPStorageSyncCopy) async throws(MPStorageSyncError) -> MPStorageSnapshot? {
         do throws(MPStorageTransportError) {
             if let post = copy.post {
@@ -198,6 +211,17 @@ public actor MPStorageSync {
             return try await remote.read(post: post)
         } catch {
             throw .transport(error)
+        }
+    }
+
+    /// The local edits, moved from the thread they were made on to the document of another one.
+    private func rebase(
+        _ ours: MPStorageDocument, from base: MPStorageDocument?, onto theirs: MPStorageDocument, now: Date
+    ) throws(MPStorageSyncError) -> MPStorageDocument {
+        do {
+            return try MPStorageMerge.rebase(ours, from: base, onto: theirs, stamp: stamp(now)).document
+        } catch {
+            throw .transport(MPStorageTransport.documentError(error))
         }
     }
 
@@ -217,11 +241,27 @@ public actor MPStorageSync {
         }
     }
 
+    /// A base says nothing about another thread than its own: merged against it, every item the other thread lacks would read
+    /// as deleted there, and leave the device (#1160). So before `copy` meets thread `post`, a document read from another
+    /// thread, or from one an earlier version did not record, becomes edits: the next write moves them to that thread
+    /// (`MPStorageMerge.rebase`), which keeps the items of both sides. The base stays until then: it tells what was removed
+    /// here, and its thread may come back. A base without a `0.1` entry holds nothing to carry, and could never be written.
+    private static func carryOver(_ copy: inout MPStorageSyncCopy, to post: Int) {
+        guard copy.basePost != post, copy.pending == nil, let base = copy.base,
+              (try? decode(base))?.writableEntryIndex != nil
+        else { return }
+        copy.pending = base
+    }
+
     /// The forum copy read becomes the base, unless local edits wait: they were made on the stored base, which must stay
     /// their merge base until they are written.
     private func adopt(_ snapshot: MPStorageSnapshot, into copy: inout MPStorageSyncCopy, now: Date) {
         copy.post = snapshot.location.post
-        if copy.pending == nil { copy.base = snapshot.text }
+        Self.carryOver(&copy, to: snapshot.location.post)
+        if copy.pending == nil {
+            copy.base = snapshot.text
+            copy.basePost = snapshot.location.post
+        }
         copy.lastSync = now
     }
 

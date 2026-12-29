@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRStorage
 
 // EXPERIMENTAL(mpDarkTopic, #1014): replaces #859's per-function switches. Legacy has no such switch: the position the other

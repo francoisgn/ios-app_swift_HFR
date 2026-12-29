@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// The reader's offline save progress banner (LOT-139); its menu items are `ReaderOfflineMenuItems`, placed in the "…" overflow

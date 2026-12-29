@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRClient
 import HFRModels
@@ -6,6 +9,12 @@ import HFRModels
 extension FakeMPStorageRemote {
     /// Another client wrote the document.
     func replaceText(_ newText: String) { text = newText }
+
+    /// The thread is gone, with its document: the next one is created empty.
+    func loseThread() {
+        thread = nil
+        text = Self.emptyDocument
+    }
 
     /// Saves merge with the forum's copy, as LOT-052's transport does.
     func mergeOnSave() { merges = true }

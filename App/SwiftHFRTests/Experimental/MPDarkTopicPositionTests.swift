@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 import HFRClient
 import HFRModels
@@ -24,7 +27,7 @@ struct MPDarkTopicPositionTests {
         state: MPStorageSyncState = .off, text: String = FakeMPStorageRemote.emptyDocument, darkTopic: Bool = true
     ) async throws -> Fixture {
         let storage = try await Base.make(
-            thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text), text: text, darkTopic: darkTopic
+            thread: 7, state: state, copy: MPStorageCopy(post: 7, base: text, basePost: 7), text: text, darkTopic: darkTopic
         )
         await storage.model.start()
         let positions = MPReadingPositions(

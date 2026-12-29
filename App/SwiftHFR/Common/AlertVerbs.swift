@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 /// The button titles of the confirmation alerts (#1151, HIG: a button names its action, never « Oui » / « Non »). Constants so a
 /// test pins them; the alerts keep their roles (cancel, destructive) as before.
 enum AlertVerbs {

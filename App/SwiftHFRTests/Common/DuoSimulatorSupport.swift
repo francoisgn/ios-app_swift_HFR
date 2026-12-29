@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Testing
 
 /// The iPhone Duo is an iOS 27 device (the minimum is 26, #1688): the tests that host the Duo's cover screen run on an iOS 27

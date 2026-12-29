@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 // Connected components of "light" pixels (r,g,b > thr) in a PNG: prints bbox, area, stroke estimate.
 import AppKit
 let a = CommandLine.arguments

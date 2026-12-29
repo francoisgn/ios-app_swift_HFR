@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Foundation
 
 /// The words of the « Navigateur par défaut » row of Réglages (#1071). The explanation follows `ReaderLinkAction` and its callers

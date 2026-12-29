@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 // Port of HFRswift/Swift/MainWindow.swift (RootTabView.syncAppIconBadge, :1564-1567; handlePendingMessagesNotificationNavigationIfNeeded,
 // :1656-1665) @ 87fe0d1c. Differences: a tap can open the conversation (GAP-011), and no icon badge before a page gave a count,
 // so the one the background check set stays (GAP-192), except in a root logged out or rebuilt on a new session, which clears it

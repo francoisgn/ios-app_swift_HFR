@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import HFRClient
 
 /// Where the background check shows what it found: the seam its tests replace (`MPNotificationCenter` in the app).

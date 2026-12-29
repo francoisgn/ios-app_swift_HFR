@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 import Testing
 @testable import HFRModels
 
 @Suite struct ForumCatalogueTests {
-    /// Path and id pairs copied from the legacy table (`Classes/Forum.m:34-60`), independent of `ForumCatalogue.entries`.
+    /// Port of the legacy table (`Classes/Forum.m:34-60` @ 87fe0d1c): path and id pairs, independent of `ForumCatalogue.entries`.
     static let legacyRows: [(String, Int)] = [
         ("/hfr/Hardware/liste_sujet-1.htm", 1),
         ("/hfr/HardwarePeripheriques/liste_sujet-1.htm", 16),

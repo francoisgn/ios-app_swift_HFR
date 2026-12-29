@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import Observation
 
 /// The creation question as a choice (#1014): « Oui » is preselected, and deselecting it raises a confirmation that says what

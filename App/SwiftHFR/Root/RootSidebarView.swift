@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 // Port of HFRswift/Swift/MainWindow.swift (RootTabView.iPadSidebarRoot) @ 2440d79. Differences: sectioned sidebar taken from master, not
@@ -18,6 +21,9 @@ struct RootSidebarView: View {
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.sceneIsAway) private var isAway
+    /// The idiom `RootLayout` decided on.
+    @Environment(\.rootLayoutIdiom) private var idiom
     /// The reader's docked composer, which the sidebar and list columns must not tear down (#1568, modern composer only).
     @State private var leaveGuard = DockedComposerLeaveGuard()
     /// The Duo portrait rule (`DuoSplitColumns.prefersDetailOnlyTopic`), measured by `RootLayout`, which outlives a fold.
@@ -67,6 +73,11 @@ struct RootSidebarView: View {
     /// What the column visibility follows: the Duo portrait rule, the topic on screen and the destination.
     private var detailLayout: DuoSplitColumns.Layout { DuoSplitColumns.Layout(model: model, detailOnlyTopic: detailOnlyTopic) }
 
+    /// The visibility the splits read and write (`DuoSplitColumns.splitBinding`).
+    private var splitVisibility: Binding<NavigationSplitViewVisibility> {
+        DuoSplitColumns.splitBinding($visibility, isAway: isAway, idiom: idiom)
+    }
+
     /// The sidebar and the list take legacy's column widths (`MainWindow.swift:1859, 1903` @ 87fe0d1c): with the system's
     /// default widths (280 and 340) the three columns do not fit the Duo's landscape inner screen (951 pt), so the sidebar opens
     /// over the list; with these (at most 280, 300 to 480) UIKit tiles them, the sidebar beside the list (#1631, measured on an
@@ -78,7 +89,7 @@ struct RootSidebarView: View {
         if case .plus(let entry) = model.sidebarDestination, !entry.usesTopicList {
             // Legacy: these Plus entries have no list, so a two-column split with the entry in a stack in the detail column
             // (`MainWindow.swift:1326-1333`, `:1865-1872` @ 87fe0d1c).
-            NavigationSplitView(columnVisibility: $visibility, preferredCompactColumn: $compactColumn) {
+            NavigationSplitView(columnVisibility: splitVisibility, preferredCompactColumn: $compactColumn) {
                 // The composer sheet's modality over this column, for the docked bar (#1568).
                 SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } detail: {
@@ -88,7 +99,7 @@ struct RootSidebarView: View {
             }
             .navigationSplitViewStyle(.balanced)
         } else {
-            NavigationSplitView(columnVisibility: $visibility) {
+            NavigationSplitView(columnVisibility: splitVisibility) {
                 // The composer sheet's modality over these columns, for the docked bar (#1568).
                 SidebarList(model: model).appScreenBackground().dockedComposerLeaveShield(leaveGuard)
             } content: {
@@ -319,6 +330,17 @@ enum DuoSplitColumns {
     /// Whether the split root shows its topic alone: a `.phone` (only the unfolded Duo has the split root) held in portrait.
     static func prefersDetailOnlyTopic(idiom: UIUserInterfaceIdiom, isPortrait: Bool) -> Bool {
         idiom == .phone && isPortrait
+    }
+
+    /// What the split reads and writes for `stored`. While a phone's window is away (`\.sceneIsAway`) its writes are refused: nobody
+    /// touches a window in the background, the system writes there. On the unfolded Duo iOS lays the app out in the cover's compact
+    /// width for the app switcher; the split collapses and writes `.doubleColumn` over `.detailOnly`. The window is in portrait
+    /// before, during and after, so no rule put the topic alone back, and the list covered it on return (#1200, measured). The
+    /// app's own rules write `stored` itself, away or not: a rotation made meanwhile still applies.
+    static func splitBinding(
+        _ stored: Binding<NavigationSplitViewVisibility>, isAway: Bool, idiom: UIUserInterfaceIdiom?
+    ) -> Binding<NavigationSplitViewVisibility> {
+        isAway && idiom == .phone ? .constant(stored.wrappedValue) : stored
     }
 
     /// `current` with the list column back when the Duo's portrait split shows a list destination's empty detail: a placeholder is

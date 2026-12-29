@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
+
 import SwiftUI
 
 /// Size of the bar's cells (#598): 48 pt in regular density, 40 pt in compact, times Dynamic Type and the app's text scale

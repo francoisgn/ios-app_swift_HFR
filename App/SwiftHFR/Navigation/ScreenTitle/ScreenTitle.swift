@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import SwiftUI
 
 // New in SwiftHFR (#977, #978, #865, #1693; operator 2026-12-07): the main screens open with a large title and, once it has scrolled

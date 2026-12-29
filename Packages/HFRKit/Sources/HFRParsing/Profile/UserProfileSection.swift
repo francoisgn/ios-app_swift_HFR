@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 /// A titled block of a public profile (`tr.cBackHeader` and the rows that follow it).
 public struct UserProfileSection: Sendable, Hashable, Identifiable {

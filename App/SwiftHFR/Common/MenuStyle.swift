@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
+
 import SwiftUI
 
 // Port of HFRswift/Swift/Common.swift (MenuActionLabel, `:3222-3277`) @ 87fe0d1c. Differences: legacy draws each icon as an

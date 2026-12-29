@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import CoreGraphics
 
 /// The reader's scroll math with the page under the bars (LOT-186). The web view's content runs under the navigation bar,

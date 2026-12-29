@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+
 import SwiftUI
 
 /// Wires a root to what its window's scene keeps of the reading (LOT-145): `ReadingResumeModel` decides, this stores and shows.

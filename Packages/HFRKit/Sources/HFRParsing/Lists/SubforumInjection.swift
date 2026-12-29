@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
+// Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 import HFRModels
 
 /// A sub-forum that legacy added by hand next to a sub-forum the home page does list.
+///
+/// Port of the legacy table of hand-added sub-forums (`ObjCForumsParser.m:111-503` @ 87fe0d1c), less two entries (below).
 ///
 /// The home page shows only part of the sub-forums of a category; the legacy parser completed the list from a table
 /// keyed on the URL of a listed sub-forum (`ObjCForumsParser.m:111-503`). The REST category counts of capture `R57a`

@@ -47,14 +47,14 @@ def step_of_pr(p):
 
 
 def bucket(lot, labels):
-    """The first bucket that fits, in the order of BUCKETS (operator decisions 2026-11-06, #368)."""
+    """The first bucket that fits, in the order of BUCKETS (operator decisions 2026-11-06, ezzz/HFRnow#368)."""
     r = G.rows[lot]
     if G.done(lot):
         return 'done'
     n = r['issue']
     if n in G.CLAIMED or lot in G.PRS:  # claimed, or an open PR names the lot: it is being worked on, whatever its host
         return 'progress'
-    if 'status: on-hold' in labels:  # held by a decision (#835): neither blocked nor ready, and not a bottleneck
+    if 'status: on-hold' in labels:  # held by a decision (ezzz/HFRnow#835): neither blocked nor ready, and not a bottleneck
         return 'hold'
     capture = n in G.CAPTURE
     if 'status: blocked' in labels and G.miss0(r) and not capture:  # waits on a lot of the plan that is not done

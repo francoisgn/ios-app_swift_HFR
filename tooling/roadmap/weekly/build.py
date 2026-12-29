@@ -3,7 +3,7 @@
   python3 tooling/roadmap/weekly/build.py OUTDIR [--since 2026-11-03]   # needs `gh` (GH_TOKEN), full git history
   node tooling/roadmap/weekly/shot.js OUTDIR                             # slides/*.html -> 2880x1620 JPEG, checks
 
-Slides (#892): 1 où en est SwiftHFR · 2 indicateurs (KPIs, progress model) · 3 aujourd'hui (M1 to M5 and the work
+Slides (ezzz/HFRnow#892): 1 où en est SwiftHFR · 2 indicateurs (KPIs, progress model) · 3 aujourd'hui (M1 to M5 and the work
 outside every milestone against the baseline date, organisation) · 4 M1 · M2 · M3 (one tile per main feature) · 5 M4 en
 détail (lots, test feedback and its radar, end-of-M4 review tiles) · 6 M5 en détail (tiles and radar by category, band of
 the open issues outside every milestone) · 7 écarts app courante / Swift (orientation by theme stylesheet, the gap register,
@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import counts as C  # noqa: E402
 import sync_state  # noqa: E402
+import issue_refs  # noqa: E402
 from sync_state import REPO, gh_pages  # noqa: E402
 
 DROPPED = set()  # issue numbers closed not planned or duplicate (set by gather): their lots leave every count
@@ -74,13 +75,13 @@ FEATURES = {
         ('cloud', 'Synchronisation', "MPStorage et iCloud clé-valeur, sans perte en cas de conflit.", [52, 62, 73, 172]),
     ],
 }
-# End-of-M4 reviews (#892, operator 2026-11-13): issue, tile title, goal, label of the issues each one opens (AGENTS.md §7).
+# End-of-M4 reviews (ezzz/HFRnow#892, operator 2026-11-13): issue, tile title, goal, label of the issues each one opens (AGENTS.md §7).
 REVIEWS = [
-    (774, 'Vitesse & réactivité', 'Calcul, temps de réponse, fluidité.', 'performance'),
-    (775, 'Refacto & qualité', 'Fiabilité, cohérence, maintenabilité.', 'quality'),
-    (836, 'Doublons & factorisation', 'Une seule implémentation par comportement.', 'duplicates'),
-    (326, 'Audit externe', 'Les lots livrés par des contributeurs extérieurs.', 'external-audit'),
-    (866, 'HIG & WWDC', "L'interface face aux guides et sessions 2024–2026.", 'hig-wwdc'),
+    (471, 'Vitesse & réactivité', 'Calcul, temps de réponse, fluidité.', 'performance'),
+    (472, 'Refacto & qualité', 'Fiabilité, cohérence, maintenabilité.', 'quality'),
+    (502, 'Doublons & factorisation', 'Une seule implémentation par comportement.', 'duplicates'),
+    (262, 'Audit externe', 'Les lots livrés par des contributeurs extérieurs.', 'external-audit'),
+    (519, 'HIG & WWDC', "L'interface face aux guides et sessions 2024–2026.", 'hig-wwdc'),
 ]
 AXIS_ICON = {'lecteur': 'book', 'listes': 'list', 'composer': 'pencil', 'MP': 'envelope', 'navigation': 'compass',
              'réglages et thèmes': 'palette', 'performance': 'clock', 'autre': 'puzzle'}
@@ -104,7 +105,7 @@ LOT_FR = {
 }
 # Slide 10, organisation (edit when it changes; describe functions, never people)
 ORCH = [
-    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; sa mémoire est une issue du dépôt (#368)."),
+    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; sa mémoire est une issue du dépôt (#281)."),
     ('laptop', "Sessions Mac sans surveillance", "Captures par lots, un PR à la fois avec contrôle de fuite, et vérifications d'appareil."),
     ('archive', "Archive du miroir", "Commits miroités chaque heure, issues, PR et revues archivées chaque jour."),
     ('phone', "Piste de l'app courante", "L'iPhone Duo et les retours de bêta passent d'abord par l'app courante, puis dans Swift."),
@@ -278,17 +279,17 @@ def gather(since, issues, pulls_all):
                   for k, v in groups.items()},
         'master_prs': [(p['number'], C.clean_title(p['title'])) for p in sorted(master_prs, key=lambda x: -x['number'])],
         'gap': gap, 'gap_classes': gap_classes, 'changelog': chg,
-        'thumb_tap_done': any(i['number'] == 1869 and i['state'] == 'closed' for i in issues),
+        'thumb_tap_done': any(i['number'] == 995 and i['state'] == 'closed' for i in issues),
         'parity': parity_work(issues, pulls_all), 'feedback': feedback_data(issues, end),
         'ms': per_ms, 'days': dict(sorted(days.items())), 'progress': progress.data(pulls, issues),
         **gather_892(issues, end),
     }
 
 
-PARITY_ISSUES = (1832, 1829, 1833, 1842, 1843, 1846, 1847, 1848, 1849)  # per-theme stylesheet work (#1866, operator 2026-12-09)
+PARITY_ISSUES = (979, 976, 980, 982, 983, 985, 986, 987, 988)  # per-theme stylesheet work (ezzz/HFRnow#1866, operator 2026-12-09)
 
 
-PARITY_LABELS = {1842: 'Réglages du thème Legacy'}  # its tracker title also names seasons: not on the slide (operator, 2026-12-10)
+PARITY_LABELS = {982: 'Réglages du thème Legacy'}  # its tracker title also names seasons: not on the slide (operator, 2026-12-10)
 
 
 def parity_work(issues, pulls_all):
@@ -358,7 +359,7 @@ def issue_label(i, lot_of_issue):
 
 
 def gather_892(issues, end):
-    """Slides 3, 5 and 6 (#892): milestone of every SwiftHFR issue, M4 detail, test feedback, reviews, M5 contents."""
+    """Slides 3, 5 and 6 (ezzz/HFRnow#892): milestone of every SwiftHFR issue, M4 detail, test feedback, reviews, M5 contents."""
     lots = ms_lots()
     lot_ms = {G.rows[l]['issue']: m for m, ls in lots.items() for l in ls}
     lot_of_issue = {G.rows[l]['issue']: l for l in G.rows}
@@ -485,7 +486,7 @@ h1 b{font-weight:600;background:var(--grad);-webkit-background-clip:text;backgro
 .orch .card{display:flex;flex-direction:column;gap:12px}
 .orch b{font-size:22px;font-weight:600;line-height:1.25}.orch p{color:var(--mute);font-size:20px;line-height:1.4}
 .pm.donuts{display:grid;grid-template-columns:repeat(6,1fr);gap:22px;padding:22px 26px}
-/* mah-jong tiles (#892): solid blue → violet gradient, a visible edge drawn by two offset shadows, piled with a slight overlap */
+/* mah-jong tiles (ezzz/HFRnow#892): solid blue → violet gradient, a visible edge drawn by two offset shadows, piled with a slight overlap */
 .tile{--t1:#5b7cfa;--t2:#4f63e6;--te:#3c49b8;position:relative;border-radius:26px;padding:20px 24px 24px;color:#fff;min-width:0;
  background:linear-gradient(155deg,var(--t1),var(--t2));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.1),4px 6px 0 var(--te),8px 12px 0 rgba(40,36,120,.22),0 18px 34px rgba(40,36,120,.16)}
@@ -871,9 +872,9 @@ def slide_feedback(D):
     return page(8, "Le <b>feedback de test</b>", "Ce que les essais sur appareil ont remonté, et pourquoi certains retours ont été écartés.", inner)
 
 
-# ---------------------------------------------------------------- slides 9 and 10 (#1866)
+# ---------------------------------------------------------------- slides 9 and 10 (ezzz/HFRnow#1866)
 
-ASSETS = HERE / 'assets'  # captures from the Mac capture mode (#1826): <option key>.png|jpg|jpeg; a missing one shows a screen plan
+ASSETS = HERE / 'assets'  # captures from the Mac capture mode (ezzz/HFRnow#1826): <option key>.png|jpg|jpeg; a missing one shows a screen plan
 SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
 # One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
 # `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
@@ -887,12 +888,17 @@ EXPERIMENTAL = [
 ]
 
 
+# The enum's numbers that are ezzz/HFRnow ones (App/ is left as it is); a case added or renumbered since holds this repository's
+OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'imageLoadingChoice': 902, 'pageBubble': 1690, 'uploaderV2': 1754}
+
+
 def experimental_cases():
-    """(case, issue) of every option of ExperimentalFeature.swift, in declaration order."""
+    """(case, issue in this repository) of every option of ExperimentalFeature.swift, in declaration order."""
     src = (SWIFT_DIR / 'Experimental' / 'ExperimentalFeature.swift').read_text(encoding='utf-8')
     cases = re.findall(r'^\s*case (\w+)$', src, re.M)
     issues = dict(re.findall(r'case \.(\w+): (\d+)', src.split('var issue: Int', 1)[1].split('var theme', 1)[0]))
-    return [(c, int(issues[c])) for c in cases if c in issues]
+    return [(c, issue_refs.MAP[int(issues[c])] if int(issues[c]) == OLD_ENUM_ISSUES.get(c) else int(issues[c]))
+            for c in cases if c in issues]
 
 
 def box(x, y, w, h, bg, r=6, extra=''):
@@ -900,7 +906,7 @@ def box(x, y, w, h, bg, r=6, extra=''):
 
 
 def plan_shapes(kind):
-    """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (#1381)."""
+    """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (ezzz/HFRnow#1381)."""
     g, o, ink = '#d9d3c5', '#f2691c', '#16130f'
     out = [box(55, 8, 40, 10, ink, 6)]
     if kind == 'uploader':
@@ -948,7 +954,7 @@ def slide_experimental(D):
     issues = dict(experimental_cases())
     cards = ''
     for k, (key, title, line, kind) in enumerate(EXPERIMENTAL):
-        line = line.replace('{soon}', '' if D.get('thumb_tap_done') else ' : bientôt')  # the tap on a history thumbnail is #1869
+        line = line.replace('{soon}', '' if D.get('thumb_tap_done') else ' : bientôt')  # the tap on a history thumbnail is ezzz/HFRnow#1869
         cap = D.get('captures', {}).get(key)
         inner = f'<img src="{cap}" alt="">' if cap else plan_shapes(kind)
         tag = 'capture' if cap else "plan d'écran · capture à venir"
