@@ -26,13 +26,12 @@ public struct ImageHostTable: Sendable, Equatable {
             host: "rehost.diberie.com", includesSubdomains: false, servesExtensionlessImages: true,
             thumbnailRewrite: .pathPrefix(prefix: "/Picture/Get/t/", replacement: "/Picture/Get/f/")
         ),
-        // Hosts whose every reference in the captures R20, R21 and R22a is `http://` (LOT-071).
-        ImageHostRule(host: "hostingpics.net", observedHTTPOnly: true),
-        ImageHostRule(host: "casimages.com", observedHTTPOnly: true),
-        ImageHostRule(host: "free.fr", observedHTTPOnly: true),
-        ImageHostRule(host: "photorapide.com", observedHTTPOnly: true),
-        ImageHostRule(host: "camif.fr", observedHTTPOnly: true),
-        ImageHostRule(host: "hn.org", observedHTTPOnly: true)
+        // The one captured http-only host: 443 refused (`T11`), the image served over `http` (`T11h`). Other `free.fr` hosts
+        // were not asked.
+        ImageHostRule(host: "yelims.free.fr", observedHTTPOnly: true)
+        // The other hosts that R20, R21 and R22a only name as `http://` (LOT-071) have no row: `si1.photorapide.com` (`T13`) and
+        // `www.camif.fr` (`T14`, `T14h`) answer over `https`; `nsa34.casimages.com`, `img15.hostingpics.net` and `bibi.hn.org`
+        // (`T10`, `T12`, `T15`) had no DNS answer, which says nothing about `http`, and a row would have nothing to say.
     ])
 
     /// Rules in priority order: the first that matches a host wins.

@@ -21,8 +21,8 @@ public struct ImageHostRule: Sendable, Equatable {
     public var includesSubdomains: Bool
     /// `Referer` the host needs to serve its images; `nil` means none is sent (HFR-PROTOCOL §7, E26).
     public var referer: String?
-    /// True when every captured reference to this host is `http://`: the app must decide how to load it
-    /// (LOT-083, D-071-1 point 4). Whether `https` works is not measured, so the table never rewrites the scheme.
+    /// True when a capture shows this host refusing `https` and serving over `http`: the app must decide how to load it
+    /// (LOT-083, D-071-1 point 4). The table never rewrites the scheme.
     public var observedHTTPOnly: Bool
     /// True when image URLs of this host have no file extension, so the extension cannot tell an image from a page.
     public var servesExtensionlessImages: Bool
