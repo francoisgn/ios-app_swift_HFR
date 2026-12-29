@@ -38,7 +38,7 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
 
 `profile_ids` entries may be `null` when an account's id is unknown (the position still gives `user1` → `900001`).
 
-- `pseudos`: mapped to `user1`, `user2`... in this order. Every other member becomes `user3`, `user4`... in document order, consistently within one file (see below).
+- `pseudos`: the operator's accounts, one or two, mapped to `user1`, `user2` in this order. Every other member becomes `user3`, `user4`... in document order, consistently within one file (see below), also with one account: `check` has no config and reads `user1` and `user2` as the operator. An empty list or a third account is refused, since `check` would not know that account's messages.
 - `profile_ids`: the operator's ids become `900001`...; other members' ids become `910001`... (one table per file).
 - `emails`: redacted in addition to every e-mail-looking string.
 - `extra_pseudos` (optional): other members' names spotted in public prose or titles (never in a member position,
@@ -56,12 +56,22 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   nothing optional in the author cell; quote index 0 and 1; message ids `9919000001` and `9919000002` (`parents` always
   `9919000000`); one row of related topics; on the edit form, one reviewed reply by another member, a one-line text,
   the default icon and options, and two fixed personal smileys.
-  **These values say nothing about the real page.** A shape the cut does not know, page 1 included, stops the anonymizer.
-  `verify_own_message` (in `check`, config-free) checks each of these positions, and refuses a public page with an own
+  **These values say nothing about the real page.** A shape the cut does not know, page 1, a poll and any block next to the
+  messages included, stops the anonymizer. A link of the topic written inside another one (`?u=%2Fforum2.php%3Fpost%3D…`, encoded
+  any number of times) is rewritten when it can be written back the same way (all escapes in one case), else it stops too.
+  **A list page that links such a topic** has every row aliased by position, flagged or not ([List rows](#list-rows)): the real
+  rows around it would tell which topic it is. A link to the topic outside the rows stops the anonymizer.
+  `verify_own_message` (in `check`, config-free) checks each of these positions, encoded links read until no escape is left.
+  What a cut page may print is a closed set: its texts (`_V_OM_TEXTS`: a real title, a poll or an unknown block is none of them), its
+  form fields and their values, its long numbers (aliases only), the author cell, and nothing between the header rows, the two
+  messages and the bottom pager. A new HFR sentence or field is thus a finding, to be added there with its test. It also refuses a public page with an own
   message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic in
   its own category. The edit toolbar tells an own message (image, quick edit call, edit link, encoded or not), whatever
   the author's alias. A meta is checked with the page it names (`verify_own_message_meta`): an edit link is refused by
-  itself, and so is the topic URL of a logged-in capture without its page.
+  itself, and so is the topic URL of a logged-in capture without its page. `private: true` exempts nothing: only a link whose
+  every category is `prive` is a private one, and a public topic link in a meta marked private is refused.
+  Not checked: an attribute such as `title` or `alt` outside the messages, and the words of a script (their numbers are).
+- `own_topics` and `own_message_topics` take 99 topics each (two digits of the alias).
 
 ## What is replaced
 
@@ -117,7 +127,7 @@ message bodies, signatures, moods and personal `selected` options.
 
 List rows are aliased by position so fixtures stay stable and carry no live data. A row is aliased when it links with
 `owntopic=1|2|3` (`forum1f.php?owntopic=…`, a category list with `owntopic=2`) or shows a flag (a link or an image in its flag cell), in
-the `forum2.php` form or the rewritten `/hfr/…-sujet_N_P.htm` form, and then **every** row of the page is aliased (`alias_followed_lists`, no config needed): topic id `9800001`+row,
+the `forum2.php` form or the rewritten `/hfr/…-sujet_N_P.htm` form, or when the page links a topic of `own_message_topics` (search excerpts are then replaced too), and then **every** row of the page is aliased (`alias_followed_lists`, no config needed): topic id `9800001`+row,
 last message `9810000001`+row, title `Followed topic N` (slug `followed-topic-N`, sub-category directory `subcategory-K`),
 last page `200+N`, read page `100+N` (also the `(p.N)` of the flag title), replies `5000+N`, views `300000+N`, date `01-01-2000` + N days
 and N minutes (unique and ordered, so a sort by last post stays deterministic), `subcat` `960001`+, and on a page with category header
@@ -126,7 +136,7 @@ title `Category N`. Kept: row shape, flag and topic icons, link forms, `page=1`,
 category of a single-category list. Authors and last posters go through the normal pseudo aliasing.
 
 `check` verifies it with `verify_followed_lists` (an `html.parser` walk, not the redactor's patterns): on such a page, every attribute
-and text of a row (`tr` attributes included) must be an alias of that row or a known form: numbers, `title` forms, an `alt` whitelist,
+and text of a row (`tr` attributes included) must be an alias of that row or a known form (also when a row holds an alias and none is flagged): numbers, `title` forms, an `alt` whitelist,
 links to `forum2.php`, `profilebdd.php` or the rewritten form only, images from the forum image host. A second rule,
 `verify_operator_members`, runs on a page labelled with `user1` or `user2` (`account` of the meta, `--account` on the command line): an
 alias `user1` or `user2` in a member position (list author, last poster; compared as `re.sub('[^0-9a-z]','',html.unescape(s).lower())`, since

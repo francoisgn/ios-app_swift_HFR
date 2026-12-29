@@ -4,8 +4,13 @@ The page number is anonymized too (#1174): the page is cut down to a fixed shape
 page 3 of 3, two messages (another member's, then the operator's), one row of related topics; on the edit form, one
 reviewed reply by another member. What the cut does not know stops the anonymizer. `anonymize.py` verifies the result
 with its own patterns (`verify_own_message`).
+
+A link of the topic may be written inside another one (`?u=%2Fforum2.php%3Fpost%3D…%26page%3D5`, encoded any number of
+times): it is rewritten when it can be written back the same way, else it stops the anonymizer (#1205).
 """
+import html
 import re
+import urllib.parse
 
 PAGE = 3
 MESSAGE_BASE = 9919000000   # + 10 * topic rank: 0 the `parents` value, 1 the other message, 2 the own one
@@ -22,6 +27,33 @@ _RELATED_RE = re.compile(r"(<table\b[^>]*\bid=\"sujetrelatif\"[^>]*>)(.*?)(</tab
 _RELATED_ROW_RE = re.compile(r"<tr class=\"cBackTab1 s2\">(?:(?!</tr>).)*</tr>", re.S)
 _QUICK_RE = re.compile(r"<table\b[^>]*>\s*<tr class=\"message\"[^>]*>\s*<td class=\"messCase1bis\"[^>]*>([^<]*)</td>")
 _FIRST_REVIEW_RE = re.compile(r"(<tr class=\"reponse\">\s*<td class=\"messCase1bis\"[^>]*>)([^<]*)(</td>)")
+
+
+_RUN_RE = re.compile(r"[^\s\"'<>]+")
+_JS_ESCAPE_RE = re.compile(r"(?:\\u00|\\x|%u00)([0-9A-Fa-f]{2})")
+
+
+def _encoder(quote, safe, low):
+    def encode(s):
+        out = quote(s, safe=safe)
+        return re.sub(r"%[0-9A-F]{2}", lambda m: m.group(0).lower(), out) if low else out
+    return encode
+
+
+# How a link may be written back: one of these gives the original text again, or the cut stops.
+_ENCODINGS = [(unquote, _encoder(quote, safe, low))
+              for unquote, quote in ((urllib.parse.unquote, urllib.parse.quote), (urllib.parse.unquote_plus, urllib.parse.quote_plus))
+              for safe in ("", "/", "/:") for low in (False, True)]
+
+
+def decoded(s):
+    """`s` with entities, `%`-escapes and JavaScript escapes read until none is left. Each pass shortens the text."""
+    while True:
+        out = _JS_ESCAPE_RE.sub(lambda m: chr(int(m.group(1), 16)), html.unescape(s)).replace("\\/", "/")
+        out = urllib.parse.unquote(out)
+        if out == s:
+            return s
+        s = out
 
 
 class OwnMessageError(ValueError):
@@ -55,34 +87,83 @@ class Cut:
 
     def message(self, real):
         """Alias of a message id; one of a removed message stops the run."""
-        if real not in self.index:
-            raise OwnMessageError("own message page: a link names a message that is not kept")
-        return str(self.base + 1 + self.index[real])
+        if real in self.index:
+            return str(self.base + 1 + self.index[real])
+        if real in {str(self.base + 1 + i) for i in self.index.values()}:
+            return real  # already an alias
+        raise OwnMessageError("own message page: a link names a message that is not kept")
+
+    def _index(self, real):
+        return int(self.message(real)) - self.base - 1
 
     def urls(self, s):
-        """Every link of the topic in `s`, with the fixed page, index and ids."""
-        t = self.topic
-        s = re.sub(r"/[^/\"'<>\s?#]*?-?sujet_%s_(\d+)" % t,
-                   lambda m: "/%s-sujet_%s_%d" % (SLUG, self.fake_topic, 1 if m.group(1) == "1" else PAGE), s)
+        """Every link of the topic in `s`, with the fixed page, index and ids, whatever its encoding."""
+        s = self._plain(_RUN_RE.sub(lambda m: self._encoded(m.group(0)), s))
+        for m in _RUN_RE.finditer(s):
+            # Read as a browser would, nothing real may be left: rewriting the decoded link must change nothing.
+            read = decoded(m.group(0))
+            if read != m.group(0) and self._link(read) != read:
+                raise OwnMessageError("own message page: a link of the topic in an unknown encoding; extend own_message.py")
+        return s
+
+    def _encoded(self, run):
+        """A run of text without blanks or quotes, with the links written inside its `%`-encoded values rewritten."""
+        if "%" not in run:
+            return run
+        parts = re.split(r"([?&;=#])", run)
+        for i, part in enumerate(parts):
+            inner = urllib.parse.unquote(part)
+            if inner == part or self._encoded_link(inner) == inner:
+                continue
+            decode, encode = next(((d, e) for d, e in _ENCODINGS if e(d(part)) == part), (None, None))
+            if encode is None:
+                raise OwnMessageError("own message page: a link of the topic in an unknown encoding; extend own_message.py")
+            parts[i] = encode(self._encoded_link(decode(part)))
+        return "".join(parts)
+
+    def _encoded_link(self, s):
+        return self._link(self._encoded(s))
+
+    def _plain(self, s):
+        """The links of the topic that `s` writes without encoding (`&amp;` aside)."""
+        # HFR writes raw spaces in a query: a quoted value is one link, then every run without blanks is.
+        s = re.sub(r"\"[^\"<>]*\"", lambda m: self._query(m.group(0)), s)
+        s = _RUN_RE.sub(lambda m: self._query(m.group(0)), s)
+        return self._ids(s, pagers=True)
+
+    def _link(self, s):
+        """The same for a text that is one link, decoded: blanks and quotes do not end it."""
+        return self._ids(self._query(s))
+
+    def _ids(self, s, pagers=False):
+        """The ids, slugs and pages of the rewritten links. pagers: keep page 2 of the alias, which only they name."""
+        t = r"(?:%s|%s)" % (self.topic, self.fake_topic)
+
+        def slugged(m):
+            page = m.group(1)
+            if page is None:
+                return "%s-sujet_%s" % (SLUG, self.fake_topic)
+            pager = pagers and m.group(0).endswith("sujet_%s_2" % self.fake_topic)
+            return "%s-sujet_%s_%d" % (SLUG, self.fake_topic, 2 if pager else 1 if int(page) == 1 else PAGE)
+        s = re.sub(r"(?<![^/\"'<>\s?#=&;])[^/\"'<>\s?#=&;%%]*?sujet_%s(?!\d)(?:_(\d+))?" % t, slugged, s)
         s = re.sub(r"\bciter-%s-(\d+)-\d+-\d+" % t, lambda m: "citer-%s-%s-%d-%d" % (
-            self.fake_topic, self.message(m.group(1)), PAGE, self.index[m.group(1)]), s)
+            self.fake_topic, self.message(m.group(1)), PAGE, self._index(m.group(1))), s)
         s = re.sub(r"\bediter-%s-(\d+)-\d+" % t,
                    lambda m: "editer-%s-%s-%d" % (self.fake_topic, self.message(m.group(1)), PAGE), s)
         s = re.sub(r"\brepondre-%s-\d+" % t, "repondre-%s-%d" % (self.fake_topic, PAGE), s)
-        s = re.sub(r"\?[^\"'<>\s]*\bpost=%s(?!\d)[^\"'<>\s]*" % t, self._query, s)
         for real in sorted(self.index, key=len, reverse=True):
             s = re.sub(r"(?<!\d)%s(?!\d)" % real, self.message(real), s)
-        return re.sub(r"(?<!\d)%s(?!\d)" % t, self.fake_topic, s)
+        return re.sub(r"(?<!\d)%s(?!\d)" % self.topic, self.fake_topic, s)
 
-    def _query(self, m):
-        q = m.group(0)
-        named = re.search(r"\b(?:numreponse|numrep)=([1-9]\d*)", q)
-        index = 0
-        if named:
-            self.message(named.group(1))
-            index = self.index[named.group(1)]
-        q = re.sub(r"\bpage=\d+", "page=%d" % PAGE, q)
-        return re.sub(r"\bref=\d+", "ref=%d" % index, q)
+    def _query(self, q):
+        """A link with the parameters that place a message in the topic fixed, when it names the topic."""
+        if not re.search(r"(?:(?<!\w)(?:post|topic_id|numeropost)=|sujet_|\btopics/)(?:%s|%s)(?!\d)" % (self.topic, self.fake_topic), q):
+            return q
+        named = [self._index(n) for n in re.findall(r"(?<!\w)(?:numreponse|numrep|post_id|firstnum|currentnum)=0*([1-9]\d*)", q)]
+        q = re.sub(r"(?<!\w)parents=\d*", "parents=%d" % self.base, q)
+        q = re.sub(r"(?<!\w)page=\d+", "page=%d" % PAGE, q)
+        q = re.sub(r"(?<!\w)dep=\d+", "dep=0", q)
+        return re.sub(r"(?<!\w)ref=\d+", "ref=%d" % (named[0] if named else 0), q)
 
     def page(self, text):
         """The page cut to the fixed shape: a topic page or the edit form of the own message."""
@@ -123,8 +204,21 @@ class Cut:
         text = _once(r"(<input type=\"hidden\" name=\"numrep\" value=\")\d*(\" />)", r"\g<1>%s\2" % kept[1][0], text, "numrep")
         text = _once(r"(<input type=\"hidden\" value=\")\d*(\" name=\"firstnum\" />)", r"\g<1>%s\2" % kept[0][0], text, "firstnum")
         text = _once(r"<title>(?:(?!</title>).)*? - Page : \d+(?= - )", "<title>Title - Page : %d" % PAGE, text, "title")
+        self._alone(text)
         text = self._pagers(text)
         return self._related(text)
+
+    @staticmethod
+    def _alone(text):
+        """Stop at a poll or any other block above, between or below the messages: the fixed shape has none."""
+        if re.search(r"/user/vote\.php|class=\"[^\"]*\bsondage\b|close_sondage", text):
+            raise OwnMessageError("own message page: a poll; extend own_message.py")
+        first, last = _TABLE_RE.search(text), list(_TABLE_RE.finditer(text))[-1]
+        if not re.search(r"<tr class=\"cBackHeader fondForum2PagesHaut\">(?:(?!</tr>).)*</tr>\s*"
+                         r"<tr class=\"cBackHeader fondForum2Title\">(?:(?!</tr>).)*</tr>\s*</table>\s*\Z",
+                         text[:first.start()], re.S) or not re.match(
+                             r"\s*<table\b[^>]*>\s*<tr class=\"cBackHeader fondForum2PagesBas\">", text[_table_end(text, last.start()):]):
+            raise OwnMessageError("own message page: an unknown block next to the messages; extend own_message.py")
 
     @staticmethod
     def _message(message, index):
