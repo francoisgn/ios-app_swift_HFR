@@ -82,6 +82,8 @@ Add them under **Environment › Environment Variables** of each workflow (« Te
 | `GIPHY_API_KEY` | yes | the Giphy key |
 | `MODERATOR_ALERT_MAIL_ADDRESS` | no | only to override the address committed in `Shared.xcconfig` |
 
+**Never add the opt-out of the missing-keys check** (the variable `scripts/check-secrets.sh` reads) to a workflow: it is for unsigned test builds only, and nothing in the repository can see a workflow's variables.
+
 The names are the keys of [`App/Config/Secrets.xcconfig.example`](../App/Config/Secrets.xcconfig.example): a key added there becomes a required variable (a commented `// KEY =` line, an optional one). Outside Xcode Cloud (`CI_XCODE_CLOUD` unset) the script does nothing. Tests: `scripts/tests/test_branch_model.py`.
 
 ## 3. App Store (`master`)

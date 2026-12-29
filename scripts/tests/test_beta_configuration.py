@@ -123,7 +123,7 @@ class BetaConfigurationTests(unittest.TestCase):
         # Secrets.xcconfig in, or a line there would make a store build announce another channel to the forum (#1109).
         for name, include in (("Shared.xcconfig", '#include? "Secrets.xcconfig"'), ("Beta.xcconfig", '#include "Shared.xcconfig"')):
             lines = (CONFIG_DIR / name).read_text(encoding="utf-8").splitlines()
-            channel = [number for number, line in enumerate(lines) if line.startswith("APP_CHANNEL")]
+            channel = [number for number, line in enumerate(lines) if line.lstrip().startswith("APP_CHANNEL")]
             self.assertTrue(channel, name)
             self.assertGreater(min(channel), lines.index(include), name)
         # Xcode Cloud writes the keys this example names, optional ones included (ci_post_clone.sh): the channel is not one.

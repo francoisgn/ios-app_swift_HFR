@@ -40,9 +40,12 @@ To read it again: `git show f00cb41a:scripts/release-testflight.sh`, and its ful
 | What it did | Now |
 |---|---|
 | Archive, signing, export, upload | Xcode Cloud ([DELIVERY §2](../DELIVERY.md#2-testflight-through-xcode-cloud-set-up-once-by-the-owner)) |
+| Trial archive before a promotion (`--dry-run --unsigned`) | nothing archives before the merge into `beta`: CI builds Debug and Release, never the `Beta` configuration. `test_beta_build_settings_otherwise_match_release` keeps Beta equal to Release but for its identity settings; what it cannot see fails on Xcode Cloud, after the merge |
 | Branch, clean tree and up-to-date commit before a build | a promotion PR; Xcode Cloud builds its merge commit |
 | Build counter kept on the Mac | Xcode Cloud's own number, one sequence for both workflows |
 | Refusal of an archive without its keys | the build fails: `scripts/check-secrets.sh`, and `ci_post_clone.sh` before it |
+| The opt-out of the missing-keys check unset, so one exported in the shell never reached an archive | a rule, not a check: never a variable of an Xcode Cloud workflow ([DELIVERY §2.2](../DELIVERY.md#22-secrets-of-both-workflows-appci_scriptsci_post_clonesh)). In the repository, a test allows it on the unsigned test builds only (`scripts/tests/test_check_secrets.py`) |
+| Refusal of an API key file or a settings file inside the repository | for the key file, a warning of the plugin's App Store Connect tools (`asc.py`), for any repository, no longer a refusal; there is no settings file any more, and the plugin's app config holds no secret. gitleaks and push protection still guard the repository |
 | Checks on the archive: bundle id, version, build, export compliance, privacy manifest, signature, keys | the plugin's `build-check.py`, by hand on the archive downloaded from Xcode Cloud; the project's settings are held by `scripts/tests/test_beta_configuration.py` |
 | Channel of the archive ([#1109](https://github.com/francoisgn/ios-app_swift_HFR/issues/1109)): never checked | `APP_CHANNEL` is set after the include of `Secrets.xcconfig`, which can no longer change it (same test); `build-check.py` reads `AppChannel` in the archive |
 | Xcode 27 or later | the workflow's Xcode version; `min_sdk` of `build-check.py` |
