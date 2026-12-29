@@ -28,6 +28,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
   saved before decodes unchanged.
+- Tests only: the private message list past its last page (`R96a`) and after a delete (`R95j`) is checked to be an empty
+  page, not a failure; the `PrivateMessageListParser` doc no longer calls that page uncaptured (#1245, upstream).
 
 ### Fixed
 
