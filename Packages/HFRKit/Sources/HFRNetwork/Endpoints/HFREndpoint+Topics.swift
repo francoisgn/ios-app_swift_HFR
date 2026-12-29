@@ -74,6 +74,19 @@ extension HFREndpoint {
         return URL(string: host + path)
     }
 
+    /// The canonical page a list row carries, to hand to `topicPage(topic:page:servedAt:)` as the page HFR serves, so the first
+    /// page read from that row is one request instead of `forum2.php` and its redirects (#865). Lists read logged out and
+    /// search results give such a title link; logged-in and private message lists give `forum2.php` links (HFR-PROTOCOL §6c).
+    ///
+    /// Only for a row parsed from a page HFR served, never for a link a member wrote. Nil unless `row.path` is a canonical page
+    /// of the row's own topic number (`row.topicID`) on the forum origin, without a query (so never a `numreponse` link).
+    public static func servedPage(of row: TopicSummary) -> URL? {
+        guard let topic = row.topicID, topic.category != .privateMessages, let url = forumURL(path: row.path),
+              url.query() == nil, canonicalStem(of: url, topic: topic.topic) != nil
+        else { return nil }
+        return url
+    }
+
     /// The path of `served` up to `sujet_<topic>`, when `served` is a canonical topic page of the forum origin
     /// (`/hfr/<forum>[/<sub-category>]/<slug>-sujet_<topic>_<page>.htm`, HFR-PROTOCOL R5), written as HFR serves it: the
     /// whole path, lower-case `sujet` and `.htm` as in every capture, the topic number as written, no `.` or `..` segment

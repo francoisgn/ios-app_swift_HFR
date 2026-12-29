@@ -4,6 +4,7 @@
 
 import Foundation
 import HFRModels
+import HFRNetwork
 import HFRParsing
 
 /// Which topic page the reader shows, and the message to scroll to.
@@ -28,9 +29,10 @@ struct ReaderTarget: Hashable, Sendable {
     /// `page=` is not that page and `page` is only a placeholder (issue #106). A public topic redirects to that page (`R25`);
     /// a private conversation is served in place, and its page is read from the pager (`R1315c`).
     var numreponse: Int?
-    /// The URL HFR served the shown page of this topic at (`ReaderPage.pageURL`): another page is asked for at its canonical path
-    /// rather than through `forum2.php` and its redirects (#1394; the engine checks it, `HFREndpoint.topicPage(topic:page:servedAt:)`).
-    /// Only a served page sets it, never a link.
+    /// A canonical URL HFR gave for a page of this topic: the one it served the shown page at (`ReaderPage.pageURL`, #1394), or
+    /// the one a list row carries (`HFREndpoint.servedPage(of:)`, #865). A page is asked for at its canonical path rather than
+    /// through `forum2.php` and its redirects (the engine checks it, `HFREndpoint.topicPage(topic:page:servedAt:)`).
+    /// Only a served page or a served list row sets it, never a link a member wrote.
     var servedPage: URL?
 
     /// Creates a target; pages below 1 become 1.
@@ -44,7 +46,8 @@ struct ReaderTarget: Hashable, Sendable {
 
     /// The page a topic row opens: the flag link (last read position, with its anchor) when the row has one, else the
     /// row's own link (`TopicOpenPolicy.defaultDecision`, legacy `HFRswift/Swift/Common.swift:2593-2635` on `master`).
-    /// Favourites rows already hold their resume link in `path` (LOT-024).
+    /// Favourites rows already hold their resume link in `path` (LOT-024). A row carrying its canonical path asks for the page
+    /// there (#865), unless its link names a message.
     init?(opening topic: TopicSummary) {
         let link = topic.flagPath ?? topic.path
         if let target = ReaderTarget(link: link, fallbackTopic: topic.topicID) {
@@ -54,6 +57,7 @@ struct ReaderTarget: Hashable, Sendable {
         } else {
             return nil
         }
+        if numreponse == nil { servedPage = HFREndpoint.servedPage(of: topic) }
     }
 
     /// The target of a forum link, nil when the link is not a topic or private message page of the forum. LOT-095's router
