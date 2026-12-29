@@ -21,7 +21,7 @@ Legacy app: ezzz/HFRnow at `2440d79` (an ancestor of `origin/master`).
 
 ## Behaviour
 
-`Sources/HFRParsing/Topic/MessageEmbedDetector.swift`, called by `MessageContentNormalizer.normalize` at the end: `MessageContent.embeds` is filled whatever the display settings (LOT-034); showing a player is app policy (LOT-071, LOT-108).
+`Sources/HFRParsing/Topic/MessageEmbedDetector.swift`, called by `MessageContentNormalizer.normalize` at the end, on its output tree (#803): `MessageContent.embeds` is filled whatever the display settings (LOT-034); showing a player is app policy (LOT-071, LOT-108).
 
 - **Candidates** (`embeds(inNormalizedHTML:)`, on LOT-034's `html`): an `a.cLink` that is a child of a top-level element of the content (legacy's third ancestor `messCase2`: link → paragraph → `div#para` → cell) and has no child element.
   - A link nested deeper (bold, a quote, a spoiler, a list) stays a link, as in legacy.
