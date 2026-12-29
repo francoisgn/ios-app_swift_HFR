@@ -65,7 +65,7 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   `verify_own_message` (in `check`, config-free) checks each of these positions, encoded links read until no escape (`%`, entity, JavaScript) is left, and
   the strings of a meta read once parsed. What a cut page may hold is a closed set: its texts (`_V_OM_TEXTS`: a real title, a poll or
   an unknown block is none of them, nor a bare number but the pagers' 1, 2 and 3), its form fields and their values, the elements
-  of its head, its comments, the names of its attributes, its paths under `/hfr/`, the parameters and fragment of its links, its
+  of its head, its comments, the names of its attributes, its paths under `/hfr/`, the parameters and fragment of the links that name the topic, its
   numbers of 5 digits and more (aliases only, scripts included), the author cell, and nothing between the header rows, the two
   messages and the bottom pager. A new HFR sentence, field or attribute is thus a finding, to be added there with its test. It also refuses a public page with an own
   message or its edit form outside this range, except page 1 of a topic the account started and the capture test topic in
@@ -76,9 +76,12 @@ Policy: [docs/FIXTURES.md](../../docs/FIXTURES.md). Protocol facts: [docs/HFR-PR
   In a script, a variable, member or key whose name holds `page` (or starts with `pg`) and is set to or compared with a number must have 3. In a meta, the words
   `page 3`, `p. 3`, `page n°3`, `3rd page` and `page 3 of 3` must have 3 too, and a slug is `own-topic-subject` or `<slug>`.
   **Not checked, to be read by the reviewer**: the words (not the numbers) of `title` and `alt` attributes, the code of `on…`
-  attributes (its links and long numbers are read), the address of an image (only its long numbers are read), the options of the
-  category menu, the sub-category directory of a path (kept on purpose), the other words and numbers under 5 digits of a script
+  attributes (its links and long numbers are read), the address of an image, a script or a stylesheet and the `action` of a form
+  (only their long numbers are read), the parameters, fragment and words of a link that does not name the topic, the value of any
+  other attribute (`class`, `id`, `style`, `width`, `accesskey`, the `content` of a known `meta`…), the options of the category menu,
+  text and `value`, the sub-category directory of a path (kept on purpose), the other words and numbers under 5 digits of a script
   or a style, a page number or a title told otherwise in a note, and an encoding other than those above (base64).
+  The list says what is known to be unchecked, not that everything else is safe: read the whole page.
   **An own-message list keeps the page number of its own URL** (`forum1.php?…&page=N`): with every row aliased, it says that one
   such topic was somewhere on that page of the forum on the capture's date.
 - `own_topics` and `own_message_topics` take 99 topics each (two digits of the alias).
