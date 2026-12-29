@@ -11,9 +11,9 @@ import HFRParsing
 struct ReaderTarget: Hashable, Sendable {
     /// How the page is requested.
     enum Source: Hashable, Sendable {
-        /// `forum2.php` with the topic's category and number (HFR redirects it to the canonical page). The only source since
-        /// LOT-137: a canonical path is read by LOT-095's router, which knows its category, and is never fetched as the
-        /// link wrote it.
+        /// A topic by category and number, the only topic source since LOT-137. It is asked for through `forum2.php` (HFR
+        /// redirects it to the canonical page), or at the canonical path of `servedPage` when there is one. A link is read by
+        /// LOT-095's router, which knows its category, and is never fetched as written.
         case topic(TopicID)
         /// The quote view of one message (`quote_only=1`, #1039): the posts that quote it, in place, without a pager. Asked for as
         /// capture `R126a` shows it, rebuilt from the link's values, never fetched as the link wrote it.

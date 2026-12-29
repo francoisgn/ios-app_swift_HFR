@@ -10,7 +10,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 ### Added
 
 - `HFREndpoint.servedPage(of:)`: the canonical page a list row carries (lists read logged out, search results), to hand to
-  `topicPage(topic:page:servedAt:)`, so the first page opened from that row is one request instead of `forum2.php` and its
+  `topicPage(topic:page:servedAt:)`, so a page asked from that row is one request instead of `forum2.php` and its
   redirects (#1246, upstream).
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either

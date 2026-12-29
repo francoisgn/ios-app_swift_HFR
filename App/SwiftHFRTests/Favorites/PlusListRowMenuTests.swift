@@ -99,6 +99,14 @@ struct PlusListRowMenuTests {
         #expect(TopicQuickActions.menu(of: row.summary, in: .plusList).isEmpty)
     }
 
+    /// #865: only a row parsed from a list HFR served gives a canonical page; an alert's link comes from the feed.
+    @Test func anAlertWithACanonicalLinkHasNoServedPage() throws {
+        let row = try alertRow(link: "https://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_9.htm")
+        #expect(row.summary.topicID == TopicID(category: .forum(13), topic: 28_563))
+        let opening = try #require(TopicQuickActions.page(1, of: row.summary))
+        #expect(opening.target.servedPage == nil)
+    }
+
     /// The other lists keep their entries: the new context changes only the Plus rows.
     @Test func aTopicListRowStillOffersTheFiveEntries() {
         let topic = TopicSummary(
