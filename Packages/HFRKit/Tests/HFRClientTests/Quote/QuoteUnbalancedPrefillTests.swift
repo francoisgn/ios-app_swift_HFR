@@ -83,7 +83,9 @@ struct QuoteUnbalancedPrefillTests {
 
     // MARK: - QuoteSelectionFormatter
 
-    @Test("R1739d holds no text: whatever is selected, the prefill is unchanged", arguments: ["caca", "table", "quotemsg", "7691"])
+    @Test("R1739d holds no text: whatever is selected, the prefill is unchanged", arguments: [
+        "caca", "table", "citation", "quotemsg", "7691"
+    ])
     func nothingToSelect(selection: String) async throws {
         let prefill = try await prefill(Self.deep)
         #expect(QuoteSelectionFormatter.format(prefill, selection: selection, bold: false) == prefill)
