@@ -128,11 +128,25 @@ struct MPStorageOwnMessageTests {
         #expect(await forum.requests.count == 2)
     }
 
-    @Test("A device stuck on a text that is not a document leaves it when its form names the member")
-    func aDeviceStuckOnATextRecovers() async throws {
-        let forum = PagedMPStorageForum([Self.ownMessage("Bonjour", named: true), try Self.storageThread(named: true)])
+    @Test("A device stuck on a text that is not a document leaves it", arguments: formsNameRecipients)
+    func aDeviceStuckOnATextRecovers(named: Bool) async throws {
+        let forum = PagedMPStorageForum([Self.ownMessage("Bonjour", named: named), try Self.storageThread(named: named)])
         let copy = MPStorageSyncCopy(post: Self.own, confirmedPost: nil, basePost: nil)
         #expect(try await Self.device(forum, copy: copy).sync.sync(now: Fixture.now) == .synced(wrote: false))
+    }
+
+    @Test("An unreadable document in the real storage thread stays an error, and costs one search only")
+    func anUnreadableStorageThreadIsKept() async throws {
+        let unreadable = Thread(post: Self.storage, row: "MultiMP", form: nil, text: "{")
+        let forum = PagedMPStorageForum([unreadable])
+        let copy = MPStorageSyncCopy(post: Self.storage, confirmedPost: nil, basePost: nil)
+        let (sync, persistence) = Self.device(forum, copy: copy)
+        for requests in [6, 2] {
+            await forum.forget()
+            await #expect(throws: MPStorageSyncError.transport(.invalidDocument)) { try await sync.sync(now: Fixture.now) }
+            #expect(await forum.requests.count == requests)
+        }
+        #expect(await persistence.stored.post == Self.storage)
     }
 
     @Test("Without a storage thread the device keeps what it holds, and the wrong thread gets nothing",

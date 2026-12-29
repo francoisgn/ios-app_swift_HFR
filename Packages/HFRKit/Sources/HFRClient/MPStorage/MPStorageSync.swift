@@ -210,6 +210,8 @@ public actor MPStorageSync {
                     if copy.confirmedPost == post { return snapshot }
                 } catch .notAddressed, .editLinkMissing, .otherRecipient {
                     // Not the storage: searched again below.
+                } catch .invalidDocument where copy.confirmedPost != post {
+                    // Any text can be in a message to another member: an error only once the thread is proven the storage.
                 }
                 (copy.post, copy.confirmedPost) = (nil, nil)
             }
