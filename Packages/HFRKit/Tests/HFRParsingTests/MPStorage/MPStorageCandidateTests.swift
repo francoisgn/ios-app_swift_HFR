@@ -46,6 +46,21 @@ struct MPStorageCandidateTests {
         // The author's sign alone is no proof that the thread is the storage (#1260).
         #expect(byAuthor.namingRecipient.isEmpty)
         #expect(byRecipient.namingRecipient == Set(byRecipient.candidates))
+        // Every other storage row says who else it is with, candidate or not.
+        #expect(byAuthor.namingOthers.isSuperset(of: byAuthor.candidates))
+        #expect(byRecipient.namingOthers.isDisjoint(with: byRecipient.candidates))
+    }
+
+    @Test("A storage row names someone else, answered or not; one that names nobody proves nothing (#1260)")
+    func rowsNamingOthers() throws {
+        let html = try Fixture.capture("R1203a-mp-list-foreign-storage-row-unread")
+        let search = try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1", recipient: "user107")
+        #expect(search.namingOthers == [Self.foreignPost])
+        // Built in the test, never captured: the same page with the recipient's name left empty.
+        let unnamed = html.replacing(">user107</a>", with: "></a>")
+        let blank = try MPStoragePageParser.findThread(in: unnamed, pageURL: Self.listURL, account: "user1", recipient: "user107")
+        #expect(blank.namingOthers == [Self.foreignPost])
+        #expect(blank.namingRecipient.isEmpty)
     }
 
     @Test("Neither sign: no row is a candidate, so nothing is opened")

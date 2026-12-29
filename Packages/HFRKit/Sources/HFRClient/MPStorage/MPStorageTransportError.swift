@@ -10,7 +10,7 @@ import HFRParsing
 ///
 /// In `findThread`, `read` and `save`, every case but `posting(.unconfirmed)` and `notVerified` means nothing was
 /// written. In `create`, any error thrown after HFR confirmed the new thread (the search and read that follow it, and
-/// `notFoundAfterCreation`) leaves a thread on the forum: call `create` again, which finds it instead of posting again.
+/// `notFoundAfterCreation`) leaves a thread on the forum: call `create` again, which searches before it posts.
 /// No case carries the document text: it holds member pseudos.
 public enum MPStorageTransportError: Error, Sendable, Equatable {
     /// A read request failed before any answer was read (offline, timeout, cancelled, HTTP refused by the session).
@@ -38,13 +38,20 @@ public enum MPStorageTransportError: Error, Sendable, Equatable {
     case otherRecipient
     /// The edit form is not the storage message's (another thread, message or subject, not an edit form).
     case notStorageForm
+    /// Nothing shows that a message of the account with the storage subject is with the storage recipient: it is not written to,
+    /// and no thread is created beside it (#1260).
+    case recipientNotProven
     /// The stored text is not a readable document (invalid JSON, no `data`, a lone surrogate escape).
     case invalidDocument
+    /// From `read`: as `invalidDocument`, in a thread whose form names nobody: it may be a message to another member (#1260).
+    /// `MPStorageSync` never gives it: it says `invalidDocument`, or leaves the thread.
+    case unprovenDocument
     /// The merged document cannot be written (no `0.1` entry, a non-BMP character, too large): nothing was sent.
     case document(MPStorageError)
     /// Loading a form or posting it failed; `.unconfirmed` means the write may have been stored.
     case posting(PostingError)
-    /// HFR confirmed the new thread but the MP list does not show it.
+    /// HFR confirmed the new thread but the MP list does not show it. `MPStorageSync` gives it again, and creates nothing more,
+    /// until a search finds a storage thread (#1260).
     case notFoundAfterCreation
     /// HFR confirmed the write but the copy read back is not the text sent (`readBack` nil: a concurrent write, or HFR
     /// changed it), or could not be read (`readBack`: why). Save again: `save` re-reads the stored copy and merges.

@@ -151,7 +151,8 @@ struct MPStorageSyncThreadChangeTests {
         case .detect: #expect(try await device.sync.detect(now: Fixture.now) == .found)
         case .create: try await device.sync.create(now: Fixture.now)
         }
-        _ = try await device.sync.sync(now: Fixture.now)
+        // The next day's sync searches again, a day after the one that missed the thread (#1260).
+        _ = try await device.sync.sync(now: Fixture.now.addingTimeInterval(MPStorageSync.searchInterval))
     }
 
     @Test("Removed by another device while the thread was missed", arguments: Way.allCases, [true, false])

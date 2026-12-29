@@ -19,13 +19,35 @@ actor PagedMPStorageForum {
         /// The name in the form's « Destinataire » row; nil when the form has none, as `R43a`.
         var form: String?
         var text: String
+        /// The replies its row counts.
+        var replies = 0
+        /// False: the list never shows it.
+        var isListed = true
+        /// HFR answers the request of its form with a page without a form (`RA5`).
+        var refusesForm = false
     }
 
     /// The MP list, page by page.
     private var pages: [[Thread]]
     private(set) var requests: [HTTPRequest] = []
+    /// The list page that cannot be reached.
+    private var offlinePage: Int?
+    /// The thread a creation makes, but for its text.
+    private var created: Thread?
 
     init(_ pages: [Thread]...) { self.pages = pages }
+
+    init(pages: [[Thread]]) { self.pages = pages }
+
+    /// The list as it is from now on.
+    func show(_ pages: [Thread]...) { self.pages = pages }
+
+    func cutOff(page: Int?) { offlinePage = page }
+
+    /// What the next creation makes.
+    func willCreate(_ thread: Thread) { created = thread }
+
+    var listReads: Int { requests.count { $0.url.path() == "/forum1.php" } }
 
     var reads: [String] { requests.map(\.url.absoluteString) }
     var writes: [HTTPRequest] { requests.filter { $0.method == .post } }
@@ -44,11 +66,15 @@ actor PagedMPStorageForum {
         let body: String
         switch request.url.path() {
         case "/forum1.php":
+            if let offlinePage, number("page") ?? 1 == offlinePage { throw NetworkError.offline }
             body = try list(number("page") ?? 1)
         case "/forum2.php":
             body = try Self.renumbered(Capture.page("R60a-mpstorage-thread-first-post"), as: number("post") ?? 0)
         case "/message.php":
-            body = try form(of: number("post") ?? 0)
+            body = try number("post").map(form(of:)) ?? Capture.page("R45b-new-mp-form")
+        case "/bddpost.php":
+            try create(request)
+            body = try Capture.page("W10-mp-create-crlf-success")
         case "/bdd.php":
             try store(request)
             body = try Capture.page("W15-mp-edit-success")
@@ -58,6 +84,13 @@ actor PagedMPStorageForum {
         return HTTPResponse(
             statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"], url: request.url, body: Data(body.utf8)
         )
+    }
+
+    private func create(_ request: HTTPRequest) throws {
+        guard var thread = created else { throw Capture.Missing(name: "created thread") }
+        let fields = PostingHarness.pairs(of: request.body.flatMap { String(bytes: $0, encoding: .utf8) } ?? "")
+        thread.text = fields.first { $0.name == "content_form" }?.value ?? ""
+        pages[0].insert(thread, at: 0)
     }
 
     private func store(_ request: HTTPRequest) throws {
@@ -78,8 +111,9 @@ actor PagedMPStorageForum {
             let end = source.range(of: "</tr>", range: link.upperBound..<source.endIndex)
         else { throw Capture.Missing(name: "R1203a row 47") }
         let row = String(source[start.lowerBound..<end.upperBound])
-        let rows = pages[number - 1].map { thread in
+        let rows = pages[number - 1].filter(\.isListed).map { thread in
             row.replacing(String(MPStorageCapture.post), with: String(thread.post)).replacing("user107", with: thread.row)
+                .replacing("<td class=\"sujetCase7\">0</td>", with: "<td class=\"sujetCase7\">\(thread.replies)</td>")
         }
         var page = try Capture.page("R13a-mp-list")
         guard let first = page.range(of: "<tr class=\"sujet") else { throw Capture.Missing(name: "R13a row") }
@@ -92,6 +126,7 @@ actor PagedMPStorageForum {
 
     private func form(of post: Int) throws -> String {
         guard let thread = pages.joined().first(where: { $0.post == post }) else { throw Capture.Missing(name: "thread \(post)") }
+        if thread.refusesForm { return try Capture.page("RA5-mp-thread-after-delete-owner") }
         return Self.renumbered(try MPStorageCapture.editFormPage(holding: thread.text, recipient: thread.form), as: post)
     }
 
@@ -116,6 +151,8 @@ struct PagedMPStorageRemote: MPStorageRemote {
         session = ScriptedPostingSession { request async throws(NetworkError) in
             do {
                 return try await forum.answer(request)
+            } catch let error as NetworkError {
+                throw error
             } catch {
                 throw .unscripted
             }
@@ -123,6 +160,8 @@ struct PagedMPStorageRemote: MPStorageRemote {
     }
 
     func findThread() async throws(MPStorageTransportError) -> Int? { try await transport.findThread(through: session) }
+
+    func searchThread() async -> MPStorageSearchResult { await transport.searchThread(through: session) }
 
     func read(post: Int) async throws(MPStorageTransportError) -> MPStorageSnapshot {
         try await transport.read(post: post, through: session)
@@ -136,5 +175,9 @@ struct PagedMPStorageRemote: MPStorageRemote {
 
     func create(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
         try await transport.create(stamp: stamp, through: session)
+    }
+
+    func createAfterFreshSearch(stamp: MPStorageStamp) async throws(MPStorageTransportError) -> MPStorageCreation {
+        try await transport.create(stamp: stamp, searching: false, through: session)
     }
 }

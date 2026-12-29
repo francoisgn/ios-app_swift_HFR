@@ -22,11 +22,14 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
     public var lastSync: Date?
     /// The last search of the MP list that found no thread or stopped at its page limit (#1395).
     public var lastSearch: Date?
+    /// What `lastSearch` ended with, as HFRClient's `MPStorageSearchMiss` names it (#1260). A string, so that a value of a later
+    /// version never makes the file unreadable; optional, with no new format version, as `basePost`.
+    public var lastMiss: String?
 
     /// Creates a copy.
     public init(
         post: Int? = nil, confirmedPost: Int? = nil, base: String? = nil, basePost: Int? = nil, pending: String? = nil,
-        lastSync: Date? = nil, lastSearch: Date? = nil
+        lastSync: Date? = nil, lastSearch: Date? = nil, lastMiss: String? = nil
     ) {
         self.post = post
         self.confirmedPost = confirmedPost
@@ -35,6 +38,7 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
         self.pending = pending
         self.lastSync = lastSync
         self.lastSearch = lastSearch
+        self.lastMiss = lastMiss
     }
 }
 

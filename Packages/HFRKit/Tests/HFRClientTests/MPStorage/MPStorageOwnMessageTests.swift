@@ -11,6 +11,7 @@ import Testing
 struct MPStorageOwnMessageTests {
     typealias Fixture = MPStorageSyncFixture
     typealias Thread = PagedMPStorageForum.Thread
+    static let notProven = MPStorageSyncError.transport(.recipientNotProven)
     static let own = 3_209_728
     static let storage = MPStorageCapture.post
 
@@ -66,18 +67,36 @@ struct MPStorageOwnMessageTests {
         }
     }
 
-    @Test("Only the message to another member: no storage thread, nothing written, and a bounded search",
+    @Test("Only the message to another member: it is said, nothing is written nor created, and the search is not repeated",
           arguments: messages, formsNameRecipients)
     func onlyTheOwnMessageIsNotFound(message: String, named: Bool) async throws {
         let forum = PagedMPStorageForum([Self.ownMessage(message, named: named)], [])
         let (sync, persistence) = Self.device(forum)
-        #expect(try await sync.detect(now: Fixture.now) == .notFound)
+        await #expect(throws: Self.notProven) { try await sync.detect(now: Fixture.now) }
         #expect(await persistence.stored.post == nil)
         // The two list pages, the message's page and its form.
         #expect(await forum.requests.count == 4)
-        #expect(try await sync.sync(now: Fixture.now) == .noThread)
+        await #expect(throws: Self.notProven) { try await sync.sync(now: Fixture.now) }
+        #expect(await forum.requests.count == 4)
+        await #expect(throws: Self.notProven) { try await sync.create(now: Fixture.now) }
         #expect(await forum.writes.isEmpty)
         #expect(await forum.text(of: Self.own) == message)
+    }
+
+    @Test("HFR prints the recipient in lower case in the form (`R60b`): the thread is found and written by either proof",
+          arguments: formsNameRecipients)
+    func theRecipientInLowerCaseIsTheRecipient(named: Bool) async throws {
+        let text = try Fixture.text()
+        // By the row with a silent form, or by the form with a row under another name.
+        let thread = named
+            ? Thread(post: Self.storage, row: "Profil supprimé", form: "multimp", text: text)
+            : Thread(post: Self.storage, row: "multimp", form: nil, text: text)
+        let forum = PagedMPStorageForum([Self.ownMessage("Bonjour", named: named), thread])
+        let (sync, _) = Self.device(forum)
+        #expect(try await sync.detect(now: Fixture.now) == .found)
+        try await Self.block("user9", with: sync)
+        #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: true))
+        #expect(try Self.blocked(await forum.text(of: Self.storage)) == ["user9"])
     }
 
     @Test("The storage thread whose row names someone else than `MultiMP` is found by its edit form")
@@ -92,7 +111,7 @@ struct MPStorageOwnMessageTests {
     @Test("The same row when the form names nobody: it cannot be told from a message to a member, so it is not used")
     func aRenamedRowWithoutAFormNameIsLeftOut() async throws {
         let forum = PagedMPStorageForum([try Self.storageThread(row: "Profil supprimé", named: false)])
-        #expect(try await Self.device(forum).sync.sync(now: Fixture.now) == .noThread)
+        await #expect(throws: Self.notProven) { try await Self.device(forum).sync.sync(now: Fixture.now) }
         #expect(await forum.writes.isEmpty)
     }
 
@@ -141,7 +160,7 @@ struct MPStorageOwnMessageTests {
         let forum = PagedMPStorageForum([unreadable])
         let copy = MPStorageSyncCopy(post: Self.storage, confirmedPost: nil, basePost: nil)
         let (sync, persistence) = Self.device(forum, copy: copy)
-        for requests in [6, 2] {
+        for requests in [4, 2] {
             await forum.forget()
             await #expect(throws: MPStorageSyncError.transport(.invalidDocument)) { try await sync.sync(now: Fixture.now) }
             #expect(await forum.requests.count == requests)
@@ -156,7 +175,7 @@ struct MPStorageOwnMessageTests {
         let forum = PagedMPStorageForum([Self.ownMessage(copied, named: named)])
         let copy = try Self.misledCopy(pending: pending)
         let (sync, persistence) = Self.device(forum, copy: copy)
-        #expect(try await sync.sync(now: Fixture.now) == .noThread)
+        await #expect(throws: Self.notProven) { try await sync.sync(now: Fixture.now) }
         #expect(await persistence.stored.currentText == copy.currentText)
         #expect(await persistence.stored.post == nil)
         #expect(await forum.writes.isEmpty)
@@ -174,8 +193,8 @@ struct MPStorageOwnMessageTests {
         let (sync, persistence) = Self.device(forum, copy: copy)
         #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(await persistence.stored.confirmedPost == Self.storage)
-        // Page and form; with a silent form, also the list, the page and the form again.
-        #expect(await forum.requests.count == (named ? 2 : 6))
+        // Page and form; with a silent form, also the list and the page its row leads to.
+        #expect(await forum.requests.count == (named ? 2 : 4))
         await forum.forget()
         #expect(try await sync.sync(now: Fixture.now) == .synced(wrote: false))
         #expect(await forum.requests.count == 2)

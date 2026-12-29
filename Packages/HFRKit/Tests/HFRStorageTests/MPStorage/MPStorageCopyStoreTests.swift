@@ -90,7 +90,7 @@ import Testing
     @Test("#1160, #1260: the thread of the base and the proven thread are stored without a new format version")
     func theThreadsAreStoredWithoutANewFormatVersion() async throws {
         let persistence = InMemorySmallStorePersistence<MPStorageCopyDocument>()
-        let copy = MPStorageCopy(post: 42, confirmedPost: 41, base: "b", basePost: 7, pending: "p")
+        let copy = MPStorageCopy(post: 42, confirmedPost: 41, base: "b", basePost: 7, pending: "p", lastMiss: "a later version's")
         try await MPStorageCopyStore(persistence: persistence).save(copy, for: "Alice")
         let document = try #require(persistence.document)
         let data = try JSONEncoder().encode(document)

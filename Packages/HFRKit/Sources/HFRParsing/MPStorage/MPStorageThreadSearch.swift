@@ -16,13 +16,17 @@ public struct MPStorageThreadSearch: Sendable, Hashable {
     /// unanswered messages to someone the row names otherwise: the storage thread under another name, or a message to another
     /// member, which is never used as the storage (#1260). They need another proof (the edit form, `MPStorageTransport`).
     public var namingRecipient: Set<Int>
+    /// Every storage-subject row that names someone else than the storage recipient, candidate or not: proof that the thread is
+    /// not the storage (#1260). A row that names nobody proves nothing, and is in neither set.
+    public var namingOthers: Set<Int>
     /// The page's pager. The caller walks on with `navigation.nextPath` while no candidate is the account's.
     public var navigation: PageNavigation
 
     /// Creates a search result.
-    public init(candidates: [Int], namingRecipient: Set<Int> = [], navigation: PageNavigation) {
+    public init(candidates: [Int], namingRecipient: Set<Int> = [], namingOthers: Set<Int> = [], navigation: PageNavigation) {
         self.candidates = candidates
         self.namingRecipient = namingRecipient
+        self.namingOthers = namingOthers
         self.navigation = navigation
     }
 }

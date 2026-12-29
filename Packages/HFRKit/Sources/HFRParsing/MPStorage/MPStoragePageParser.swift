@@ -36,9 +36,12 @@ public enum MPStoragePageParser {
             .compactMap { thread, _ in
                 thread.summary.topicID.map { (post: $0.topic, namesRecipient: thread.isOneToOne(with: recipient)) }
             }
+        let namingOthers = page.threads.filter {
+            isStorageSubject($0.summary.title) && $0.namesAnyone && !$0.isOneToOne(with: recipient)
+        }
         return MPStorageThreadSearch(
             candidates: candidates.map(\.post), namingRecipient: Set(candidates.filter(\.namesRecipient).map(\.post)),
-            navigation: page.navigation
+            namingOthers: Set(namingOthers.compactMap(\.summary.topicID?.topic)), navigation: page.navigation
         )
     }
 
@@ -160,6 +163,11 @@ extension PrivateMessageListPage {
 }
 
 extension PrivateMessageThread {
+    /// Whether the row says who the thread is with: at least one readable pseudo, or a group.
+    fileprivate var namesAnyone: Bool {
+        isGroup || interlocutors.contains { !HFRText.pseudoComparisonKey($0).isEmpty }
+    }
+
     /// Whether `pseudo` is the row's only interlocutor.
     fileprivate func isOneToOne(with pseudo: String) -> Bool {
         !isGroup && interlocutors.map(HFRText.pseudoComparisonKey) == [HFRText.pseudoComparisonKey(pseudo)]

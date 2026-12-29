@@ -23,7 +23,7 @@ struct MPStorageCopyPersistence: MPStorageSyncPersistence {
         }
         return MPStorageSyncCopy(
             post: copy.post, confirmedPost: copy.confirmedPost, base: copy.base, basePost: copy.basePost, pending: copy.pending,
-            lastSync: copy.lastSync, lastSearch: copy.lastSearch
+            lastSync: copy.lastSync, lastSearch: copy.lastSearch, lastMiss: copy.lastMiss.flatMap(MPStorageSearchMiss.init(rawValue:))
         )
     }
 
@@ -32,7 +32,7 @@ struct MPStorageCopyPersistence: MPStorageSyncPersistence {
             try await store.save(
                 MPStorageCopy(
                     post: copy.post, confirmedPost: copy.confirmedPost, base: copy.base, basePost: copy.basePost,
-                    pending: copy.pending, lastSync: copy.lastSync, lastSearch: copy.lastSearch
+                    pending: copy.pending, lastSync: copy.lastSync, lastSearch: copy.lastSearch, lastMiss: copy.lastMiss?.rawValue
                 ),
                 for: account
             )

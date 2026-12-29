@@ -12,12 +12,15 @@ import HFRModels
 /// is `unasked`, and `create` once the member agreed. Calls run one at a time, in the order they were made, so an edit
 /// never lands inside a sync's read-merge-write; each call saves the copy once, before it returns or throws.
 public actor MPStorageSync {
-    private let remote: any MPStorageRemote
+    let remote: any MPStorageRemote
     private let persistence: any MPStorageSyncPersistence
     private let sourceName: String
     /// How long a search that found no thread counts as fresh for `create`, in seconds. Only a `.notFound` counts, never a
     /// walk that hit its limit (the thread may exist past it): `lastSearch` holds both, `notFoundAt` only the first.
     static let freshSearchWindow: TimeInterval = 120
+    /// How long a search that found no thread, or hit its limit, is trusted before `sync` walks the MP list again, in seconds:
+    /// a sync follows every edit, and a walk can cost 50 pages (#1260).
+    public static let searchInterval: TimeInterval = 86_400
     /// When this loop's last `detect` ended `.notFound`; in memory only, so a restart searches again.
     private var notFoundAt: Date?
     /// The last call queued; the next one waits for it.
@@ -62,18 +65,29 @@ public actor MPStorageSync {
     /// first, then the MP list. Found, its document becomes the copy's base (unless local edits wait, which keep theirs, or
     /// the device's document came from another thread: it then waits as edits, `carryOver(_:to:)`); not found, `lastSearch`
     /// is `now`. A search that stops at its limit throws `searchLimitReached` and dates `lastSearch` too (the next start
-    /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`.
+    /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`. It always searches when the
+    /// cached thread does not settle it. A cached thread that nothing proves nor disproves is `.found`: it is read, and the next
+    /// `sync` says why an edit cannot be written (#1260).
+    /// - Throws: `recipientNotProven` and `notFoundAfterCreation` instead of `.notFound`: there is nothing to offer to create.
     public func detect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performDetect(now: now) }
     }
 
     /// Reads the forum copy and writes the local edits, merged (LOT-052). See the type's rules.
-    public func sync(now: Date) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
-        try await serialized { sync throws(MPStorageSyncError) in try await sync.performSync(now: now) }
+    ///
+    /// Nothing is written to a thread until it is proven to be sent to the storage recipient: with an edit waiting, the call
+    /// throws what kept the proof away, and the edit stays (#1260). A search that found nothing is not run again within
+    /// `searchInterval`: the call gives its answer again. `searchesAgain` runs it: the member asked.
+    public func sync(now: Date, searchesAgain: Bool = false) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
+        try await serialized { sync throws(MPStorageSyncError) in
+            try await sync.performSync(now: now, searchesAgain: searchesAgain)
+        }
     }
 
     /// Creates the storage thread (the member agreed), unless one exists, then writes the pending edits if any: a new thread
-    /// also gets the document the device held.
+    /// also gets the document the device held. Nothing is created beside a cached thread that is not proven wrong, a message of the
+    /// account left out of the search (`recipientNotProven`), nor a creation that no search has shown (`notFoundAfterCreation`,
+    /// until one shows a storage thread): a second thread would settle none of them (#1260).
     public func create(now: Date) async throws(MPStorageSyncError) {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performCreate(now: now) }
     }
@@ -93,29 +107,34 @@ public actor MPStorageSync {
         var copy = try await persistence.load()
         notFoundAt = nil
         do throws(MPStorageSyncError) {
-            guard let snapshot = try await locate(&copy) else {
-                copy.lastSearch = now
+            guard let located = try await locate(&copy, now: now, searchesAgain: true) else {
                 try await persistence.save(copy)
                 notFoundAt = now
                 return .notFound
             }
-            adopt(snapshot, into: &copy, now: now)
+            copy.recognise(located.snapshot)
+            // In doubt, what the device holds stays as it is: the next `sync` says why it cannot be sent.
+            if located.doubt == nil || !copy.holdsUnsentItems(for: located.snapshot) {
+                adopt(located.snapshot, into: &copy, now: now)
+            }
             try await persistence.save(copy)
             return .found
         } catch {
-            // A walk that hit its limit is dated like one that found nothing: the next start waits `searchInterval` (#1395).
-            if case .transport(.searchLimitReached) = error { copy.lastSearch = now }
             throw await failing(error, keeping: copy)
         }
     }
 
-    private func performSync(now: Date) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
+    private func performSync(now: Date, searchesAgain: Bool = false) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
         var copy = try await persistence.load()
         do throws(MPStorageSyncError) {
-            guard let snapshot = try await locate(&copy) else {
+            guard let located = try await locate(&copy, now: now, searchesAgain: searchesAgain) else {
                 try await persistence.save(copy)
                 return .noThread
             }
+            let snapshot = located.snapshot
+            copy.recognise(snapshot)
+            // The last gate before a write: a thread in doubt is read, never written to (#1260).
+            if let doubt = located.doubt, copy.holdsUnsentItems(for: snapshot) { throw .transport(doubt) }
             var wrote = false
             Self.carryOver(&copy, to: snapshot.location.post)
             if let pendingText = copy.pending {
@@ -148,30 +167,42 @@ public actor MPStorageSync {
     private func performCreate(now: Date) async throws(MPStorageSyncError) {
         var copy = try await persistence.load()
         do throws(MPStorageSyncError) {
-            let snapshot: MPStorageSnapshot
-            do throws(MPStorageTransportError) {
-                // A search that found nothing seconds ago is not repeated before the POST; the one after it stays (#1395).
-                // A thread another device creates inside the window is posted over, as legacy's alert-then-POST does
-                // (`MPStorage.m:88-110` @ 87fe0d1c, no time bound).
-                let searched = copy.post == nil && notFoundAt.map {
-                    (0...Self.freshSearchWindow).contains(now.timeIntervalSince($0))
-                } == true
-                notFoundAt = nil
-                let creation = searched
-                    ? try await remote.createAfterFreshSearch(stamp: stamp(now)) : try await remote.create(stamp: stamp(now))
-                snapshot = creation.snapshot
-            } catch {
-                throw .transport(error)
-            }
+            let snapshot = try await createdOrFound(&copy, now: now)
             // `create` returns a thread its search found, so it is proven like one `locate` finds.
-            (copy.post, copy.confirmedPost) = (snapshot.location.post, snapshot.location.post)
-            copy.lastSearch = nil
+            copy.settle(on: snapshot.location.post)
             adopt(snapshot, into: &copy, now: now)
             try await persistence.save(copy)
         } catch {
             throw await failing(error, keeping: copy)
         }
         if copy.pending != nil { _ = try await performSync(now: now) }
+    }
+
+    /// The thread `create` made or found. A cached thread, or a creation no search has shown, is settled by a search first, which
+    /// throws rather than let a second thread be created beside it.
+    private func createdOrFound(
+        _ copy: inout MPStorageSyncCopy, now: Date
+    ) async throws(MPStorageSyncError) -> MPStorageSnapshot {
+        // A search that found nothing seconds ago is not repeated before the POST; the one after it stays (#1395).
+        // A thread another device creates inside the window is posted over, as legacy's alert-then-POST does
+        // (`MPStorage.m:88-110` @ 87fe0d1c, no time bound).
+        var searched = notFoundAt.map { (0...Self.freshSearchWindow).contains(now.timeIntervalSince($0)) } == true
+        notFoundAt = nil
+        if copy.post != nil || copy.lastMiss == .unseenCreation {
+            if let located = try await locate(&copy, now: now, searchesAgain: true) {
+                if let doubt = located.doubt { throw .transport(doubt) }
+                return located.snapshot
+            }
+            searched = true
+        }
+        do throws(MPStorageTransportError) {
+            let creation = searched
+                ? try await remote.createAfterFreshSearch(stamp: stamp(now)) : try await remote.create(stamp: stamp(now))
+            return creation.snapshot
+        } catch {
+            copy.noteSearch(endedWith: error, now: now)
+            throw .transport(error)
+        }
     }
 
     private func performEdit(
@@ -192,36 +223,6 @@ public actor MPStorageSync {
         copy.pending = text
         try await persistence.save(copy)
         return true
-    }
-
-    /// The forum copy: the cached thread, or, when it is unknown or not the account's storage (`notAddressed`;
-    /// `editLinkMissing`, another member's thread with the storage subject, #1200 P1; `otherRecipient`, the account's own
-    /// message to another member, #1260), the thread the MP list shows, cached in `copy`. Nil when the list ends without
-    /// one: the cached id is then dropped, not the base nor its thread, which may be found again.
-    ///
-    /// A cached thread whose form names nobody, and that no search returned yet, may be another member's conversation cached by
-    /// an earlier version: the MP list decides, once, and `confirmedPost` keeps the answer.
-    private func locate(_ copy: inout MPStorageSyncCopy) async throws(MPStorageSyncError) -> MPStorageSnapshot? {
-        do throws(MPStorageTransportError) {
-            if let post = copy.post {
-                do throws(MPStorageTransportError) {
-                    let snapshot = try await remote.read(post: post)
-                    if snapshot.namesRecipient { copy.confirmedPost = post }
-                    if copy.confirmedPost == post { return snapshot }
-                } catch .notAddressed, .editLinkMissing, .otherRecipient {
-                    // Not the storage: searched again below.
-                } catch .invalidDocument where copy.confirmedPost != post {
-                    // Any text can be in a message to another member: an error only once the thread is proven the storage.
-                }
-                (copy.post, copy.confirmedPost) = (nil, nil)
-            }
-            guard let post = try await remote.findThread() else { return nil }
-            (copy.post, copy.confirmedPost) = (post, post)
-            copy.lastSearch = nil
-            return try await remote.read(post: post)
-        } catch {
-            throw .transport(error)
-        }
     }
 
     /// The local edits, moved from the thread they were made on to the document of another one.
@@ -275,7 +276,7 @@ public actor MPStorageSync {
         copy.lastSync = now
     }
 
-    /// Saves what the failed call learnt (the thread id), then gives the call's error; a failed save is reported only when
+    /// Saves what the failed call learnt (the thread id, a dated search), then gives the call's error; a failed save is reported only when
     /// the call itself had no other error to give.
     private func failing(_ error: MPStorageSyncError, keeping copy: MPStorageSyncCopy) async -> MPStorageSyncError {
         if case .storage = error { return error }
