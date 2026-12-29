@@ -177,14 +177,16 @@ struct MPStorageSyncWithoutEntryTests {
     func aDetectionThatTakesNothingIsNotDated(text: String, basePost: Int?) async throws {
         for pending in [nil, try MPStorageCodec.encodeForWriting(try Self.document(1, 2, 3))] {
             let copy = MPStorageSyncCopy(
-                post: Self.thread, base: try MPStorageCodec.encodeForWriting(try Self.document(1, 2)), basePost: basePost,
-                pending: pending, lastSync: Fixture.now
+                post: Self.thread, confirmedPost: nil, base: try MPStorageCodec.encodeForWriting(try Self.document(1, 2)),
+                basePost: basePost, pending: pending, lastSync: Fixture.now
             )
             let stored = InMemoryMPStorageSyncPersistence(copy)
             await forum.show(Self.thread, text: text)
             let device = MPStorageSync(remote: forum, persistence: stored)
             #expect(try await device.detect(now: Fixture.now.addingTimeInterval(60)) == .found)
             var kept = copy
+            // The detection proves the thread (#1260).
+            kept.confirmedPost = Self.thread
             // Another thread's base stays that thread's: it did not lose its entry.
             if basePost == Self.thread { kept.basePost = nil }
             #expect(await stored.stored == kept)
@@ -206,7 +208,9 @@ struct MPStorageSyncWithoutEntryTests {
     /// No copy, a copy that already lacks a `0.1` entry, a copy that is not a document: none blocks the sync.
     @Test("A copy without a 0.1 entry is replaced, by a broken document then by a good one", arguments: shapes, [nil, shapes[0], "x"])
     func aDeviceWithNothingToLoseIsNotStuck(text: String, base: String?) async throws {
-        let copy = MPStorageSyncCopy(post: Self.thread, base: base, basePost: base == nil ? nil : Self.thread)
+        let copy = MPStorageSyncCopy(
+            post: Self.thread, confirmedPost: nil, base: base, basePost: base == nil ? nil : Self.thread
+        )
         let device = MPStorageSync(remote: forum, persistence: InMemoryMPStorageSyncPersistence(copy))
         await forum.show(Self.thread, text: text)
         #expect(try await device.sync(now: Fixture.now) == .synced(wrote: false))

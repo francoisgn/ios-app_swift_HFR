@@ -132,6 +132,22 @@ struct MPStorageProofTests {
         #expect(await forum.text(of: Own.own) == own.text)
     }
 
+    @Test("A thread in doubt that lost its 0.1 entry (#1219): the device keeps its items and trusts its base no more")
+    func aThreadInDoubtWithoutAnEntryIsRefused() async throws {
+        var thread = try Own.storageThread(named: false)
+        (thread.isListed, thread.text) = (false, #"{"data":[]}"#)
+        let forum = PagedMPStorageForum([thread])
+        var copy = try Self.earlierCopy()
+        copy.base = try Fixture.text(blocking: ["user5"])
+        let (sync, persistence) = Own.device(forum, copy: copy)
+        #expect(try await sync.detect(now: Fixture.now) == .found)
+        #expect(await persistence.stored.basePost == nil)
+        await #expect(throws: MPStorageSyncError.transport(.document(.noWritableEntry))) { try await sync.sync(now: Fixture.now) }
+        #expect(try Own.blocked(await persistence.stored.currentText) == ["user5"])
+        #expect(await persistence.stored.post == Self.storage)
+        #expect(await forum.writes.isEmpty)
+    }
+
     // MARK: One walk a day
 
     @Test("An account without a storage thread: one walk a day whatever the edits, or when the member asks")
