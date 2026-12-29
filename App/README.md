@@ -36,7 +36,7 @@ xcodebuild -resolvePackageDependencies -project App/SwiftHFR.xcodeproj
 ```
 
 TestFlight and App Store builds come from Xcode Cloud, on a promotion to `beta` or `master` ([DELIVERY](../docs/DELIVERY.md)).
-`scripts/release-testflight.sh` is a fallback from the maintainer's Mac ([LOT-161](../docs/lots/LOT-161-release-pipeline.md)). The TestFlight build is the
+`scripts/release-testflight.sh` is the older route, from the maintainer's Mac, never used for an upload ([LOT-161](../docs/lots/LOT-161-release-pipeline.md)). The TestFlight build is the
 configuration `Beta` and scheme `SwiftHFR Beta` (`App/Config/Beta.xcconfig`; icon Icon-GLASS-H as in Debug and Release, product name « HFR Beta »).
 
 The app has one identity in every configuration (Debug, Release, Beta; [ADR 0018](../docs/adr/0018-one-app-identity.md)): bundle id

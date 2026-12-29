@@ -26,24 +26,26 @@ hotfix/* (from master) ──PR──▶ master, then carried over master → be
 - **Promotion** = a PR whose head is the branch itself (`dev-swift` into `beta`, `beta` into `master`), merged with a **merge commit**, never a squash: the histories stay identical from one branch to the next.
 - `branch-flow.yml` (check « Allowed source branch ») refuses any other pair: flow `beta:dev-swift beta:hotfix/* master:beta master:hotfix/*`. Towards `dev-swift`, nothing is enforced by that check.
 - **Hotfix**: `hotfix/<subject>` from `master`, PR to `master` (merge commit); then the same `hotfix/<subject>` branch in a PR to `beta` (the flow allows `beta:hotfix/*`, not `beta:master`) and one to `dev-swift` (squash, or a cherry-pick), so the fix is not lost.
-- `scripts/configure-repo.sh` applies the rulesets (admin): the three branches and the immutable `v*` tags (`tags.json`: no bypass, so a mistaken `v*` tag, `vendor` included, can only go by disabling that ruleset first); admins bypass a branch ruleset only through a PR, never by a direct push. `--repo-wide` sets the security, merge and Actions settings (§4). The four rulesets are active with their required checks (read through the API on 2026-12-29).
-- The version (`MARKETING_VERSION`) and the release notes are not changed by work PRs: a « Version » PR on `dev-swift` sets them before a promotion (BRANCHING-RELEASE §Versions and tags). The build number comes from Xcode Cloud: one sequence for both workflows (builds 1, 2 and 4 come from `beta`, build 3 from `master`; [ADR 0018](adr/0018-one-app-identity.md)).
-- **A version is used once.** Once 1.0.0 is approved, App Store Connect refuses any new build of 1.0.0, TestFlight included (« The train version … is closed for new build submissions », [reported on Apple's developer forums](https://developer.apple.com/forums/thread/39028); not found in its help pages). So the « Version » PR comes before the first promotion that follows an approval. While 1.0.0 only waited for review, build 4 of 1.0.0 was still accepted (2026-12-28).
+- `scripts/configure-repo.sh` applies the rulesets (admin): the three branches and the immutable `v*` tags (`tags.json`: no bypass, so a mistaken `v*` tag, `vendor` included, can only go by disabling that ruleset first); admins bypass a branch ruleset only through a PR, never by a direct push. `--repo-wide` sets the security, merge and Actions settings (§4). The three branch rulesets are active with their required checks, and so is the tag ruleset, which has none (read through the API on 2026-12-29).
+- The version (`MARKETING_VERSION`) and the release notes are not changed by work PRs: a « Version » PR on `dev-swift` sets them before a promotion (BRANCHING-RELEASE §Versions and tags). The build number comes from Xcode Cloud: one sequence for both workflows ([ADR 0018](adr/0018-one-app-identity.md)).
+- **A version is used once.** Once 1.0.0 is approved, App Store Connect refuses any new build of 1.0.0, TestFlight included (« The train version … is closed for new build submissions », [reported on Apple's developer forums](https://developer.apple.com/forums/thread/39028); not found in its help pages). So the « Version » PR comes before the first promotion that follows an approval. A build of a version that only waits for review is still accepted (seen on 2026-12-28).
 
-### Promotions so far
+### Builds so far
 
-| PR | Pair | Merge commit | Xcode Cloud build |
+As of 2026-12-29. This is the only list of builds: other documents and issues link here. The agent that follows a promotion adds its row (§2.1).
+
+| Build | Promotion | Merge commit | What it became |
 |---|---|---|---|
-| [#1115](https://github.com/francoisgn/ios-app_swift_HFR/pull/1115), 2026-12-23 | first `dev-swift → beta` | `753ca209` | 1.0.0 (1) |
-| [#1156](https://github.com/francoisgn/ios-app_swift_HFR/pull/1156), 2026-12-24 | `dev-swift → beta` | `3248b988` | 1.0.0 (2) |
-| [#1165](https://github.com/francoisgn/ios-app_swift_HFR/pull/1165), 2026-12-24 | first `beta → master` | `b759ec1a` | 1.0.0 (3), submitted to App Review |
-| [#1208](https://github.com/francoisgn/ios-app_swift_HFR/pull/1208), 2026-12-28 | `dev-swift → beta` | `23be32f7` | 1.0.0 (4) |
+| 1.0.0 (1) | [#1115](https://github.com/francoisgn/ios-app_swift_HFR/pull/1115), 2026-12-23, first `dev-swift → beta` | `753ca209` | first TestFlight build |
+| 1.0.0 (2) | [#1156](https://github.com/francoisgn/ios-app_swift_HFR/pull/1156), 2026-12-24, `dev-swift → beta` | `3248b988` | TestFlight |
+| 1.0.0 (3) | [#1165](https://github.com/francoisgn/ios-app_swift_HFR/pull/1165), 2026-12-24, first `beta → master` | `b759ec1a` | submitted to App Review on 2026-12-24 ([#622](https://github.com/francoisgn/ios-app_swift_HFR/issues/622)) |
+| 1.0.0 (4) | [#1208](https://github.com/francoisgn/ios-app_swift_HFR/pull/1208), 2026-12-28, `dev-swift → beta` | `23be32f7` | TestFlight; not in the internal group on 2026-12-29 ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023)) |
 
 `beta` and `master` were started as orphan branches, so the first promotion of each needed `--allow-unrelated-histories` and one admin bypass of « Allowed source branch ». That is done for both: every promotion is now a plain PR whose head is the branch itself.
 
 ## 2. TestFlight through Xcode Cloud (set up once, by the owner)
 
-Xcode Cloud builds, signs and uploads; nothing of the signing lives in GitHub. Every build so far came this way. `scripts/release-testflight.sh` ([LOT-161](lots/LOT-161-release-pipeline.md)) is a fallback from the Mac; it has never uploaded a build.
+Xcode Cloud builds, signs and uploads; nothing of the signing lives in GitHub. Every build so far came this way. `scripts/release-testflight.sh` ([LOT-161](lots/LOT-161-release-pipeline.md)) is the older route, from the Mac; it has never uploaded a build, and whether it stays is not decided.
 
 ### 2.1 Workflow « TestFlight (beta) »
 
@@ -59,11 +61,12 @@ Created from Xcode: Report Navigator (⌘9) → **Cloud** → Xcode Cloud assist
 
 The App ID, team and App Store Connect record are the app's one identity (#1019), set for this configuration by `App/Config/Beta.xcconfig` (LOT-161). The first screen of the assistant offers `dev-swift` and a « Default » workflow: close it and create the workflow above.
 
-**After each promotion**, two things to check, because the workflow alone did not do them:
+**After each promotion**, three steps, because the workflow alone does not do them:
 
-- **The run started.** Runs 2 and 4 started within a minute of the merge; run 1 did not start by itself and was started by hand ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023)); run 3, the first on `master`, started 23 minutes after the merge, how is not recorded. Xcode Cloud reports on the merge commit, so any session can read it:
-  `gh api repos/francoisgn/ios-app_swift_HFR/commits/<merge sha>/check-runs --jq '.check_runs[] | select(.app.slug == "xcode-cloud") | [.name, .status, .conclusion]'`. The archive takes 11 to 14 minutes; Apple's processing comes after and does not show there.
-- **The internal group has the build.** Build 1 had to be attached through the App Store Connect API (#1023), and build 4 was not in the group on 2026-12-28 (reported by the Mac session). A build nobody can install is not delivered. Then « What to Test », from [app-store/README](app-store/README.md#testflight-notes).
+- **The run started.** The first run of each workflow did not start at once: on `beta` it was started by hand ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023)), on `master` it started 23 minutes after the merge, how is not recorded. The later ones started within a minute. Xcode Cloud reports on the merge commit, so any session can read it:
+  `gh api repos/francoisgn/ios-app_swift_HFR/commits/<merge sha>/check-runs --jq '.check_runs[] | select(.app.slug == "xcode-cloud") | [.name, .status, .conclusion]'`. The first four archives took from 10 min 48 s to 13 min 53 s; Apple's processing comes after and does not show there.
+- **The internal group has the build.** It does not always get there by itself: the first build had to be attached through the App Store Connect API ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023#issuecomment-8008009678)). A build nobody can install is not delivered. (A `master` build goes to App Review instead, §3.2.) Then « What to Test », from [app-store/README](app-store/README.md#testflight-notes).
+- **The build is listed.** Add its row to [Builds so far](#builds-so-far), with its date, in a documentation PR; update the row when its state changes.
 
 ### 2.2 Secrets of both workflows: `App/ci_scripts/ci_post_clone.sh`
 
@@ -102,12 +105,12 @@ A merge into `master` uploads a build and stops there: nothing is attached to a 
 
 | # | Step | Who |
 |---|---|---|
-| 1 | The build to ship was tried from TestFlight; the listing, review notes and App Privacy answers match it ([app-store/README](app-store/README.md)) | agent prepares, operator confirms |
+| 1 | The `beta` build of the commit to promote was tried from TestFlight; the listing, review notes and App Privacy answers match it ([app-store/README](app-store/README.md)) | agent prepares, operator confirms |
 | 2 | Promotion PR `beta → master`, merge commit | asked for and decided by the operator |
-| 3 | Follow the run on the merge commit (§2.1), then Apple's processing | agent |
-| 4 | Attach the build to the version in App Store Connect; « Nouveautés » from the second version on | operator, or the Mac agent on the operator's go |
+| 3 | Follow the run on the merge commit, then Apple's processing, and add the build's row (§2.1). It is another binary than the one tried in step 1 (scheme `SwiftHFR`, Release, channel `appstore`): it can be tried from TestFlight too before step 5 | agent |
+| 4 | In App Store Connect, the version exists (from the second one on, create it) and its number equals the build's `MARKETING_VERSION`: they differed once, 5.0 against 1.0 (#622). Attach the build; « Nouveautés » from the second version on | operator, or the Mac agent on the operator's go |
 | 5 | Submit to App Review, release type **manual** | operator |
-| 6 | Refused: read the reason in App Store Connect, fix on `dev-swift`, then `beta`, then `master` (a new build of the same version) | operator reads, agent fixes |
+| 6 | Refused: read the reason in App Store Connect, fix on `dev-swift`, then `beta`, then `master` (a new build of the same version). After three failed attempts for one version, a failed run or a refusal alike, stop and report before a fourth | operator reads, agent fixes |
 | 7 | Approved (« Pending Developer Release »): look at Pricing and Availability and at the agreements, then release by hand | operator |
 | 8 | After the release: tag `vX.Y.Z` on the `master` merge commit (immutable, §1), GitHub release, store links in the README and on the site, then the « Version » PR (§1) | operator confirms, agent prepares |
 
@@ -139,6 +142,7 @@ The publication chain follows the [`app-publish`](https://github.com/francoisgn/
 
 | Step | Skill | Here |
 |---|---|---|
+| Where the app stands, order of the steps, limit on failed attempts | `app-publish`, the entry | this document |
 | Plug the repository in | `app-onboard` | done: identity [ADR 0018](adr/0018-one-app-identity.md), branches §1, workflows §2 and §3 |
 | Images | `appstore-visuals` | [assets/appstore](assets/appstore/README.md) |
 | Texts | `appstore-listing` | [`fiche.json`](app-store/fiche.json) |
@@ -156,7 +160,7 @@ The publication chain follows the [`app-publish`](https://github.com/francoisgn/
 
 | Subject | Plugin | Here, and why |
 |---|---|---|
-| Images | rendered by the plugin's `gfx/`, not committed by default | the project's own sources and renderer, committed with the final images: the operator chose this art direction for the app (#744), and the README reuses the header |
+| Images | rendered by the plugin's `gfx/`, not committed by default | the project's own sources and renderer, committed with the final images: the operator chose this app's art direction ([assets/appstore](assets/appstore/README.md#art-direction-language-confirmed-by-the-operator-2026-12-09)), and the README reuses the header |
 | Compliance fields | `compliance.json` and `review-notes.txt`, compared by a tool | written in [app-store/README](app-store/README.md) with their evidence; no machine-readable file yet, so they are compared by hand |
 | Demo account | a dedicated account recommended | none (operator, 2026-12-22): reading needs no account, and the review notes say what does |
-| Local upload | never | a script exists as a fallback (§2), unused so far |
+| Local upload | never | a script exists (§2), unused so far; whether it stays is not decided |

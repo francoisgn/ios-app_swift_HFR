@@ -1,6 +1,6 @@
 # LOT-161 — Release pipeline: from a promotion to a build in App Store Connect
 
-- **Module:** App (Xcode Cloud, `App/ci_scripts/ci_post_clone.sh`; fallback `scripts/release-testflight.sh`)
+- **Module:** App (Xcode Cloud, `App/ci_scripts/ci_post_clone.sh`; older route `scripts/release-testflight.sh`)
 - **Difficulty / model:** medium · Opus 5.5 → Fable (AGENTS.md §6)
 - **Issue:** [#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216) (copied from ezzz/HFRnow#251: a `#251` below is that issue, and other bare numbers in passages dated before 2026-12-11 are ezzz/HFRnow's)
 - **Inputs:** [LOT-080](LOT-080-app-target.md) (app target, scheme `SwiftHFR`) · [LOT-160](LOT-160-privacy-manifest.md) (manifest,
@@ -13,14 +13,13 @@ HFR β ships through **Xcode Cloud** on a branch promotion, for TestFlight (`bet
 | Part | State |
 |---|---|
 | Identity, `Beta` configuration, signing by Xcode Cloud | done (#1006, #1020) |
-| « TestFlight (beta) » | done: builds 1.0.0 (1), (2) and (4) |
-| « Public Release » | done: build 1.0.0 (3), submitted on 2026-12-24 |
-| A new build reaches the internal group by itself | not established: build 1 was attached by hand, build 4 was not in the group on 2026-12-28 ([#1023](https://github.com/francoisgn/ios-app_swift_HFR/issues/1023)) |
-| `scripts/release-testflight.sh` | a fallback, never used for an upload. Its follow-ups are [#760](https://github.com/francoisgn/ios-app_swift_HFR/issues/760) and [#1109](https://github.com/francoisgn/ios-app_swift_HFR/issues/1109) |
+| Workflows « TestFlight (beta) » and « Public Release » | done, both have delivered: [builds so far](../DELIVERY.md#builds-so-far) |
+| A new build reaches the internal group by itself | not established: checked by hand after each promotion ([DELIVERY §2.1](../DELIVERY.md#21-workflow--testflight-beta-)) |
+| `scripts/release-testflight.sh` | never used for an upload; whether it stays is not decided. Its follow-ups are [#760](https://github.com/francoisgn/ios-app_swift_HFR/issues/760) and [#1109](https://github.com/francoisgn/ios-app_swift_HFR/issues/1109) |
 
 Version and build numbers: the project sets the version, Xcode Cloud the build ([DELIVERY §1](../DELIVERY.md#1-branches)). The numbering rules below are the script's.
 
-**Everything below describes the fallback script and records how the lot was built.** It is not the way a build ships.
+**Everything below describes that script and records how the lot was built.** It is not the way a build ships.
 
 ## Legacy sources
 Read-only, ezzz/HFRnow `master` @ `21173e77`:

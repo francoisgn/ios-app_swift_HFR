@@ -164,7 +164,7 @@ In the background, the app also reads the unread count and notifies of new priva
 
 - **Tests, `tooling/` and `scripts/`** check the engine: the parsers run on real, anonymized forum pages and are compared with the reference results of the legacy app, Super HFR+, which lives in another repository.
 - **`.github/workflows/`** runs lint, tests and security scans once a pull request is ready.
-- **Outside the repository**: `HFRNetwork` talks over HTTPS to forum.hardware.fr and to community and media services (quality alerts, image hosting, GIF search); Xcode Cloud is the documented path from the `beta` branch to TestFlight ([DELIVERY](docs/DELIVERY.md)).
+- **Outside the repository**: `HFRNetwork` talks over HTTPS to forum.hardware.fr and to community and media services (quality alerts, image hosting, GIF search); Xcode Cloud builds the `beta` branch for TestFlight and `master` for the App Store ([DELIVERY](docs/DELIVERY.md)).
 
 Boundaries are enforced by `Package.swift` and checked in CI. Details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) and the [decision records](docs/adr/).
 
