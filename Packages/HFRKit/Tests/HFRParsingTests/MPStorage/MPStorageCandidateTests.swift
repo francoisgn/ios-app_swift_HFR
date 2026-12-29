@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
+import Foundation
 import HFRModels
 import Testing
 @testable import HFRParsing
@@ -49,8 +50,21 @@ struct MPStorageCandidateTests {
     @Test("Neither sign: no row is a candidate, so nothing is opened")
     func noSignNoCandidate() throws {
         let html = try Fixture.capture("R1203a-mp-list-foreign-storage-row-unread")
-        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL).candidates.isEmpty)
+        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: nil).candidates.isEmpty)
         #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user9").candidates.isEmpty)
+    }
+
+    @Test("A reply count the row does not give is not « no reply »: only the recipient's name makes that row a candidate")
+    func unreadableReplyCount() throws {
+        // Built in the test, never captured: the reply cell of the account's row (`R1203a` row 47) without its number.
+        let captured = try Fixture.capture("R1203a-mp-list-foreign-storage-row-unread")
+        let link = try #require(captured.range(of: "title=\"Sujet n°\(Self.storagePost)\""))
+        let cell = try #require(captured.range(of: "<td class=\"sujetCase7\">0</td>", range: link.upperBound..<captured.endIndex))
+        let html = captured.replacingCharacters(in: cell, with: "<td class=\"sujetCase7\">&nbsp;</td>")
+        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1").candidates.isEmpty)
+        #expect(try MPStoragePageParser.findThread(
+            in: html, pageURL: Self.listURL, account: "user1", recipient: "user107"
+        ).candidates == [Self.storagePost])
     }
 
     /// A one-to-one row; `R1203a`'s two rows are `(user2, 0, user2)` and `(MultiMP, 0, user1)` in these terms.
@@ -66,13 +80,19 @@ struct MPStorageCandidateTests {
         )
     }
 
+    static func isCandidate(_ row: PrivateMessageThread, account: String?) -> Bool {
+        MPStoragePageParser.mayBeAccountThread(
+            row, repliesCount: row.summary.repliesCount, account: account, recipient: "MultiMP"
+        )
+    }
+
     @Test("A row naming the recipient alone, or whose only message is the account's, is a candidate", arguments: [
         row(with: ["MultiMP"], replies: 0, last: "user1"), row(with: ["multimp"], replies: 3, last: "MultiMP"),
         row(with: ["MultiMP"], replies: 0, last: nil), row(with: ["renamed"], replies: 0, last: "User1\u{200B}"),
         row(with: ["Profil supprimé"], replies: 0, last: "user1"), row(with: [], replies: 0, last: "user1")
     ])
     func accountRows(_ row: PrivateMessageThread) {
-        #expect(MPStoragePageParser.mayBeAccountThread(row, account: "user1", recipient: "MultiMP"))
+        #expect(Self.isCandidate(row, account: "user1"))
     }
 
     @Test("Another member's row is not one, answered by the account or not, from a deleted member, or with the recipient in a group",
@@ -80,17 +100,19 @@ struct MPStorageCandidateTests {
               row(with: ["user2"], replies: 0, last: "user2"), row(with: ["user2"], replies: 1, last: "user1"),
               row(with: ["user2"], replies: 0, last: nil), row(with: ["user2"], replies: 0, last: ""),
               row(with: ["Profil supprimé"], replies: 0, last: "user2"),
-              row(with: ["MultiMP", "user2"], replies: 0, last: "user2", group: true)
+              row(with: ["MultiMP", "user2"], replies: 0, last: "user2", group: true),
+              // Senders whose pseudo compares equal to a form of the account's key (`+` read as a space, then trimmed).
+              row(with: ["C"], replies: 0, last: "C"), row(with: ["a b"], replies: 0, last: "a b")
           ])
     func foreignRows(_ row: PrivateMessageThread) {
-        #expect(!MPStoragePageParser.mayBeAccountThread(row, account: "user1", recipient: "MultiMP"))
-        #expect(!MPStoragePageParser.mayBeAccountThread(row, account: nil, recipient: "MultiMP"))
-        #expect(!MPStoragePageParser.mayBeAccountThread(row, account: "", recipient: "MultiMP"))
+        for account in ["user1", "C++", "a+b", "", nil] {
+            #expect(!Self.isCandidate(row, account: account), "\(account ?? "nil")")
+        }
     }
 
     @Test("The account is compared as `md_user` stores it, percent-encoded")
     func encodedAccountKey() {
         let row = Self.row(with: ["renamed"], replies: 0, last: "two words")
-        #expect(MPStoragePageParser.mayBeAccountThread(row, account: "two%20words", recipient: "MultiMP"))
+        #expect(Self.isCandidate(row, account: "two%20words"))
     }
 }

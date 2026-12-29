@@ -51,8 +51,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 - The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
   `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
-  is the account's own. `MPStoragePageParser.findThread` takes `account` and `recipient`, both with a default, and leaves
-  the other rows out of `candidates`: a caller of its own should pass `account` (#1256, upstream).
+  is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves
+  the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
+  name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
 
 ## [1.0.1] - 2026-12-25
 
