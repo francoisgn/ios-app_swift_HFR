@@ -80,6 +80,7 @@ struct ImageLoadingChoiceTests {
 
     @Test func theRowOffersTheThreeModesAndExplainsThem() {
         #expect(ImageDisplayMode.choices.map(\.title) == ["Toujours", "Wi-Fi uniquement", "Jamais (au toucher)"])
+        #expect(ImageDisplayMode.choices.map(\.shortTitle) == ["Toujours", "Wi-Fi", "Jamais"], "at accessibility sizes")
         #expect(Set(ImageDisplayMode.choices) == Set(ImageDisplayMode.allCases))
         #expect(ImageLoadingRow.title == "Images")
         #expect(ImageLoadingRow.explanation.contains { $0.hasPrefix("Wi-Fi uniquement") })

@@ -86,4 +86,9 @@ struct OptionalFeatureSettingsTests {
             #expect(!text.contains("historique") && !text.contains("expérimental"), "\(feature)")
         }
     }
+
+    /// The tab exists in the tab bar only: the ⓘ does not promise it where the root is the sidebar.
+    @Test func theSearchTabSaysTheSidebarKeepsTheSearchInPlus() {
+        #expect(OptionalFeature.searchTab.explanation.contains("barre latérale (iPad, iPhone Duo déplié) : la recherche reste dans Plus"))
+    }
 }

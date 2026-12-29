@@ -45,4 +45,14 @@ extension ImageDisplayMode {
         case .never: "Jamais (au toucher)"
         }
     }
+
+    /// The picker label at accessibility sizes, where the row cuts the full one (« Jamai…cher) » on an iPhone): one word, no longer
+    /// than « Toujours ». The row's ⓘ says what each mode does.
+    var shortTitle: String {
+        switch self {
+        case .always: "Toujours"
+        case .wifiOnly: "Wi-Fi"
+        case .never: "Jamais"
+        }
+    }
 }

@@ -63,7 +63,9 @@ enum OptionalFeature: String, CaseIterable, Identifiable, Sendable {
                 + "ligne, sans « il y a » ni nombre de réponses, titres de section en gras. Désactivé : infos sur deux colonnes, sans "
                 + "point ni icône devant le titre."
         case .searchTab:
-            "Ajoute un onglet Recherche à gauche de Plus. Désactivé : la recherche reste dans Plus."
+            // `RootNavigationView.usesSidebarRoot`: the sidebar takes the place of the bar, and has no Recherche tab.
+            "Ajoute un onglet Recherche à gauche de Plus dans la barre d'onglets. Désactivé, ou avec la barre latérale (iPad, "
+                + "iPhone Duo déplié) : la recherche reste dans Plus."
         case .mpDarkTopic: MPDarkTopic.explanation
         case .pageBubble: PageBubbleOption.explanation
         }

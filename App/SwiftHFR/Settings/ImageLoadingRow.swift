@@ -20,11 +20,14 @@ struct ImageLoadingRow: View {
     @Bindable var topics: TopicsSettingsModel
     /// Starts the row with its explanation shown (hosted tests cannot tap).
     var showsExplanation = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         SettingsInfoRow(infoLabel: Self.infoLabel, isExplained: showsExplanation) {
             Picker(Self.title, selection: $topics.imageLoading) {
-                ForEach(ImageDisplayMode.choices, id: \.self) { Text($0.title).tag($0) }
+                ForEach(ImageDisplayMode.choices, id: \.self) { mode in
+                    Text(dynamicTypeSize.isAccessibilitySize ? mode.shortTitle : mode.title).tag(mode)
+                }
             }
         } explanation: {
             SettingsInfoText(Self.explanation)
