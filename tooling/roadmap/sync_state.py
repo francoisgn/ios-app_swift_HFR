@@ -5,6 +5,7 @@
 
 Rules (all derived, nothing hand-written):
   closed   = closed issues             ready    = open + `status: ready`
+  dropped  = closed as not planned or duplicate (not `closed`: the work was not done)
   claimed  = open + `status: claimed`  external = open + `external: ready`
   on_hold  = open + `status: on-hold`  needs_decision = open + `status: needs-decision` (ezzz/HFRnow#835: states of their own,
              neither blocked nor ready)
@@ -55,12 +56,14 @@ def build(issues, pulls, lots):
     issues = [i for i in issues if 'pull_request' not in i]  # the issues API also lists PRs
     by_lot = {r['lot']: r for r in lots}
     lot_issues = {r['issue'] for r in lots}
-    closed, ready, claimed, external, on_hold, needs_decision = set(), set(), set(), set(), set(), set()
+    closed, ready, claimed, external, on_hold, needs_decision, dropped = set(), set(), set(), set(), set(), set(), set()
     for i in issues:
         n, lb = i['number'], labels(i)
         if i['state'].lower() == 'closed':
             if i.get('state_reason') in (None, 'completed'):  # not planned / duplicate is not done
                 closed.add(n)
+            else:
+                dropped.add(n)
             continue
         if 'status: ready' in lb:
             ready.add(n)
@@ -111,7 +114,7 @@ def build(issues, pulls, lots):
     return {
         # a lot waiting on an open capture is not ready on the board, whatever its label says
         'closed': sorted(closed), 'ready': sorted(ready - set(capture)), 'claimed': sorted(claimed), 'external': sorted(external),
-        'on_hold': sorted(on_hold), 'needs_decision': sorted(needs_decision),
+        'on_hold': sorted(on_hold), 'needs_decision': sorted(needs_decision), 'dropped': sorted(dropped),
         'generated_at': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
         'prs': prs, 'merged_pr': merged,
         'capture': {str(k): ', '.join(sorted(v, key=lambda x: int(x.rsplit('#', 1)[1]))) for k, v in sorted(capture.items())},

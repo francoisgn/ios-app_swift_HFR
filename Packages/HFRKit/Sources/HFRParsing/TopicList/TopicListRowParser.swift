@@ -95,8 +95,10 @@ enum TopicListRowParser {
         return (try? image?.attr("alt")) == "On" ? .unread : .read
     }
 
-    /// Any row image named `sondage.gif`. The live icon is `…/images_forum/1/sondage.gif` in `sujetCase2` (R04);
-    /// legacy matched `…/images/defaut/sondage.gif` only and never found a poll (LOT-002 RC2.3).
+    /// Any row image named `sondage.gif`, in any theme folder. The live icon is `…/images_forum/1/sondage.gif` in
+    /// `sujetCase2` (R04). Legacy's topic list matched `…/images/defaut/sondage.gif` only, so it never found a poll on
+    /// the live theme (LOT-002 RC2.3); legacy's favourites matched `images_forum/1` only, so it misses the `defaut` icon
+    /// of R73b (LOT-024 D11).
     private static func isPoll(_ row: Element) -> Bool {
         let images = (try? row.getElementsByTag("img").array()) ?? []
         return images.contains { image in
