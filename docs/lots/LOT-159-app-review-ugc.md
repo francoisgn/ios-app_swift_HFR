@@ -144,8 +144,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 - **GAP-036** (`UX change`, `b·needed`: App Review guideline 1.2, and the cookie-less reads of LOT-093): the filtered posts
   offer "Link", "Alerter" (always the mail) and "Blacklist" / "Whitelist", a subset of legacy's menus (difference 3). R12
   restores what SwiftHFR lacked since LOT-114.
-- **GAP-151**: Crédits gets legacy's contact sentence and forum contact back (R14, operator 2026-11-24); legacy's private
-  contact is not ported (D1).
+- **GAP-151**: Crédits has legacy's contact sentence, for HFR β, with the app's own mail address and GitHub repository instead of
+  legacy's forum and private contacts (R14, D1, operator 2026-12-29, #1128).
 
 ## Intentional differences from legacy
 

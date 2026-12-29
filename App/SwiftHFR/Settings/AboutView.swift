@@ -67,6 +67,7 @@ struct AboutView: View {
                             MenuRowChevron()
                         }
                     }
+                    .accessibilityHint(contact.hint)
                 }
             }
             Section {

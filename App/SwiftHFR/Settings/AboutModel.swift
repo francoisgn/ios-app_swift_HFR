@@ -81,6 +81,14 @@ enum AboutContact: CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// What VoiceOver adds after the title: an address alone does not say what a tap does.
+    var hint: String {
+        switch self {
+        case .mail: "Écrit un e-mail"
+        case .repository: "Ouvre la page du projet"
+        }
+    }
+
     /// SF Symbol of the row.
     var symbol: String {
         switch self {
