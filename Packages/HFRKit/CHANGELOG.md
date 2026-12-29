@@ -52,7 +52,7 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
   `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
   is the account's own. `MPStoragePageParser.findThread` takes `account` and `recipient`, both with a default, and leaves
-  the other rows out of `candidates`: a caller of its own should pass `account` (#PRNUM, upstream).
+  the other rows out of `candidates`: a caller of its own should pass `account` (#1256, upstream).
 
 ## [1.0.1] - 2026-12-25
 
