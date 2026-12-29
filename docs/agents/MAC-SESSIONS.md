@@ -37,7 +37,7 @@ You are `mac/capture-batch`, an unattended Mac session for SwiftHFR (repo franco
 ## 1. Start
 1. `git fetch origin dev-swift && git switch dev-swift && git pull --ff-only`. Read AGENTS.md, docs/agents/ORCHESTRATION.md, REVIEW-ROUNDS.md, LESSONS.md, docs/FIXTURES.md, tooling/fixtures/README.md and tooling/legacy-oracle/README.md.
 2. Read #270 (the ordered backlog) and #281 (the orchestrator's state: what is in flight, what changed). Check the open PRs whose head branch starts with `capture/`: never redo a capture that is already in an open PR.
-3. Claim with one comment `/claim mac/capture-batch` on each capture issue of the batch you are starting (not on the whole backlog at once). Claims are not synced by a workflow: also set the label `status: claimed`.
+3. Claim with one comment `/claim mac/capture-batch` on each capture issue of the batch you are starting (not on the whole backlog at once). `issue-claims.yml` sets `status: claimed`; remove `status: ready` yourself.
 
 ## 2. Plan the batches (before any HFR request)
 - Order: Tier 1 of #270, then Tier 3 (#268 oracle export first: it unblocks PR #332), then Tier 2, then Tier 4. Within a tier, put first the captures whose lots are M1 or M2.
@@ -102,7 +102,7 @@ Goal: quickly prove that what cloud sessions merged without a Mac check is not f
 ## 1. Find the checks owed
 1. `git fetch origin dev-swift && git switch dev-swift && git pull --ff-only`.
 2. List the open issues with the label `host: mac` whose title contains "hand check", "Mac check", "Post-capture review" or "checks on the Mac" (today #344 first, because it blocks TestFlight LOT-161; then #322, #330, #329 and #328). Also search the merged PRs of the last 14 days for "Mac check" or "hand check" in their body or comments, in case a check has no issue yet. If so, add it to the general-review list on #893 instead of opening an issue (since 2026-11-16 a check owed by a merge goes to the operator's general review, AGENTS.md §7).
-3. Claim each one (`/claim mac/verify-merges` + label `status: claimed`).
+3. Claim each one (`/claim mac/verify-merges`, then remove `status: ready`).
 
 ## 2. Run the checks (the app on the iOS 27 simulator, and on an iOS 26 one since the minimum is 26, #1688; then a device if one is connected)
 - Build once from the current dev-swift head (Debug, simulator), install, then run every check that uses this build in a row; that is what will ship. Group checks by screen to save launches. Record the build SHA and, for each check, the merge commit it covers.
