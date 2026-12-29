@@ -16,11 +16,11 @@ def moved_ids():
 def is_m5(row):
     return row['lot'] in moved_ids() or row['sec'].startswith('M5')
 
-# False while M5 is closed: M5 lots are held by this decision, so they are `status: on-hold` (ezzz/HFRnow#835), never
-# `status: blocked` or `status: ready`; the sweep reports any that is not, never unblocks one, and the boards show them
-# as "on hold" (or "not opened" before the label is set). The orchestrator sets it to True to open M5 (operator
-# decisions 2026-11-02, ezzz/HFRnow#379), then moves the on-hold M5 lots by hand.
-M5_OPEN = False
+# True since 2026-12-29: M5 is open (operator, #1036). M5 lots follow the ordinary rules; an evolution the operator keeps
+# back (2026-12-24, #1036) is held by its own `status: on-hold` label alone, which no tool moves.
+# While False, every M5 lot was held by this decision (`status: on-hold`, ezzz/HFRnow#835; ezzz/HFRnow#379): the sweep
+# reported any that was not and never unblocked one, and the boards showed them as "not opened" before the label was set.
+M5_OPEN = True
 
 # Standalone (a) follow-ups of the UXD decisions: issues that are not lots, with the milestone whose completion
 # they gate (ezzz/HFRnow#413). The boards list them under their milestone.

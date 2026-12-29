@@ -178,7 +178,7 @@ struct TopicListDifferentialTests {
             }
             // D5: polls are detected on any `sondage.gif`; legacy matched only the `defaut` theme's icon, which the
             // default theme's lists never show (LOT-002 RC2.3) but R121e's account does (checked on the raw row).
-            #expect(legacy.isPoll == evidence.showsLegacyPollIcon(row: index), context)
+            #expect(legacy.isPoll == evidence.showsDefautPollIcon(row: index), context)
             #expect(row.isPoll == evidence.showsPollIcon(row: index), context)
             // Session state legacy does not parse: constant on list pages, so nothing is lost by not modelling it.
             #expect(legacy.isViewedFromForumAtLoad == legacy.isViewed, context)

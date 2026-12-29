@@ -11,10 +11,8 @@ import Testing
 @Suite("Favourites parser, differential against the LOT-002 oracle")
 struct FavoritesDifferentialTests {
     /// Every `favorites` case of the LOT-002 and M2-writes oracle maps that legacy parsed (R12 and the stale-session R70b raised);
-    /// R123g is the empty `owntopic=1` list of #109 (LOT-070 gate A).
-    static let cases = ["R10", "R11", "P03c", "P03e", "P03g", "P03i", "P03k", "R73a", "R123g"]
-    /// Parsed by legacy, not yet compared: on the `defaut` theme legacy misses the 27 poll icons (R73b), see ezzz/HFRnow#384.
-    static let pendingCases = ["R73b"]
+    /// R123g is the empty `owntopic=1` list of #109 (LOT-070 gate A); R73b is the `defaut`-theme list of #109 (26 poll rows).
+    static let cases = ["R10", "R11", "P03c", "P03e", "P03g", "P03i", "P03k", "R73a", "R73b", "R123g"]
 
     @Test("The case list covers every favourites oracle of the map")
     func coversEveryFavouritesOracle() throws {
@@ -24,7 +22,7 @@ struct FavoritesDifferentialTests {
             let map = try JSONDecoder().decode([String: MapEntry].self, from: Data(json.utf8))
             names.formUnion(map.filter { $0.value.kind == "favorites" }.map { String($0.key.dropLast(".html".count)) })
         }
-        #expect(Set(Self.cases + Self.pendingCases + ["R12", "R70b"]) == names)
+        #expect(Set(Self.cases + ["R12", "R70b"]) == names)
     }
 
     @Test("Page facts and sections match the oracle", arguments: cases)
@@ -78,8 +76,14 @@ struct FavoritesDifferentialTests {
             #expect(row.topicID?.topic == legacy.postID, context)
             #expect(row.isSticky == legacy.isSticky, context)
             #expect(row.isClosed == legacy.isClosed, context)
-            // D5: polls are detected on the live icon (legacy matched it too, on the exact URL).
-            #expect(row.isPoll == legacy.isPoll, context)
+            // D11: polls are detected on any `sondage.gif` (LOT-002 RC2.3). Legacy's favourites parser matches only the
+            // `images_forum/1` icon (`Favorite.m:70`), so on the `defaut` theme (R73b) it misses the poll: asserted here.
+            #expect(legacy.isPoll == evidence.showsForumPollIcon(row: index), context)
+            if evidence.showsDefautPollIcon(row: index) {
+                #expect(!legacy.isPoll && row.isPoll, context)
+            } else {
+                #expect(row.isPoll == legacy.isPoll, context)
+            }
             #expect(row.isPoll == evidence.showsPollIcon(row: index), context)
             #expect(row.topicID?.topic == evidence.topicNumber(row: index), context)
 
