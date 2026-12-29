@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 // UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
-// swiftlint:disable file_length
 
 import Foundation
 import HFRClient
@@ -23,21 +22,6 @@ import Observation
 @MainActor
 @Observable
 final class ReplyComposerModel: Identifiable {
-    /// Why the sheet closes; the reader reacts to it.
-    enum CloseReason: Equatable, Sendable {
-        /// HFR confirmed the reply; the draft is gone.
-        case sent(PostingResult)
-        /// Closed with the text kept as the topic's draft.
-        case keptDraft
-        /// Closed with the draft deleted.
-        case discardedDraft
-        /// The write may have been posted (`unconfirmed`): the reader shows the topic's last page, the Messages list reloads;
-        /// the draft is kept when the store accepts it (not after `closeWithoutSaving`).
-        case checkTopic
-        /// Closed while the draft store refused writes: nothing was written, a stored draft is left as it was.
-        case closedWithoutSaving
-    }
-
     /// What is written: a reply to a topic, a new private message, a new topic or an edit.
     let target: ComposerTarget
     /// The text being written.
@@ -105,13 +89,6 @@ final class ReplyComposerModel: Identifiable {
         if case .newPrivateMessage(let message) = target { recipient = message.recipient }
     }
 
-    /// A reply composer for `target`.
-    convenience init(
-        target: ReplyTarget, services: ComposerServices, autosaveDelay: Duration = .seconds(1), quote: ReplyQuote? = nil
-    ) {
-        self.init(composing: .reply(target), services: services, autosaveDelay: autosaveDelay, quote: quote)
-    }
-
     /// The composer of an own message, opened on what its edit form served.
     init(editing target: EditTarget, prefill: EditPrefill, services: ComposerServices, autosaveDelay: Duration = .seconds(1)) {
         self.target = .edit(target)
@@ -157,13 +134,6 @@ final class ReplyComposerModel: Identifiable {
         // sheet on it keeps it in the draft.
         if let quote = initialQuote { update(text: QuoteDraftMerger.merge(quote.text, into: text)) }
         history.reset()
-    }
-
-    /// The user chose a sub-category of the form's list.
-    func select(subcategory value: String) {
-        guard offersSubcategories, canEdit, picker.select(value) else { return }
-        // Choosing does not answer an uncertain send: its warning stays until the text or subject changes.
-        if !mayHavePosted { errorMessage = nil }
     }
 
     /// The user typed, or an insertion edited the text: one step of the history (#653), the draft saved after a pause. Undo and
@@ -248,7 +218,6 @@ final class ReplyComposerModel: Identifiable {
         } catch {
             isSending = false
             errorMessage = ComposerMessages.message(for: error, newMessage: isNewMessage, newTopic: isNewTopic, edit: isEdit)
-            if case .unsupportedForm = error, poll.draft != nil { errorMessage = ComposerMessages.pollUnsupportedForm }
             if case .unconfirmed = error { mayHavePosted = true }
             // The form no longer adds a poll: the draft stays on screen, to remove, and Send waits for that.
             if case .pollNotOffered = error { poll.apply(offers: false) }
