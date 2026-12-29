@@ -9,11 +9,17 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Added
 
+- Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
+  (`R1174a`, `R1174b`), read by the parser and posting tests; no parser change (#1183, upstream).
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
+- `MessageContent.quotes`: the quote blocks of the content, filled by `MessageContentNormalizer`. A message is now parsed
+  once: its quotes and its embeds are read on the normalizer's output tree, not by parsing `MessageContent.html` again. An
+  app that calls `MessageQuoteAnalyzer` on that HTML can read this field instead; a content it builds itself has none
+  unless it passes them. A content encoded before the field decodes with no quotes (#1235, upstream).
 - `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were
   made on, another storage thread's (#1203, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
@@ -24,10 +30,19 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - Licence headers say what each Swift file takes from the legacy app: the copyright line names the legacy authors in
   `CREDITS.md` only where legacy code, tables or strings are reused, even adapted; a file that rewrites legacy logic says
   so in a note under the default line; no code change (#1207, #1209, upstream).
+- `URLSessionTransport` sends every request through its one `URLSession`: a request that must not follow a redirect
+  (every write) refuses it with a delegate of its own task instead of going through a second session, so it can reuse
+  the connection or the TLS session of the read before it. Redirect, host and cookie rules are unchanged
+  (#1227, upstream).
+- Tests only: captures of HFR's preview of six quotes of three kinds one inside the other, with its BBCode source, and of the
+  forms of an author quote (`R955a`-`R955c`); no parser or renderer change (#1239, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
   saved before decodes unchanged.
+- Tests only: the favourites differential test compares the `defaut`-theme list R73b (26 poll rows) instead of parking
+  it; the one difference from legacy, whose favourites parser finds a poll only on the `images_forum/1` icon, is asserted
+  (LOT-024 D11). The parser's comment names both legacy rules. No behaviour change (#1243, upstream).
 
 ### Fixed
 

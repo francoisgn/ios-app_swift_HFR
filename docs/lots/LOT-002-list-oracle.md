@@ -132,7 +132,9 @@ From the oracles on the LOT-001 corpus (see Fixtures). Each one contradicts or r
   except the current page and, on R05b, the links after it. The decoding of Q1 works on all of them (`previousPageUrl: /hfr/Discussions/liste_sujet-11.htm` on R05a).
 - RC2.3 (Q7) **Polls are never detected in topic lists on the live theme.** The list parser matches `.../themes_static/images/defaut/sondage.gif` but the real
   icon is `.../themes_static/images_forum/1/sondage.gif` (14 on R04, 16 on R06, 3 on R27-list): `isPoll` is `false` on all 18 list oracles. Favorites matches the right
-  URL (`Favorite.m:70`): R10 has one poll row. The Swift port should detect the real icon (a legacy bug fixed on purpose).
+  URL (`Favorite.m:70`): R10 has one poll row, R73a one. The Swift port should detect the real icon (a legacy bug fixed on purpose).
+  The favourites parser has the other gap: on the `defaut` theme (R73b, 26 poll rows) legacy's favourites find no poll, so the port's
+  favourites differential asserts it as an intentional difference (#284, LOT-024 D11).
 - RC2.4 (Q10) **Empty personal lists are `noAuth`, not `noResults`.** The body has no `id` on pages that only carry a `.hop` message, whatever the login state:
   R08-1 and R08-3 (logged in, `owntopic=1`/`3` empty) give `statusName: noAuth` with the page text as `message` ("Aucun sujet auquel vous avez participé n'est connu",
   "Aucun favori n'est repertorié"), and so does the empty search R50c ("Désolé, aucune réponse n'a été trouvée !"). `noResults` ("Aucun message") only appears for an

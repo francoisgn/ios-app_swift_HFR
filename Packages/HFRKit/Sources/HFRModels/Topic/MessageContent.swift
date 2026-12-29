@@ -15,6 +15,8 @@ public struct MessageContent: Sendable, Hashable, Codable {
     public var links: [MessageLink]
     /// Inline-able video links in document order.
     public var embeds: [MessageEmbed]
+    /// Quote blocks of `html` in document order, an outer quote before the quotes it contains: one per quote table.
+    public var quotes: [MessageQuote]
 
     /// Creates message content.
     public init(
@@ -23,7 +25,8 @@ public struct MessageContent: Sendable, Hashable, Codable {
         images: [MessageImage] = [],
         smileys: [MessageSmiley] = [],
         links: [MessageLink] = [],
-        embeds: [MessageEmbed] = []
+        embeds: [MessageEmbed] = [],
+        quotes: [MessageQuote] = []
     ) {
         self.html = html
         self.signatureHTML = signatureHTML
@@ -31,5 +34,18 @@ public struct MessageContent: Sendable, Hashable, Codable {
         self.smileys = smileys
         self.links = links
         self.embeds = embeds
+        self.quotes = quotes
+    }
+
+    /// Reads encoded content; one written before `quotes` existed has none.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        html = try container.decode(String.self, forKey: .html)
+        signatureHTML = try container.decodeIfPresent(String.self, forKey: .signatureHTML)
+        images = try container.decode([MessageImage].self, forKey: .images)
+        smileys = try container.decode([MessageSmiley].self, forKey: .smileys)
+        links = try container.decode([MessageLink].self, forKey: .links)
+        embeds = try container.decode([MessageEmbed].self, forKey: .embeds)
+        quotes = try container.decodeIfPresent([MessageQuote].self, forKey: .quotes) ?? []
     }
 }
