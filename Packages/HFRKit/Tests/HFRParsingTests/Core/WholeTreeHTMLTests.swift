@@ -148,14 +148,31 @@ struct WholeTreeHTMLTests {
         #expect(content.html.matches(of: /<strong>/).count == pairs)
     }
 
-    @Test("A crossed pair under thousands of open elements is written on a background thread's stack")
-    func deepNesting() async throws {
-        let served = String(repeating: "<span>", count: 10_000) + "<em>x</span></em> y"
-        let length = try await Task.detached { () throws -> Int in
+    /// Ten thousand open elements, on the stack of a background thread of iOS and macOS whatever the platform: Linux gives its
+    /// own threads a larger one.
+    @Test("The stack does not grow with the nesting", arguments: [
+        ("<em>x</span></em> y", 0), ("<em>x</em> y", 0), ("<em>x</em> y", 10_000)
+    ])
+    func deepNesting(inside: String, closed: Int) async throws {
+        let served = String(repeating: "<span>", count: 10_000) + inside + String(repeating: "</span>", count: closed)
+        let (expected, content) = try await Self.onSmallStack {
             let page = try Self.parsed(served)
-            return try #require(WholeTreeHTML.inner(of: page.content)).utf8.count
-        }.value
-        #expect(length > served.utf8.count)
+            let html = try #require(WholeTreeHTML.inner(of: page.content))
+            return (try MessageContentNormalizer.normalize(page.content, relativeTo: HFRURL.base),
+                    try MessageContentNormalizer.normalize(contentHTML: html))
+        }
+        // Compared apart: a failure would print both strings.
+        let isSameTree = content == expected
+        #expect(isSameTree && Self.depth(of: "span", in: content.html) == 10_000)
+    }
+
+    /// Runs `body` on a thread of its own with a stack of 512 KB.
+    private static func onSmallStack<Value: Sendable>(_ body: @escaping @Sendable () throws -> Value) async throws -> Value {
+        try await withCheckedThrowingContinuation { continuation in
+            let thread = Thread { continuation.resume(with: Result { try body() }) }
+            thread.stackSize = 512 * 1_024
+            thread.start()
+        }
     }
 
     // MARK: - The check

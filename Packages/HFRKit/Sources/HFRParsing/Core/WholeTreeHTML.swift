@@ -13,16 +13,32 @@ import SwiftSoup
 /// not show so, and a time that grew with the square of the pairs. SwiftSoup 2.15.1 keeps the end tag of such a pair, but not of
 /// a tag that crosses a bullet or a block (`<strike>a</p><ul><li>b</strike>`): this is still needed there.
 enum WholeTreeHTML {
-    /// The inner HTML of `element`: as SwiftSoup copies it when its tags nest, else written from the tree, every element with
-    /// both its tags. Nil on a backend failure.
+    /// The deepest nesting left to SwiftSoup's copy, whose stack grows with it; the stack of the writing from the tree does not. The
+    /// deepest captured message has 35 levels.
+    private static let deepestCopied = 512
+
+    /// The inner HTML of `element`: as SwiftSoup copies it when its tags nest, else, or beyond `deepestCopied` levels, written
+    /// from the tree, every element with both its tags. The stack does not grow with the nesting. Nil on a backend failure.
     static func inner(of element: Element) -> String? {
-        guard let copied = try? element.html() else { return nil }
-        guard !tagsNest(in: copied) else { return copied }
+        if !isDeeper(than: deepestCopied, element) {
+            guard let copied = try? element.html() else { return nil }
+            guard !tagsNest(in: copied) else { return copied }
+        }
         // A copied node has no source bytes, so it is written from the tree; the shell is there for its output settings.
         let shell = Document.createShell("")
         shell.outputSettings().prettyPrint(pretty: false)
         guard let body = shell.body(), let copy = element.copy() as? Element, (try? body.appendChild(copy)) != nil else { return nil }
         return try? copy.html()
+    }
+
+    /// Whether `element` has more than `levels` levels of nodes under it, read level by level.
+    private static func isDeeper(than levels: Int, _ element: Element) -> Bool {
+        var level = element.getChildNodes()
+        for _ in 0..<levels {
+            guard !level.isEmpty else { return false }
+            level = level.flatMap { $0.getChildNodes() }
+        }
+        return !level.isEmpty
     }
 
     /// Elements without an end tag.

@@ -228,5 +228,5 @@ To copy into AGENTS.md §11 when the lot closes:
 - SwiftSoup's `html()` is not a serialization of the tree (2.14.3, #317): it copies the page's bytes for every element whose end tag it
   read. On crossed tags (`<span class="u"><strong>x</span></strong>`) the copy loses the `</strong>` when the parent is not copied whole
   too, and a second parse puts what follows in bold. `WholeTreeHTML` keeps the copy when its tags nest, and writes from the tree when they
-  do not. 2.15.1 handles a pair in one paragraph, but not a tag that crosses a bullet or a block, and it refuses more than 512 open
+  do not, or beyond 512 levels: the stack does not grow with the nesting. 2.15.1 handles a pair in one paragraph, but not a tag that crosses a bullet or a block, and it refuses more than 512 open
   elements.
