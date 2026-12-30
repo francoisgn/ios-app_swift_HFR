@@ -78,7 +78,7 @@ public struct ModeratorAlertFlow: Sendable {
         let response: HTTPResponse
         do {
             // Legacy's SwiftUI reader prepared the alert with a plain `URLRequest` (`ReplyService.swift:1463-1470` @ 87fe0d1c).
-            response = try await session.send(.get(link, timeout: PostingFlow.formTimeout))
+            response = try await AccountPageTransport(through: session).send(.get(link, timeout: PostingFlow.formTimeout))
         } catch {
             throw .network(error)
         }
@@ -88,15 +88,14 @@ public struct ModeratorAlertFlow: Sendable {
         let page = try? HopResponseParser.classify(html: html, context: .alertPrepare, requestURL: response.url)
         switch page?.kind {
         case .alreadyAlerted?: return .alreadyAlerted(message: page?.message)
-        case .loggedOut?:
-            await session.clearConfirmedCheck()
-            throw .notLoggedIn
+        case .loggedOut?: throw .notLoggedIn
         default: break
         }
         let parsed = try Self.alertForm(in: html, pageURL: response.url, target: target, notice: page?.message)
         let alert = ModeratorAlertForm(
             form: parsed.form, target: target, submitURL: parsed.submitURL, layout: parsed.layout, session: session, seed: seed
         )
+        // HFR prints an empty token to a logged-out visitor: a form, not a message, so the transport cannot tell.
         guard let token = alert.form.field(named: Self.tokenField)?.value, !token.isEmpty else {
             await session.clearConfirmedCheck()
             throw .notLoggedIn

@@ -11,6 +11,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 - Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
   (`R1174a`, `R1174b`), read by the parser and posting tests; no parser change (#1183, upstream).
+- `AccountPageTransport(session:)`: the account session for page reads; an answer that says the session is gone closes the
+  60 s window in which gated writes skip the session check (#820, upstream).
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).
@@ -55,6 +57,12 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Fixed
 
+- Any answer that says the account's session is gone now closes the 60 s window in which gated writes skip the session
+  check: before, only the answers to writes and to the composer and alert forms did, and never the stale-session page. The
+  topic search, the forms and the MPStorage reads do it themselves; an app must wrap its own reads in the new
+  `AccountPageTransport`, for example `PageFetcher(session: AccountPageTransport(session: session))`, never a probe nor
+  a cookie-less transport. A valid check that replaces one held for another `md_user` is now recorded, which saves the
+  next write a check. No source break (#820, upstream).
 - `MPStorageSync`: a new or another storage thread is no longer merged against the old thread's document, which removed
   from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
   thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local

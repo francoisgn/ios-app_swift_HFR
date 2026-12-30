@@ -12,7 +12,7 @@ extension MPStorageTransport {
         -> HTTPResponse {
         if Task.isCancelled { throw .network(.cancelled) }
         do {
-            return try await session.send(request)
+            return try await AccountPageTransport(through: session).send(request)
         } catch {
             throw .network(error)
         }

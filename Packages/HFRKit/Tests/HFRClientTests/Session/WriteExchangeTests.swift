@@ -99,12 +99,25 @@ struct WriteExchangeTests {
     }
 
     @Test("Reading a logged-out answer drops the session's confirmed check; any other answer keeps it", arguments: [
-        ("W17c-mp-reply-logged-out-rejected", 1), ("W20a-mp-reply-flood", 0), ("W30-public-reply-success", 0)
+        ("W17c-mp-reply-logged-out-rejected", 1), ("R70a-home-stale-session", 1), ("W20a-mp-reply-flood", 0),
+        ("W30-public-reply-success", 0)
     ])
     func loggedOutDropsTheCheck(file: String, cleared: Int) async throws {
         let session = ScriptedFlagSession([])
         _ = await WriteAnswer.read(try Self.answer(file), context: .write, requestURL: Self.writeURL, in: session)
         #expect(await session.clearedChecks == cleared)
+    }
+
+    /// The parser's own verdict is enough, whatever `LoggedOutAnswer` skips: a long page without its usual markup.
+    @Test("An answer classified as logged out drops the check, whatever its markup and its size")
+    func loggedOutInAnotherMarkupDropsTheCheck() async throws {
+        let html = try Capture.page("W17c-mp-reply-logged-out-rejected").replacing("class=\"hop\"", with: "class='hop'")
+            + "<!--" + String(repeating: "x", count: LoggedOutAnswer.alwaysParsedSize) + "-->"
+        let response = HTTPResponse(statusCode: 200, url: Self.writeURL, body: Data(html.utf8))
+        #expect(!LoggedOutAnswer.matches(response))
+        let session = ScriptedFlagSession([])
+        #expect(await WriteAnswer.read(response, context: .write, requestURL: Self.writeURL, in: session) == .loggedOut)
+        #expect(await session.clearedChecks == 1)
     }
 
     // MARK: - Posting through the shared classifier

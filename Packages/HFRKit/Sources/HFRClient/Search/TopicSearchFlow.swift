@@ -43,7 +43,8 @@ public struct TopicSearchFlow: Sendable {
         guard !Task.isCancelled else { throw .network(.cancelled) }
         let response: HTTPResponse
         do {
-            response = try await session.send(request)
+            // Not a write (HFR changes nothing), so its answer is watched as a page read's (#820).
+            response = try await AccountPageTransport(through: session).send(request)
         } catch {
             throw .network(error)
         }
