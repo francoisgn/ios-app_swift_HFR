@@ -2,6 +2,7 @@
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 // UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
+import Foundation
 import HFRModels
 import Observation
 
@@ -70,6 +71,12 @@ struct PrivateMessageCountingSource: ForumDataSource {
     ) async throws(ListLoadError) -> TopicListPage {
         try await counted(\.unreadPrivateMessages) { () async throws(ListLoadError) in
             try await base.topicList(category: category, subcategory: subcategory, filter: filter, page: page)
+        }
+    }
+
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList {
+        try await counted(\.announcedUnreadPrivateMessages) { () async throws(ListLoadError) in
+            try await base.categoryList(category, page: page, servedAt: servedAt)
         }
     }
 

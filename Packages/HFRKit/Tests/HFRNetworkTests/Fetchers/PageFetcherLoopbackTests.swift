@@ -52,6 +52,30 @@ struct PageFetcherLoopbackTests {
         #expect(second.requestedPage == 2)
     }
 
+    /// #773: a category asked by id answers 301 to its canonical list page (`R121e`, `R278a`). The first page goes through
+    /// `forum1.php`; the next one, asked from the page served, is one request to `liste_sujet-2.htm`, not two.
+    @Test func theNextCategoryPageFromTheServedOneIsOneRequest() async throws {
+        let server = try LoopbackServer { request in
+            if request.path.hasPrefix("/forum1.php") {
+                return ServerReply(status: 301, headers: ["Location": "/hfr/reseauxpersosoho/liste_sujet-1.htm"])
+            }
+            return ServerReply(headers: ["Content-Type": "text/html; charset=utf-8"], body: Data("ok".utf8))
+        }
+        defer { server.stop() }
+        let transport = RewritingTransport(base: server.baseURL)
+        let fetcher = PageFetcher(session: transport, anonymous: transport)
+        let category = CategoryID.forum(22)
+        let first = try await fetcher.topicList(category: category, page: 1, servedAt: nil)
+        #expect(server.requests.map(\.path) == [
+            "/forum1.php?config=hfr.inc&cat=22&page=1&subcat=&owntopic=0", "/hfr/reseauxpersosoho/liste_sujet-1.htm"
+        ])
+        // The app keeps the served URL on the forum origin; the loopback only stands in for it.
+        let served = try #require(URL(string: "https://forum.hardware.fr" + first.finalURL.path))
+        _ = try await fetcher.topicList(category: category, page: 2, servedAt: served)
+        #expect(server.requests.count == 3)
+        #expect(server.requests.last?.path == "/hfr/reseauxpersosoho/liste_sujet-2.htm")
+    }
+
     @Test func aPageClampedByTheServerShowsInTheLocation() async throws {
         let server = try LoopbackServer { request in
             request.path.hasPrefix("/forum2.php")

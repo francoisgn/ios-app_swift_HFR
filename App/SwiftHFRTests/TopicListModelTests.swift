@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
+import Foundation
 import HFRModels
 @testable import SwiftHFR
 import Testing
@@ -31,6 +32,17 @@ struct TopicListModelTests {
         await model.refresh()
         #expect(source.requests == ["topics:13:1", "topics:13:2", "topics:13:3", "topics:13:3"])
         #expect(model.currentPage == 3)
+    }
+
+    /// #773: the other pages of a category are asked from where HFR served the unfiltered list on screen.
+    @Test func thePageServedIsHandedBackForTheNextOne() async {
+        let source = FakeDataSource()
+        source.categoryURL = { _, page in URL(string: "https://forum.hardware.fr/hfr/Discussions/liste_sujet-\(page).htm") }
+        let model = forumModel(source)
+        await model.loadIfNeeded()
+        await model.goToNextPage()
+        await model.refresh()
+        #expect(source.servedAt == [nil, source.categoryURL(.forum(13), 1), source.categoryURL(.forum(13), 2)])
     }
 
     @Test func refreshKeepsTheRowsWhenItFails() async {

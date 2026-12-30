@@ -2,6 +2,7 @@
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 // UI and logic from the legacy app (authors in CREDITS.md), rewritten for SwiftHFR by github.com/francoisgn
 
+import Foundation
 import HFRModels
 import Observation
 
@@ -52,6 +53,8 @@ struct TopicListContent: Sendable, Equatable {
     var isLoggedIn: Bool
     /// The Tous / Favoris / Suivis / Lus filter the page was asked with.
     var filter: TopicListFilter = .all
+    /// Where HFR served an unfiltered category list from: its other pages are asked at that path (#773); nil on other lists.
+    var servedAt: URL?
 
     var isEmpty: Bool { groups.allSatisfy { $0.topics.isEmpty } }
 
@@ -84,6 +87,24 @@ struct TopicListContent: Sendable, Equatable {
         guard isEmpty else { return nil }
         guard let notice else { return .nothing }
         return isLoggedIn ? .notice(notice) : .signInRequired(notice)
+    }
+}
+
+private extension ForumDataSource {
+    /// A category's page: unfiltered, asked from where HFR served the one on screen (#773).
+    func categoryContent(
+        _ category: CategoryID, _ filter: TopicListFilter, page: Int, servedAt: URL?, isLoggedIn: Bool
+    ) async throws(ListLoadError) -> TopicListContent {
+        if filter == .all {
+            let served = try await categoryList(category, page: page, servedAt: servedAt)
+            var content = TopicListContent(page: served.page, isLoggedIn: isLoggedIn)
+            content.servedAt = served.servedAt
+            return content
+        }
+        let list = try await topicList(category: category, subcategory: nil, filter: filter, page: page)
+        var content = TopicListContent(page: list, isLoggedIn: isLoggedIn)
+        content.filter = filter
+        return content
     }
 }
 
@@ -309,6 +330,8 @@ final class TopicListModel: PagedList {
         let chosenFilter = topicFilter?.flag.filter ?? .all
         let hasFilter = topicFilter != nil
         let target = subforumTarget
+        // A filtered page on screen has none, so the list asks by id again after it.
+        let servedAt = loader.value?.servedAt
         let startedUnder = sessionChanges
         let applied = await loader.load { () async throws(ListLoadError) -> TopicListContent in
             let loggedIn = await isLoggedIn()
@@ -328,10 +351,7 @@ final class TopicListModel: PagedList {
                 content.filter = filter
                 return content
             case .forum(let category, _):
-                let list = try await dataSource.topicList(category: category, subcategory: nil, filter: filter, page: page)
-                var content = TopicListContent(page: list, isLoggedIn: loggedIn)
-                content.filter = filter
-                return content
+                return try await dataSource.categoryContent(category, filter, page: page, servedAt: servedAt, isLoggedIn: loggedIn)
             case .flagged:
                 return TopicListContent(favorites: try await dataSource.favorites(filter: .flagged), isLoggedIn: loggedIn)
             case .favorites:

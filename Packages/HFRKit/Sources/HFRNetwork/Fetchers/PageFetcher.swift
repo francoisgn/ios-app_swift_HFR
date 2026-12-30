@@ -33,6 +33,14 @@ public struct PageFetcher: Sendable {
         try await fetch(HFREndpoint.topicList(category: category, subcategory: subcategory, filter: filter, page: page), identity)
     }
 
+    /// R2: one page of a category's unfiltered list. With `served`, the URL of a page of this category's list HFR already
+    /// served, the page is asked for at its canonical path (#773): one request, where the `forum1.php` form costs a 301 first.
+    public func topicList(
+        category: CategoryID, page: Int, servedAt served: URL?, as identity: FetchIdentity = .authenticated
+    ) async throws(NetworkError) -> RawPage {
+        try await fetch(HFREndpoint.topicList(category: category, page: page, servedAt: served), identity)
+    }
+
     /// R3: favourites across forums.
     public func favorites(
         filter: TopicListFilter = .favorites, as identity: FetchIdentity = .authenticated

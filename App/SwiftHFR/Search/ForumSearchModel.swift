@@ -240,6 +240,9 @@ private struct NoListSource: ForumDataSource {
     func topicList(
         category: CategoryID, subcategory: Int?, filter: TopicListFilter, page: Int
     ) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList {
+        throw .unreadable
+    }
     func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage { throw .unreadable }
     func favorites(filter: TopicListFilter) async throws(ListLoadError) -> FavoritesPage { throw .unreadable }
 }

@@ -15,9 +15,14 @@ final class FakeDataSource: ForumDataSource, @unchecked Sendable {
     var topicHandler: TopicHandler = { _, page in topicPage(page: page) }
     var pathHandler: @Sendable (String, Int) async throws(ListLoadError) -> TopicListPage = { _, page in topicPage(page: page) }
     var favoritesHandler: @Sendable (TopicListFilter) async throws(ListLoadError) -> FavoritesPage = { _ in FavoritesPage() }
+    /// Where each page of a category's unfiltered list says it was served from (#773).
+    var categoryURL: @Sendable (CategoryID, Int) -> URL? = { _, _ in nil }
+    private var recordedServedAt: [URL?] = []
 
     /// Requests received, in order, as `forums`, `topics:<cat>:<page>` or `favorites:<filter>`.
     var requests: [String] { lock.withLock { recorded } }
+    /// The `servedAt` of each `categoryList` call, in order.
+    var servedAt: [URL?] { lock.withLock { recordedServedAt } }
 
     private func record(_ request: String) { lock.withLock { recorded.append(request) } }
 
@@ -34,6 +39,13 @@ final class FakeDataSource: ForumDataSource, @unchecked Sendable {
                 + (filter == .all ? "" : ":owntopic=\(filter.rawValue)")
         )
         return try await topicHandler(category, page)
+    }
+
+    /// Recorded in `requests` as the unfiltered `topicList` it stands for.
+    func categoryList(_ category: CategoryID, page: Int, servedAt: URL?) async throws(ListLoadError) -> ServedTopicList {
+        lock.withLock { recordedServedAt.append(servedAt) }
+        let list = try await topicList(category: category, subcategory: nil, filter: .all, page: page)
+        return ServedTopicList(page: list, servedAt: categoryURL(category, page))
     }
 
     func topicList(path: String, page: Int) async throws(ListLoadError) -> TopicListPage {

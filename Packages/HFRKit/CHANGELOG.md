@@ -37,6 +37,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   cannot take this poll, that nothing was sent, and that removing the poll lets the edit go (#1237, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
   protocol requirement with a default (the same content) (#1203, upstream).
+- `HFREndpoint.topicList(category:page:servedAt:)` and `PageFetcher.topicList(category:page:servedAt:as:)`: a page of a
+  category's unfiltered list asked at the canonical `/hfr/<cat>/liste_sujet-<n>.htm` path HFR served a page of it from, one
+  request instead of `forum1.php` and its 301; any other URL gives the `forum1.php` request (#773, upstream).
 
 ### Changed
 
