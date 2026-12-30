@@ -181,9 +181,8 @@ public enum SettingKey {
         encode: { .string($0 ? "yes" : "no") }
     ).synced
     /// `display_images`. Legacy forced `yes` at every launch with no UI; here `yes` is the default, so images always load (#902).
-    /// The key is read only behind Réglages › Expérimental › « Chargement des images » (`experimentalImageLoadingChoice`),
-    /// whose picker writes it; a value an earlier build stored is ignored while that option is off, and replaced by `yes` at
-    /// its first activation (#1003, `experimentalImageLoadingChoiceStarted`).
+    /// « Images » in Réglages › Sujets reads and writes it through the app's `ImageLoadingChoice`: a value an earlier build stored
+    /// is in force only when `experimentalImageLoadingChoice` is on, which the first choice made there does.
     public static let displayImages = Setting.stringEnum("display_images", default: ImageDisplayMode.always)
 
     // MARK: Private messages storage
@@ -256,7 +255,10 @@ public enum SettingKey {
     /// the composer at full height instead of partial (the toggle still reduces it). Off by default. Device-only.
     public static let composerOpensFullScreen = Setting.bool("composer.opensFullScreen", default: false)
 
-    // MARK: Experimental (#903)
+    // MARK: Options (#903)
+
+    // The options of the « Expérimental » page of Réglages, which francoisgn/ios-app_swift_HFR#1226 removed: they are in its normal
+    // sections, and the keys keep their names so that an update keeps every choice.
 
     /// `experimental.modernComposer` (new, #903/#904): the compact composer docked on the keyboard on an iPhone. Retired by #1034
     /// (operator, 2026-12-13): the modern composer is the only one, so the key is no longer shown nor read by the app, and stays
@@ -270,8 +272,8 @@ public enum SettingKey {
     public static let experimentalMPDarkTopic = Setting.bool("experimental.mpDarkTopic", default: false)
     /// `experimental.denseRows` (new, #903/#905): the dense topic and MP rows (#905, #973). Device-only.
     public static let experimentalDenseRows = Setting.bool("experimental.denseRows", default: false)
-    /// `experimental.imageLoadingChoice` (new, #903/#902): the Jamais / Wi-Fi uniquement / Toujours choice of image loading.
-    /// Device-only.
+    /// `experimental.imageLoadingChoice` (new, #903/#902): whether `displayImages` is in force; off, images always load. It was the
+    /// switch « Chargement des images »; it has no switch any more, and choosing in « Images » turns it on. Device-only.
     public static let experimentalImageLoadingChoice = Setting.bool("experimental.imageLoadingChoice", default: false)
     /// `experimental.pageBubble` (new, #903/#1690): the « N / M » page bubble at the end of the reader's page. Off by default
     /// (operator, 2026-12-07): the bar is legacy's, without it. Device-only.
@@ -280,9 +282,9 @@ public enum SettingKey {
     /// host's link. Retired by francoisgn/ios-app_swift_HFR#1171 (operator, 2026-12-25): it is the only uploader, so the app no
     /// longer shows nor reads the key, which stays here so a store written by a build that had it still decodes. Device-only.
     public static let experimentalUploaderV2 = Setting.bool("experimental.uploaderV2", default: false)
-    /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003, so
-    /// its first activation has reset the choice to « Toujours » and later ones keep the member's. Absent or unreadable reads
-    /// as false: the next activation is a first one. Device-only.
+    /// `experimental.imageLoadingChoice.started` (new, #1003): « Chargement des images » was turned on once since #1003. No longer
+    /// read nor written since francoisgn/ios-app_swift_HFR#1226 (there is no activation any more); it stays here so a store written by
+    /// a build that had it still decodes. Device-only.
     public static let experimentalImageLoadingChoiceStarted = Setting.bool("experimental.imageLoadingChoice.started", default: false)
 
     // MARK: Legacy keys

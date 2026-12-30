@@ -7,14 +7,14 @@ import HFRStorage
 import Observation
 
 // The group rows' MPStorage flag (`flagLabel`, the opening at it) shows and moves whenever MP storage is on, as legacy (#1727).
-// EXPERIMENTAL(mpDarkTopic, #858): the app's own position (MP storage off too) and the unread mark until the last page are
-// what the option governs; with it on, the position is the further of the app's and the flag.
+// The option governs the app's own position (MP storage off too) and the unread mark until the last page (#858); with it on, the
+// position is the further of the app's and the flag.
 // Port of HFRswift/Swift/MPListView.swift (topicsDecoratedWithMPStorageFlags, :354-373; interlocutorLabel, :775-786),
 // HFRswift/Swift/Common.swift (TopicOpenPolicy `.privateMessages`, :2738-2742) and HFRswift/Swift/MessagesView.swift
 // (updateMPStorageFlagIfNeeded, :3582-3606) @ 87fe0d1c. Differences: the app keeps its own position (MP storage off too) and
 // a row stays marked unread until its last page was reached (#858 items 2 and 3); the flag is sent once per visit.
 extension MessageListModel {
-    /// Whether « MP multiples → dark topic » is on for the account (Réglages › Expérimental); off logged out. It governs the app's
+    /// Whether « MP multiples → dark topic » is on for the account (Réglages › Stockage MP); off logged out. It governs the app's
     /// own positions and the unread mark, not legacy's flag (#1727).
     var darkTopicIsOn: Bool { MPDarkTopic.isOn(for: mpStorage) }
 
@@ -106,7 +106,6 @@ extension MessageListModel {
     }
 }
 
-// EXPERIMENTAL(mpDarkTopic, #858): the list's state for the option, in one place.
 /// The app's positions of the group conversations as the list shows them, and the send of the flags moved in the conversation
 /// just left.
 @MainActor

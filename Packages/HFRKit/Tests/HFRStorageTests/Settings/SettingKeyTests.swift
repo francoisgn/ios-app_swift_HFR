@@ -42,7 +42,7 @@ import Testing
             "icon_previous", "icon_revert_asked",
             // LOT-166: the two seasonal toggles, new.
             "season.automatic", "season.animations", "season.fir", "season.noel.activeYear", "season.samain.activeYear",
-            // #903: the Réglages › Expérimental switches, new (`experimental.modernComposer` unread since #1034, kept so old
+            // #903: the options' switches, new (`experimental.modernComposer` unread since #1034, kept so old
             // stores decode).
             "experimental.modernComposer", "experimental.searchTab", "experimental.mpDarkTopic",
             "experimental.denseRows", "experimental.imageLoadingChoice",
@@ -106,7 +106,7 @@ import Testing
         #expect(store.value(for: SettingKey.seasonalAnimations))
         #expect(store.value(for: SettingKey.seasonalFir))
         #expect(store.value(for: SettingKey.noelActiveYear) == nil)
-        // #903: every experimental switch is off. `experimentalModernComposer` is no longer read (#1034): its default stays.
+        // #903: every option is off. `experimentalModernComposer` is no longer read (#1034): its default stays.
         #expect(!store.value(for: SettingKey.experimentalModernComposer))
         #expect(!store.value(for: SettingKey.experimentalSearchTab))
         #expect(!store.value(for: SettingKey.experimentalMPDarkTopic))

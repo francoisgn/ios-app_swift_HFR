@@ -5,7 +5,7 @@ import HFRModels
 import SwiftUI
 
 // Moved from App/SwiftHFR/Navigation/TopicRowView.swift (#903) unchanged; port pointer of the row: `TopicRowView` (GAP-026, 027).
-/// Today's leading marks of a topic row (#905, behind Réglages › Expérimental › « Lignes denses », #903): the unread dot and the
+/// Today's leading marks of a topic row (#905, Réglages › Affichage › « Lignes denses », #903): the unread dot and the
 /// flag icon before the title. The legacy rows (the whole row tinted by flag type, no icon before the title) are the default,
 /// `LegacyTopicRowView` (#817); the dense rows of `DenseTopicRowView` use these marks.
 enum DenseRowMarks {

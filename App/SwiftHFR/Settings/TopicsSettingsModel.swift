@@ -23,6 +23,10 @@ final class TopicsSettingsModel {
     var showsSignatures: Bool {
         didSet { if showsSignatures != oldValue { store.set(showsSignatures, for: SettingKey.displaySignatures) } }
     }
+    /// « Images »: when the images of messages load (`ImageLoadingChoice`, the choice in force).
+    var imageLoading: ImageDisplayMode {
+        didSet { if imageLoading != oldValue { ImageLoadingChoice.set(imageLoading, store: store) } }
+    }
     /// « Vidéos » (`embedded_videos`): the player on a tap (« Intégrée », the default: legacy's `yes`, and its `both`) or the plain
     /// link (« Lien »: `no`). The reader asks for a video placeholder unless this is `.never` (#691).
     var videosMode: EmbeddedVideosMode {
@@ -55,6 +59,7 @@ final class TopicsSettingsModel {
         self.store = store
         messageStyle = store.value(for: SettingKey.themeStyle)
         showsSignatures = store.value(for: SettingKey.displaySignatures)
+        imageLoading = ImageLoadingChoice.mode(store: store)
         videosMode = store.value(for: SettingKey.embeddedVideos)
         swipesPages = store.value(for: SettingKey.topicPageSwipe)
         replyButton = store.value(for: SettingKey.replyButtonBehavior)

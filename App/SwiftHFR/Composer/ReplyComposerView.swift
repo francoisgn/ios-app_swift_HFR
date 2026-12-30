@@ -16,7 +16,7 @@ import SwiftUI
 // Layout of HFRswift/Swift/AnswerView.swift (body `:458-482`, `ComposerHeader` `:768-819`, composerToolbar `:940-962`) @ 87fe0d1c:
 // close `xmark` and drafts `tray` on the left, send `arrow.up` on the right, the editor in a rounded card, the control row and the
 // "Aa" bar under it (#653, `ComposerControlRow`). Differences: on an iPhone the composer is the modern one, the only one since #1034
-// (it left Réglages › Expérimental, #904): a card docked on the keyboard that grows with the text up to a
+// (an option before, #904): a card docked on the keyboard that grows with the text up to a
 // cap (`ComposerHeight`, `ComposerCardLayout`, GAP-653, b·operator); in the reader that card is a bar docked at the bottom of the
 // page, the page scrollable above it with the keyboard up, its taps ignored (#853, `ComposerPlacement`), elsewhere a sheet; the
 // full-screen toggle in the editor's corner, the control row inside the card and close, drafts and send as small floating

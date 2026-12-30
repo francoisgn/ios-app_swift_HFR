@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Where the composer's controls sit (#854, operator 2026-11-12, reference: the Claude app's composer): on an iPhone the control
 /// row inside the text card's bottom edge, and close, drafts and send as small floating glass buttons; an iPad keeps legacy's
-/// bar and the row under the card. The modern composer is an iPhone's only one since #1034 (it left Réglages › Expérimental).
+/// bar and the row under the card. The modern composer is an iPhone's only one since #1034 (it was an option before).
 enum ComposerChrome: Equatable {
     /// An iPhone: the lighter composer docked on the keyboard.
     case docked

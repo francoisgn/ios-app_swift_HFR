@@ -183,8 +183,9 @@ struct ReaderImageFetcherTests {
         #expect(await transport.requests.map(\.url.absoluteString) == ["https://www.hostingpics.net/a.png"])
     }
 
-    /// Images always load (#902), cellular included, whatever an earlier build stored; only the experimental choice reads it.
-    @Test func theImageModeIsAlwaysUnlessTheExperimentalChoiceIsOn() {
+    /// Images always load (#902), cellular included, whatever an earlier build stored, until a choice is in force
+    /// (`ImageLoadingChoice`, whose every stored state is in `ImageLoadingChoiceTests`).
+    @Test func theImageModeIsAlwaysUntilAChoiceIsInForce() {
         let store = InMemorySettingsStore()
         #expect(ReaderSettings.autoLoad(store: store) == .always)
         store.set(.never, for: SettingKey.displayImages)

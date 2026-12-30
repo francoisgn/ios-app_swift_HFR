@@ -6,7 +6,7 @@ import Foundation
 import HFRModels
 import HFRStorage
 
-// EXPERIMENTAL(mpDarkTopic, #858): adds the app's own position of a group conversation to the MPStorage flags it read only.
+// #858: adds the app's own position of a group conversation to the MPStorage flags it read only.
 // Port of HFRswift/Swift/MessagesView.swift (updateMPStorageFlagIfNeeded, :3582-3606) and HFRswift/Swift/MPListView.swift
 // (topicsDecoratedWithMPStorageFlags, :354-373) @ 87fe0d1c. Differences: the position is also kept in the app (LOT-090's store),
 // so the option works with MP storage off; the row keeps an unread mark until the last page was reached (#858 item 3).

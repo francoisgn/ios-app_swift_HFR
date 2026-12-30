@@ -131,8 +131,8 @@ enum ImagePolicy {
     }
 }
 
-/// When third-party images load by themselves: policy C, point 2. Always, unless Réglages › Expérimental › « Chargement des
-/// images » (#902) asks for another mode (`ImageLoadingChoice`).
+/// When third-party images load by themselves: policy C, point 2. Always, unless Réglages › Sujets › « Images » (#902)
+/// asks for another mode (`ImageLoadingChoice`).
 enum ImageAutoLoad: Equatable, Sendable {
     /// Third-party images wait for a tap.
     case onTap

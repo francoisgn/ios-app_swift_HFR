@@ -23,6 +23,9 @@ public enum PostingError: Error, Sendable, Equatable {
     case missingAction
     /// The form holds something this engine does not know how to send like a browser; `reason` names it.
     case unsupportedForm(reason: String)
+    /// The form a poll was given to does not serve this input as the poll needs it (missing, another kind, a shorter
+    /// `maxlength`, a choice not offered): nothing was posted, and every retry would fail the same way while the poll is set.
+    case unsupportedPollField(name: String)
     /// The form is not the one this write needs (a new-topic form passed to `reply`, for example).
     case formMismatch(expected: PostingForm.Shape, actual: PostingForm.Shape)
     /// A required input is empty after trimming whitespace and newlines.

@@ -8,7 +8,7 @@ import HFRModels
 ///
 /// It only rewrites what the legacy launch code rewrote (E-1): the `auto_theme` clamp, the deprecated theme keys and
 /// the `size_text_topics` to `text_size_scale` migration. It does not force `display_images`, `shake_to_refresh` or the
-/// seasonal theme keys: those had no purpose left. It also moves the retired #859 experimental key to its successor (#1014).
+/// seasonal theme keys: those had no purpose left. It also moves the retired #859 key to its successor (#1014).
 public enum LegacySettingsNormalizer {
     /// Applies the rules; returns true when something in the store changed.
     @discardableResult

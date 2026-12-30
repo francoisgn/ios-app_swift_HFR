@@ -16,9 +16,9 @@ struct SettingsInfoRowAccessibilityTests {
         #expect(Row.accessibilityValue(isExplained: false) == "Réduite")
     }
 
-    @Test func eachExperimentalInfoButtonNamesItsOption() {
-        let labels = ExperimentalFeature.allCases.map { ExperimentalFeatureRow.infoLabel(for: $0) }
+    @Test func eachOptionsInfoButtonNamesIt() {
+        let labels = OptionalFeature.allCases.map { OptionalFeatureRow.infoLabel(for: $0) }
         #expect(Set(labels).count == labels.count)
-        #expect(ExperimentalFeatureRow.infoLabel(for: .mpDarkTopic) == "À propos de « MP multiples → dark topic »")
+        #expect(OptionalFeatureRow.infoLabel(for: .mpDarkTopic) == "À propos de « MP multiples → dark topic »")
     }
 }

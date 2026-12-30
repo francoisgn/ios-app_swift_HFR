@@ -37,7 +37,7 @@ enum ComposerMessages {
         case .unknownSubcategory where newTopic || edit:
             return "Le forum n’offre plus cette sous-catégorie : choisis-la à nouveau. Rien n’a été envoyé."
         case .invalidFormURL, .missingAction, .unsupportedForm, .formMismatch, .unknownSubcategory, .subjectNotEditable,
-             .optionNotOffered, .deleteNotOffered, .wholeTopicDeletionNotConfirmed, .pollNotOffered, .invalidPoll:
+             .optionNotOffered, .deleteNotOffered, .wholeTopicDeletionNotConfirmed, .pollNotOffered, .invalidPoll, .unsupportedPollField:
             return unsupportedForm(newMessage: newMessage, newTopic: newTopic)
         }
     }
@@ -47,6 +47,7 @@ enum ComposerMessages {
         switch error {
         case .pollNotOffered: pollNotOffered
         case .invalidPoll(let problem): "Sondage invalide : " + poll(problem) + " Rien n’a été envoyé."
+        case .unsupportedPollField: pollUnsupportedForm
         default: nil
         }
     }

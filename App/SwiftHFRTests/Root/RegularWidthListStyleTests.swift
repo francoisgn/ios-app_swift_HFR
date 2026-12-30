@@ -214,13 +214,13 @@ struct RegularWidthListStyleTests {
     /// The iPad root of `model` in a window, with the dense look on (light appearance).
     private func denseRoot(_ model: RootModel) throws -> UIWindow {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
-        let experimentalStore = InMemorySettingsStore()
-        experimentalStore.set(true, for: SettingKey.experimentalDenseRows)
+        let featuresStore = InMemorySettingsStore()
+        featuresStore.set(true, for: SettingKey.experimentalDenseRows)
         let host = UIHostingController(rootView: RootSidebarView(
             model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil)
         )
         .environment(makeModel(store: InMemoryCredentialStore()))
-        .environment(ExperimentalSettings(store: experimentalStore)))
+        .environment(OptionalFeatureSettings(store: featuresStore)))
         host.overrideUserInterfaceStyle = .light
         host.traitOverrides.horizontalSizeClass = .regular
         host.traitOverrides.verticalSizeClass = .regular

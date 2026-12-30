@@ -39,7 +39,7 @@ struct RootModelTests {
     }
 
     @Test func tabsKeepTheLegacyOrderTitlesAndIcons() {
-        // The experimental Recherche (#896) comes after legacy's four.
+        // The optional Recherche (#896) comes after legacy's four.
         #expect(RootTab.allCases.prefix(4).map(\.title) == ["Catégories", "Favoris", "Messages", "Plus"])
         #expect(RootTab.allCases.prefix(4).map(\.symbol) == ["folder.fill", "star.fill", "envelope", "ellipsis"])
         #expect(RootTab.allCases.dropFirst(4).map(\.title) == ["Recherche"])
@@ -195,7 +195,7 @@ struct RootModelTests {
         #expect(root.sidebarDestination == .tab(.messages))
     }
 
-    /// EXPERIMENTAL(searchTab, #896): the sidebar has no fifth tab, it shows the Plus search entry; the bar keeps the tab.
+    /// #896: the sidebar has no fifth tab, it shows the Plus search entry; the bar keeps the tab.
     @Test func theSearchTabShowsThePlusSearchEntryInTheSidebar() async {
         let root = await model()
         root.selectedTab = .search
@@ -206,7 +206,7 @@ struct RootModelTests {
         #expect(root.selectedTab == .more)
     }
 
-    /// EXPERIMENTAL(searchTab, #896): one live search screen: with the tab, the Plus search entry is the tab; without it, the tab is Plus.
+    /// #896: one live search screen: with the tab, the Plus search entry is the tab; without it, the tab is Plus.
     @Test func theSearchTabAndThePlusSearchEntryAreNeverBothLive() async {
         let root = await model()
         root.selectedDestination = .plus(.search)

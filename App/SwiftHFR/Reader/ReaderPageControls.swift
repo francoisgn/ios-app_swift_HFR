@@ -10,8 +10,8 @@ import SwiftUI
 // as an opaque capsule labelled black or white by
 // contrast (legacy: `.glassProminent`, white label, :7372-7386), see `ReaderProminentStyle`;
 // the "N / M" page bubble of SwiftHFR (#820, 2026-11-15) is off by
-// default since #1690 (operator, 2026-12-07) and comes back with Réglages › Expérimental › « Pastille de page »
-// (`Experimental/PageBubble/`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
+// default since #1690 (operator, 2026-12-07) and comes back with Réglages › Sujets › « Pastille de page »
+// (`PageBubbleOption`): then only at the end of the page, with the bottom refresh; the top refresh stays and the bottom one
 // is the same button (`ReaderRefreshButton`); VoiceOver keeps the bubble at all times when it is on; "Page …" opens the page
 // sheet (`ReaderPageSheet`); under a visible tab bar (a foldable's inner screen; on a Pro Max in landscape, the Plus tab's
 // readers since #431 hid it in the others, #649) the controls are a strip above it, as the lists' pager (#565); at the end of a
@@ -36,7 +36,7 @@ enum ReaderBottomBar {
         var showsReply = true
         /// Where the controls go; the one input, with the end of the page, of what each container holds (`bar`, `strip`).
         var placement: Placement = .bottomBar
-        /// Réglages › Expérimental › « Pastille de page » is on (#1690): the bubble can come, and the rail's strip keeps its height.
+        /// Réglages › Sujets › « Pastille de page » is on (#1690): the bubble can come, and the rail's strip keeps its height.
         var offersPageBubble = false
         /// The one control filled with the accent (#1830, legacy `shouldPromoteBottomNextPageButton` /
         /// `shouldShowBottomRefreshButton`): › at the end of a page that has a next one, refresh at the end of the last page,
@@ -77,7 +77,7 @@ enum ReaderBottomBar {
         /// The strip keeps one height whatever it holds (#1419): beside a side column it holds only the bubble, which the end
         /// brings, and the page's end is measured above the strip, so a strip that came with the bubble moved the end it
         /// depends on. The other strip (#649) holds ‹ › at all times, one row high. The system bar has one height by itself.
-        /// EXPERIMENTAL(pageBubble, #1690): only with the option; without the bubble the rail has no strip at all.
+        /// #1690: only with the option; without the bubble the rail has no strip at all.
         var stripKeepsHeight: Bool { placement == .rail && offersPageBubble }
     }
 
@@ -99,13 +99,13 @@ enum ReaderBottomBar {
     /// the bubble everywhere: hiding it is visual only (#820).
     /// In the side rail (`placement` `.rail`, #1418) no second « Actualiser » comes at the end: the top one is in the same column.
     /// The one place that decides what the end of the page adds, and to which container (`State.bar`, `State.strip`).
-    /// `pageBubble`: Réglages › Expérimental › « Pastille de page » (#1690), off by default, on by default on the iPhone Duo (#1831).
+    /// `pageBubble`: Réglages › Sujets › « Pastille de page » (#1690), off by default, on by default on the iPhone Duo (#1831).
     static func state(
         currentPage: Int, maxPage: Int, atPageEnd: Bool, voiceOver: Bool, showsReply: Bool = true, placement: Placement = .bottomBar,
         pageBubble: Bool = false
     ) -> State {
         return State(
-            // EXPERIMENTAL(pageBubble, #1690): replaces « atPageEnd || voiceOver », which drew the bubble for everyone.
+            // #1690: replaces « atPageEnd || voiceOver », which drew the bubble for everyone.
             showsPageBubble: PageBubbleOption.shows(isOn: pageBubble, atPageEnd: atPageEnd, voiceOver: voiceOver),
             showsRefresh: atPageEnd && placement != .rail,
             canGoPrevious: currentPage > 1, canGoNext: currentPage < maxPage,
@@ -267,7 +267,7 @@ struct ReaderPageButtons {
     let refresh: @MainActor () async -> Void
     /// Where the controls go: in the side rail the end of the page adds no second refresh (#1418).
     var placement: ReaderBottomBar.Placement = .bottomBar
-    /// Réglages › Expérimental › « Pastille de page » is on (#1690).
+    /// Réglages › Sujets › « Pastille de page » is on (#1690).
     var pageBubble = false
 
     func state(_ page: ReaderPage) -> ReaderBottomBar.State {

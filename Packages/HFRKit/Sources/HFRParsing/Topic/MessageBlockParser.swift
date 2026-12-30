@@ -131,7 +131,7 @@ public enum MessageBlockParser {
 
     /// Inner HTML of the content element; a serialization failure is a malformed document.
     private static func innerHTML(of element: Element) throws(ParsingError) -> String {
-        guard let html = try? element.html() else { throw .malformedDocument }
+        guard let html = WholeTreeHTML.inner(of: element) else { throw .malformedDocument }
         return html
     }
 
