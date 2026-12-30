@@ -27,7 +27,7 @@ page was finally served from (after redirects; the page fetchers return it as `f
 | Field | Rule |
 |---|---|
 | `title` | text of the first `h3` inside the first element whose `class` contains `fondForum2Title`, trimmed; `""` when absent |
-| `currentPage` | `HFRURL.page(in: pageURL)`, else 1. From the URL only, never from the page, and **not clamped** to `maxPage` (legacy Q18) |
+| `currentPage` | `HFRURL.page(in: pageURL)`, else 1, **not clamped** to `maxPage` (legacy Q18). When the URL names a message (`numreponse=M`), from the pager instead: its `<b>` page, the highest number + 1 when none is bold, 1 without a pager (difference 9, #736) |
 | `maxPage` | highest integer among the child elements of the first `class="left"` inside the first `fondForum2PagesHaut` element; 1 when the block is absent (single page) |
 | `answerFormURL` | `href` of the first `a` inside `id="repondre_form"`, absolute; nil when absent, or when it is not `https://forum.hardware.fr` (the URL is requested with the session, LESSONS 37) |
 | `answerFormFields` | for the first element named `hop`, every descendant whose `type` contains `hidden` and that has both `name` and `value` (an empty value counts); a repeated name keeps the last value; `[:]` without the form. Contains `hash_check` |
@@ -102,6 +102,10 @@ trailing text node (the current page between two ellipses is `R22a`; no pager of
 6. **`topicID` is new**: legacy had the category from `hop` only (RC3.4); here the search form and the page URL are fallbacks.
 7. **`hasPoll` only.** Legacy's `isNewVote` (a poll `input` exists) is a poll-parser concern; `PollParser` returns the votable or results kind.
 8. Typed values instead of `NSDictionary`; `[:]` and nil are distinct for the search form (legacy: always a dictionary).
+9. **A URL naming a message is not the page** (#736): the current page is the pager's `<b>` page, 1 without a pager. A pager with no
+   bold number is past its last page (`R61e`: links 1 to 29 on page 30, the only capture in that state, a public topic), so the page
+   is the highest number + 1; `maxPage` stays the pager's. Legacy read `page=` from the URL (`Classes/ObjCTopicPageWorker.m:127`,
+   `MessagesTableViewController.m:571-596` @ 87fe0d1c), so it shows page 1 too.
 
 ## Learnings
 To copy into AGENTS.md §11 when the lot closes.

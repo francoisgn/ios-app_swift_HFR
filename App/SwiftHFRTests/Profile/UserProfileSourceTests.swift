@@ -2,6 +2,7 @@
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
 import Foundation
+import HFRClient
 import HFRNetwork
 import HFRParsing
 @testable import SwiftHFR
@@ -137,6 +138,22 @@ struct UserProfileSourceTests {
         await session.advanceLoginGeneration()
         #expect(await source.loginState().generation == 1)
         #expect(await prefetcher.currentLoginState().generation == 1)
+    }
+
+    /// #820: every page the app reads with the account's cookies goes through `AccountPageTransport`, so one that says the
+    /// session is gone makes the next flag write or vote check the session again.
+    @Test func theEnvironmentsAccountReadsAreWatched() throws {
+        let name = "ProfileWiringTest"
+        let environment = AppEnvironment.make(session: HFRSession(cookies: Fake.cookies(user: name)), accountName: name)
+        let forum = try #require(environment.dataSource as? LiveForumDataSource)
+        let messages = try #require(environment.privateMessages as? LivePrivateMessageSource)
+        let profiles = try #require(environment.reader.profiles as? LiveUserProfileSource)
+        #expect(forum.transport is AccountPageTransport)
+        for fetcher in [forum.fetcher, messages.fetcher, profiles.fetcher] {
+            // The fetcher keeps its transports to itself: read by reflection rather than widen its API for a test.
+            let transport = Mirror(reflecting: fetcher).children.first { $0.label == "session" }?.value
+            #expect(transport is AccountPageTransport)
+        }
     }
 }
 

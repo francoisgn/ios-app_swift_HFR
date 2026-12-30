@@ -166,6 +166,12 @@ struct PostingRefusalTests {
         #expect(loggedOut.error == .notLoggedIn)
         #expect(loggedOut.requests.count == 1)
         #expect(loggedOut.clearedChecks == 1)
+        // The stale-session page is no composer either: the error is unchanged, the confirmed check is dropped (#820).
+        let stale = await PostingHarness.run(
+            formPage: .success(try Capture.response("R70a-home-stale-session", url: url)), formURL: url, write: Self.reply
+        )
+        #expect(stale.error == .formUnavailable(message: "Identifiants invalides !"))
+        #expect(stale.clearedChecks == 1)
     }
 
     @Test("A failed form request is a network error and nothing is posted")

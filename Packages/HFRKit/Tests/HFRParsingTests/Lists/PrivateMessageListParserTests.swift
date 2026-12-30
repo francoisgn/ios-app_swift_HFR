@@ -142,14 +142,41 @@ struct PrivateMessageListParserTests {
         #expect(page.unreadThreadCount == 0)
     }
 
-    @Test("A message page answering the MP list is the login wall, whatever URL it is parsed with")
-    func loginWall() throws {
-        // R08-1 is a `.hop` page (captured for another list): the only captured shape of HFR's message page.
-        #expect(throws: ListPageFailure.notAuthenticated("Aucun sujet auquel vous avez participé n'est connu")) {
-            try PrivateMessageListParser.parse(
-                Fixture.capture("R08-1-list-cat13-owntopic1-empty"),
-                pageURL: "/forum1.php?config=hfr.inc&cat=13&page=1&subcat=&owntopic=1"
-            )
+    @Test("R96a: page 8 of 7 is an empty page whose pager offers the previous page and no next one")
+    func pastLastPage() throws {
+        let oracle = try Self.oracle("R96a")
+        let legacy = try #require(oracle.result)
+        let page = try PrivateMessageListParser.parse(oracle.capture(), pageURL: try #require(oracle.input.currentURL))
+        #expect(page.threads.isEmpty)
+        #expect(page.navigation.current == 8)
+        #expect(page.navigation.last == 7)
+        #expect(page.navigation.isExact)
+        #expect(page.navigation.nextPath == nil)
+        #expect(page.navigation.previousPath?.contains("&page=7&") == true)
+        #expect(page.navigation.previousPath == legacy.previousPageUrl)
+        #expect(legacy.nextPageUrl == "")
+    }
+
+    @Test("R95j: the list emptied by a thread delete is one empty page, without a pager")
+    func emptiedByDelete() throws {
+        let oracle = try Self.oracle("R95j")
+        let page = try PrivateMessageListParser.parse(oracle.capture(), pageURL: try #require(oracle.input.currentURL))
+        #expect(page.threads.isEmpty)
+        #expect(page.navigation == PageNavigation(isExact: true))
+    }
+
+    @Test("A message page answering the MP list is the login wall, whatever page was asked for", arguments: [
+        // R121a: the MP list asked without cookies, under its own URL.
+        ("R121a-mp-list-logged-out", listURL, "Désolé, vous ne faites pas partie des membres ayant accès à cette catégorie"),
+        // R08-1: another list's `.hop` page under its own URL, whose category is not `prive`, so only this parser's wall throws.
+        (
+            "R08-1-list-cat13-owntopic1-empty", "/forum1.php?config=hfr.inc&cat=13&page=1&subcat=&owntopic=1",
+            "Aucun sujet auquel vous avez participé n'est connu"
+        )
+    ])
+    func loginWall(capture: String, pageURL: String, message: String) throws {
+        #expect(throws: ListPageFailure.notAuthenticated(message)) {
+            try PrivateMessageListParser.parse(Fixture.capture(capture), pageURL: pageURL)
         }
     }
 

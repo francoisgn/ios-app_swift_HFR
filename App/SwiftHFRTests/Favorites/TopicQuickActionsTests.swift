@@ -20,13 +20,18 @@ struct TopicQuickActionsTests {
         )
     }
 
+    /// The page of `row()`, asked at the row's canonical path (#865).
+    private func served(_ page: Int) -> ReaderTarget {
+        ReaderTarget(source: .topic(topic), page: page, servedPage: URL(string: "https://forum.hardware.fr" + canonical + "1.htm"))
+    }
+
     @Test func premierePageOpensPageOneAtItsTop() {
-        #expect(TopicQuickActions.firstPage(of: row()) == TopicOpening(target: ReaderTarget(source: .topic(topic), page: 1)))
+        #expect(TopicQuickActions.firstPage(of: row()) == TopicOpening(target: served(1)))
     }
 
     @Test func dernierePageOpensTheLastPageLinkAtItsTop() {
         let opening = TopicQuickActions.lastPage(of: row())
-        #expect(opening == TopicOpening(target: ReaderTarget(source: .topic(topic), page: 12)))
+        #expect(opening == TopicOpening(target: served(12)))
     }
 
     @Test func dernierePageDropsTheAnchorOfItsLink() {
@@ -46,16 +51,16 @@ struct TopicQuickActionsTests {
     /// Legacy context `.favorites` (the "Drapeaux & Favoris" list): the last page first (`lastReplyURL`).
     @Test func derniereReponseOfTheFlagsListOpensTheLastPageAtTheLastMessage() {
         let opening = TopicQuickActions.lastReply(of: row(), in: .flagged)
-        #expect(opening == TopicOpening(target: ReaderTarget(source: .topic(topic), page: 12), atLastMessage: true))
+        #expect(opening == TopicOpening(target: served(12), atLastMessage: true))
     }
 
     @Test func derniereReponseWithoutLastPostFallsBackToTheLastPage() {
         let opening = TopicQuickActions.lastReply(of: row(lastPost: false), in: .favorites)
-        #expect(opening == TopicOpening(target: ReaderTarget(source: .topic(topic), page: 12), atLastMessage: true))
+        #expect(opening == TopicOpening(target: served(12), atLastMessage: true))
     }
 
     @Test func pageNumeroAcceptsOnlyTheTopicsPages() {
-        #expect(TopicQuickActions.page(5, of: row()) == TopicOpening(target: ReaderTarget(source: .topic(topic), page: 5)))
+        #expect(TopicQuickActions.page(5, of: row()) == TopicOpening(target: served(5)))
         #expect(TopicQuickActions.page(0, of: row()) == nil)
         #expect(TopicQuickActions.page(13, of: row()) == nil)
         #expect(TopicQuickActions.pages(of: row()) == 1...12)

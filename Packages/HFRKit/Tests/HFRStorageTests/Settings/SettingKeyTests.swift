@@ -114,7 +114,7 @@ import Testing
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoice))
         #expect(!store.value(for: SettingKey.experimentalImageLoadingChoiceStarted), "#1003: no activation yet")
         #expect(!store.value(for: SettingKey.experimentalPageBubble), "#1690: the page bubble is off by default")
-        #expect(!store.value(for: SettingKey.experimentalUploaderV2), "#1754: the default uploader stays")
+        #expect(!store.value(for: SettingKey.experimentalUploaderV2), "no longer read since francoisgn/ios-app_swift_HFR#1171")
         #expect(!store.value(for: SettingKey.composerOpensFullScreen), "#1034: the composer opens at partial height by default")
     }
 

@@ -107,11 +107,18 @@ struct QuoteUnbalancedPrefillTests {
         #expect(QuoteSelectionFormatter.format(prefill, selection: "absent", bold: true) == prefill)
     }
 
-    @Test("Known gap #1242: a line of a [fixed] block that shows brackets is not found, legacy returned it as one block")
+    @Test("R1739e: a line of a [fixed] block that shows brackets gives one block, as legacy did (#1242)")
     func bracketsInRawBlock() async throws {
         let prefill = try await prefill(Self.mixed)
         #expect(prefill.contains("[fixed]\n\(Self.line)\n[/fixed]"))
-        #expect(QuoteSelectionFormatter.format(prefill, selection: Self.line, bold: false) == prefill)
+        let excerpt = QuoteSelectionFormatter.format(prefill, selection: Self.line, bold: false)
+        #expect(excerpt == Self.mixedOpening + Self.line + "[/quotemsg]\n")
+    }
+
+    @Test("R1739e: « gras » leaves that line alone, a [b] inside [fixed] would be shown as text (#1242)")
+    func bracketsInRawBlockNotBolded() async throws {
+        let prefill = try await prefill(Self.mixed)
+        #expect(QuoteSelectionFormatter.format(prefill, selection: Self.line, bold: true) == prefill)
     }
 
     @Test("R1739e: bolding keeps the first block that holds the selection, up to its first [/quotemsg]")

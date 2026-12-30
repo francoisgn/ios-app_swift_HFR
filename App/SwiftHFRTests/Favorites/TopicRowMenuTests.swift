@@ -153,6 +153,17 @@ struct TopicRowMenuTests {
         let generation = model.readerSlot.generation
         model.open(row, at: opening)
         #expect(model.readerSlot.generation == generation + 1)
-        #expect(model.reader(for: row)?.requested == ReaderTarget(source: .topic(id), page: 1))
+        let served = URL(string: "https://forum.hardware.fr" + row.path)
+        #expect(model.reader(for: row)?.requested == ReaderTarget(source: .topic(id), page: 1, servedPage: served))
+    }
+
+    /// #865: a tap stays on the match, so the menu is what opens a result's own pages, each at the row's canonical path.
+    @Test func aSearchResultsMenuAsksForItsPagesAtTheRowsPath() throws {
+        for row in try Self.searchRows() {
+            let served = "https://forum.hardware.fr" + row.path
+            #expect(TopicQuickActions.firstPage(of: row)?.target.servedPage?.absoluteString == served)
+            #expect(TopicQuickActions.lastPage(of: row)?.target.servedPage?.absoluteString == served)
+            #expect(TopicQuickActions.page(row.pageCount, of: row)?.target.servedPage?.absoluteString == served)
+        }
     }
 }

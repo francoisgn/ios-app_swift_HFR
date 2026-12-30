@@ -5,12 +5,12 @@
 
 ## What and why
 A poster reinserts an image uploaded before instead of uploading it twice, and can forget an entry. Readers asked for it (≈14 messages: [user feedback p. 450-510](../research/user-feedback-p450-510.md), "Cannot delete uploaded images").
-The proposal also asked for a **server-side delete**: not evidenced (HFR-PROTOCOL §7b B12: the host's `delete_url` answered 404 once without a browser session, not captured), so it is **out of scope**. The app never says or implies the image is deleted.
+The proposal also asked for a **server-side delete**: not evidenced (HFR-PROTOCOL §7b B12: the host's `delete_url` answered 404 once without a browser session, not captured), so it was **out of scope** here; [FEAT-022](FEAT-022-img3-image-lifecycle.md) added it later. Removing an entry never says or implies the image is deleted.
 
 ## Screens and states
 - Section "Images envoyées" of the image panel (LOT-102): newest first, thumbnail, size, address, one button per rendition, reinsertion at the caret in the chosen BBCode mode.
 - Empty: "Aucune image envoyée."
-- Removal: swipe "Retirer de la liste" (#1869) asks "Retirer de la liste ?" with the text "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de la liste** / **Annuler**). After the removal a line says "Image retirée de la liste. Elle reste en ligne chez l'hébergeur." Under Expérimental › Uploader v2 a second swipe "Supprimer de l'hébergeur" deletes the image there, and a tap on the thumbnail opens it full size with its size and link.
+- Removal: swipe "Retirer de la liste" (#1869) asks "Retirer de la liste ?" with the text "Seule l'entrée de la liste est retirée. L'image reste en ligne et publique chez l'hébergeur, son adresse reste valable." (**Retirer de la liste** / **Annuler**). After the removal a line says "Image retirée de la liste. Elle reste en ligne chez l'hébergeur." For an image whose delete link the device holds ([FEAT-022](FEAT-022-img3-image-lifecycle.md), #1171), a second swipe "Supprimer de l'hébergeur" deletes the image there. A tap on the thumbnail opens it full size with its size and link.
 - Unreadable or unwritable history: the panel warns (LOT-102); nothing is overwritten.
 - Light/dark and Dynamic Type XL: system text and list rows.
 

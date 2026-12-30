@@ -21,7 +21,8 @@ struct QuotingMessagesViewTests {
 
     /// `R126a` parses with the ordinary chain: the two messages that quote the cited one, no pager.
     @Test func theCapturedPageParsesAsTwoMessagesWithoutPager() throws {
-        // The page URL is the request's own (`R126a.meta.json`): the page number comes from it, as for any page the reader loads.
+        // The page URL is the request's own (`R126a.meta.json`). It names a message, so the page number comes from the pager: 1
+        // without one.
         let data = try LiveTopicPageSourceTests.capture("R126a-topic-quote-only-list-anon.html")
         let html = try #require(String(data: data, encoding: .utf8))
         let page = try LiveTopicPageSource.parse(html, pageURL: url(Self.linkText), normalizer: LiveContentNormalizer())

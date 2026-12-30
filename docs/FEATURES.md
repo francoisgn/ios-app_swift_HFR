@@ -40,7 +40,7 @@ Every feature and lot follows these; a proposal that breaks one needs the operat
 - FEAT-019: LOT-103 (M2)
 - FEAT-020: LOT-095 (M3), LOT-138 (M5)
 - FEAT-021: LOT-149 (M5), LOT-150 (M5)
-- FEAT-022: study (#1747, M5); no lot until the operator decides
+- FEAT-022: ezzz/HFRnow#1754 (M5), for everyone since francoisgn/ios-app_swift_HFR#1171
 - FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, `status: on-hold`; M5 is open since 2026-12-29, #1036)
 
 ## Proposed by Bybifok (2026-10-26)
@@ -70,7 +70,7 @@ Source: Bybifok's proposal message, PRs [ezzz/HFRnow#3–#6](https://github.com/
 | FEAT-019 | **Upload history** on reho.st (local removal; server-side delete not evidenced) | 056, 071 | No delete API evidenced for guest uploads: local removal only, [spec](features/FEAT-019.md) | 4+ | low | done | [#163](https://github.com/ezzz/HFRnow/issues/163) |
 | FEAT-020 | **Opening HFR links in the app** (share, clipboard; universal links deferred) | 020 | Q-1 (update of `hfrplus.red.super`) is moot since [ADR 0017](adr/0017-app-identity-and-direction.md): HFR β ships under its own App ID. The site's AASA (`R97a`, captured 2026-11-02, rechecked 2026-12-20) names only `QMG83DG7YP.hfrplus.red.super`, and HFR β has no `associated-domains` entitlement: no universal links or shared web credentials for HFR β. Asking the admin to add its App ID is deferred (operator, 2026-12-20, [#1099](https://github.com/francoisgn/ios-app_swift_HFR/pull/1099)): small gain; which app a link opens when both are installed and named for the same paths is not verified; the site's public AASA would name HFR β's App ID next to the forum's own; reconsider at an App Store release. Share and clipboard are not affected | 4 | high | proposed | [#164](https://github.com/ezzz/HFRnow/issues/164) |
 | FEAT-021 | **iPad keyboard shortcuts** (J, K, Q, R, ⌘F) and **Spotlight** for read topics (from ultra-hfr) | — | — | 5 | low | proposed | [#165](https://github.com/ezzz/HFRnow/issues/165) |
-| FEAT-022 | **Lifecycle of uploaded images on img3** (study): retention shown or chosen at upload (`expiration`), deletion through `delete_url`, « gérer sur le site » | 056, 071, 103 | 🟠 `expiration` honoured? `delete_url` behaviour for a plain client? shared key's uploads kept for life? (write captures W1–W6) | 5 | low | spec ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747) |
+| FEAT-022 | **Lifecycle of uploaded images on img3**: retention chosen at upload (`expiration`), lifetime left, deletion through `delete_url` (kept in the iCloud Keychain) | 056, 071, 103 | Answered by the write captures W1–W6 | 5 | low | done ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747), [#1171](https://github.com/francoisgn/ios-app_swift_HFR/issues/1171) |
 
 ## From HFR+ feature requests (2026-12-17)
 

@@ -8,7 +8,6 @@ import HFRStorage
 /// name it (AGENTS.md §7: `git grep` lists every one).
 enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
     // Declared in the order of the page's sections (`ExperimentalTheme`): the page lists them by theme, and a test checks this order.
-    case uploaderV2
     case searchTab
     case denseRows
     case mpDarkTopic
@@ -25,7 +24,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .denseRows: SettingKey.experimentalDenseRows
         case .imageLoadingChoice: SettingKey.experimentalImageLoadingChoice
         case .pageBubble: SettingKey.experimentalPageBubble
-        case .uploaderV2: SettingKey.experimentalUploaderV2
         }
     }
 
@@ -48,7 +46,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .denseRows: 905
         case .imageLoadingChoice: 902
         case .pageBubble: 1690
-        case .uploaderV2: 1754
         }
     }
 
@@ -60,7 +57,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .denseRows: .lists
         case .imageLoadingChoice: .imageLoading
         case .pageBubble: .reader
-        case .uploaderV2: .composer
         }
     }
 
@@ -72,7 +68,6 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
         case .denseRows: "Lignes denses"
         case .imageLoadingChoice: "Chargement des images"
         case .pageBubble: PageBubbleOption.title
-        case .uploaderV2: UploaderV2.title
         }
     }
 
@@ -90,14 +85,12 @@ enum ExperimentalFeature: String, CaseIterable, Identifiable, Sendable {
             "Ajoute un choix du moment où charger les images : Toujours, Wi-Fi uniquement ou Jamais (au toucher). Désactivé : "
                 + "les images se chargent toujours, comme l’app historique."
         case .pageBubble: PageBubbleOption.explanation
-        case .uploaderV2: UploaderV2.explanation
         }
     }
 }
 
 /// A section of the Réglages › Expérimental page, in display order.
 enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
-    case composer
     case navigation
     case lists
     case messages
@@ -109,7 +102,6 @@ enum ExperimentalTheme: String, CaseIterable, Identifiable, Sendable {
     /// The section's header.
     var title: String {
         switch self {
-        case .composer: "Composer"
         case .navigation: "Barre d’onglets"
         case .lists: "Listes"
         case .messages: "Messages"
