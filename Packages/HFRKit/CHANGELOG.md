@@ -14,6 +14,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).
+- Tests only: the captured edit form (`R1174b`) is loaded through the edit link read from its topic page (`R1174a`); no
+  code change (#1236, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 - `HFREndpoint.servedPage(of:)`: the canonical page a list row carries (lists read logged out, search results), to hand to
@@ -37,6 +39,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   (every write) refuses it with a delegate of its own task instead of going through a second session, so it can reuse
   the connection or the TLS session of the read before it. Redirect, host and cookie rules are unchanged
   (#1227, upstream).
+- Tests only: captures of HFR's preview of six quotes of three kinds one inside the other, with its BBCode source, and of the
+  forms of an author quote (`R955a`-`R955c`); no parser or renderer change (#1239, upstream).
+- Tests only: `BBCodeRenderer` against HFR's preview of six nested quotes of mixed kinds, and the quote engine on two
+  unbalanced quote prefills (#1244, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
@@ -56,7 +62,17 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   message of a later page showed page 1 as current (#1224, upstream).
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
+- The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
+  `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
+  is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves
+  the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
+  name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
+- `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
+  the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as
+  they did with an edit waiting; `detect` still answers `.found`, keeps the copy's items and does not move `lastSync`. The
+  copy then forgets its `basePost`: the next document of that thread with a `0.1` entry is united with the device's, as
+  another thread's is, so a removal made elsewhere meanwhile comes back (#1228, upstream).
 
 ## [1.0.1] - 2026-12-25
 

@@ -38,14 +38,19 @@ def message(number, author, page, index, last):
         '<a name="t%d"></a>%s<div class="right"><a href="#t%d"><img src="https://forum-images.hardware.fr/icones/message/'
         'icon1.gif" title="n°%d" alt="n°%d" /></a></div><div><b class="s2">%s</b></div>%s</td>'
         '<td class="messCase2" valign="top" ><div class="toolbar"><div class="left">Posté le 02-03-2024&nbsp;à&nbsp;21:21:09'
-        '%s%s<span class="%s"><img alt="answer" /></span><a href="%s"><img alt="answer +" /></a>'
+        '%s%s<span class="%s"><img alt="answer" /></span><a href="%s"><img id="plus%d" alt="answer +" /><img id="moins%d" alt="answer -" /></a>'
         '<a href="/user/addflag.php?config=hfr.inc&amp;cat=25&amp;post=%s&amp;numreponse=%d&amp;page=%d&amp;ref=%d&amp;p=1">'
         '<img alt="Favoris" /></a></div></div><div id="para%d"><p>Qzwx text</p></div></td></tr></table>'
         % (2 - index % 2, number, '<a name="bas"></a>' if last else "", number, number, number, author, AUTHOR_EXTRA,
            "" if own else '<a href="/configuration.php?config=hfr.inc&amp;pseudo=%s"><img alt="config" /></a>' % author,
            '<span class="%s"><img alt="edit" /></span><a href="%s" onclick="edit_in(\'hfr.inc\',\'25\',%s,%d,\'\')">'
            '<img alt="Edition rapide" /></a>' % (crypt(edit), edit, TOPIC, number) if own else "",
-           crypt(quote), quote, TOPIC, number, page, index, number))
+           crypt(quote), quote, number, number, TOPIC, number, page, index, number))
+
+
+def breadcrumb(place, page):
+    return ('<h1 id="md_arbo_tree_%s3">&nbsp;<a href="/hfr/apple/velo-qzwx-sujet_%s_%d.htm" class="Ext">Velo Qzwx</a></h1>'
+            % (place, TOPIC, page))
 
 
 def topic_page(page=5, authors=("Alice Qa", OWN, "Bob Qb"), last_page=14, related=3):
@@ -58,22 +63,23 @@ def topic_page(page=5, authors=("Alice Qa", OWN, "Bob Qb"), last_page=14, relate
              '<div class="pagepresuiv">%s</div></td>' % (numbers, following, link % (page - 1, ' accesskey="w"', "Page Précédente")))
     ids = [first + i for i in range(len(authors))]
     return (
-        '<html><head><title>Velo Qzwx - Page : %d - Apple - FORUM HardWare.fr</title></head><body>'
-        '<input type="hidden" value="%d" name="firstnum" /><table><tr class="cBackHeader fondForum2PagesHaut">%s</tr></table>'
+        '<html><head><title>Velo Qzwx - Page : %d - Apple - FORUM HardWare.fr</title></head><body>%s<div class="s1Ext"></div>'
+        '<input type="hidden" value="%d" name="firstnum" /><table><tr class="cBackHeader fondForum2PagesHaut">%s</tr><tr class="cBackHeader fondForum2Title">'
+        '<th>Auteur</th><th>&nbsp;Sujet : <h3>Velo Qzwx</h3></th></tr></table>'
         '%s<table><tr class="cBackHeader fondForum2PagesBas">%s</tr></table>'
         '<script>var listenumreponse=new Array(%s)</script>'
-        '<a href="/hfr/apple/velo-qzwx-sujet_%s_%d.htm">t</a><span class="%s">t</span>'
-        '<a href="/hfr/apple/repondre-%s-%d.htm#formulaire">r</a><input type="hidden" name="cat" value="25" />'
+        '<a href="/hfr/apple/velo-qzwx-sujet_%s_%d.htm">Page Suivante</a><span class="%s">Page Suivante</span>'
+        '<a href="/hfr/apple/repondre-%s-%d.htm#formulaire">Bas de page</a><input type="hidden" name="cat" value="25" />'
         '<input type="hidden" name="post" value="%s" />'
         '<input type="hidden" name="numrep" value="%d" /><input type="hidden" name="page" value="%d" />'
         '<input type="hidden" name="sujet" value="Velo Qzwx" />'
-        '<table class="main" id="sujetrelatif"><tr class="cBackHeader"><th>Sujets relatifs</th></tr>%s</table></body></html>'
-        % (page, ids[0], pager,
+        '<table class="main" id="sujetrelatif"><tr class="cBackHeader"><th>Sujets relatifs</th></tr>%s</table>%s</body></html>'
+        % (page, breadcrumb("", 1), ids[0], pager,
            "".join(message(n, a, page, i, n == ids[-1]) for i, (n, a) in enumerate(zip(ids, authors))), pager,
            ",".join('"%d"' % n for n in ids), TOPIC, page, crypt("/hfr/apple/velo-qzwx-sujet_%s_%d.htm" % (TOPIC, page)),
            TOPIC, page, TOPIC, ids[-1], page,
            '<tr class="cBackTab1 s2"><td><a class="cLink" href="/hfr/apple/x-sujet_123450_1.htm">Velo</a></td>'
-           '<td><a class="cLink" href="/hfr/apple/y-sujet_123451_1.htm">Velo</a></td></tr>' * related))
+           '<td><a class="cLink" href="/hfr/apple/y-sujet_123451_1.htm">Velo</a></td></tr>' * related, breadcrumb("b_", 1)))
 
 
 def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", text="[quotemsg=6999990,3,4]a[/quotemsg]\r\n\r\nQzwx",
@@ -82,7 +88,8 @@ def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", t
                     '<td>Qzwx <table class="citation"><tr><td>q</td></tr></table></td></tr></table>'
                     % (("BBBBBB", "aaaaaa")[i % 2], a) for i, a in enumerate(reviewed))
     return (
-        '<html><head><title>FORUM HardWare.fr - Répondre / éditer un message</title></head><body><table>'
+        '<html><head><title>FORUM HardWare.fr - Répondre / éditer un message</title></head><body>%s<table>'
+        '<tr class="reponse"><th colspan="2">Sujet : Velo Qzwx</th></tr>'
         '<tr class="reponse"><td class="messCase1bis">%s</td><td>Qzwx</td></tr></table>'
         '<form name="hop" id="hop" action="/bdd.php?config=hfr.inc" method="post">'
         '<input type="hidden" name="parents" value="%s" /><input type="hidden" name="post" value="%s" />'
@@ -91,7 +98,7 @@ def edit_form(page=5, reviewed=("Bob Qb", OWN, "Alice Qa"), parents="6999990", t
         '<input id="icone1" type="radio" value="1" name="MsgIcon" checked="checked" />'
         '<div id="dynamic_smilies">%s</div><textarea name="content_form">%s</textarea>%s'
         '<input type="checkbox" value="1" name="delete" /></form>%s</body></html>'
-        % (reviewed[0], parents, TOPIC, page,
+        % (breadcrumb("", page), reviewed[0], parents, TOPIC, page,
            "".join('<img src="https://forum-images.hardware.fr/images/perso/%s.gif" alt="[:%s]" title="[:%s]" />' % (s, s, s)
                    for s in smileys), text,
            "".join('<input class="checkbox opt" type="checkbox" value="1" name="%s"%s id="%s" />'
@@ -191,7 +198,7 @@ class VerifierTests(unittest.TestCase):
             "title": ("title", "Page : 3", "Page : 12"),
             "page_field": ("page field", 'name="page" value="3"', 'name="page" value="12"'),
             "topic_link": ("topic link", "sujet_9900101_2", "sujet_9900101_11"),
-            "topic_link_page_2": ("topic link", 'sujet_9900101_3.htm">t', 'sujet_9900101_2.htm">t'),
+            "topic_link_page_2": ("topic link", 'sujet_9900101_3.htm">Page', 'sujet_9900101_2.htm">Page'),
             "crypt_topic_link": ("topic link", crypt(TOPIC_LINK % 3), crypt(TOPIC_LINK % 12)),
             "crypt_topic_link_page_2": ("topic link", crypt(TOPIC_LINK % 3), crypt(TOPIC_LINK % 2)),
             # A real link in an encoded one: topic, message and page, under each of the shapes HFR writes.
@@ -225,7 +232,7 @@ class VerifierTests(unittest.TestCase):
             "avatar": ("optional block", '<b class="s2">user1</b></div>', '<b class="s2">user1</b></div><div class="avatar_center"></div>'),
             "icon": ("message icon", "icon1.gif", "icon4.gif"),
             "toolbar": ("toolbar", 'alt="Favoris"', 'alt="Site web"'),
-            "related": ("related", "</td></tr></table></body>", "</td></tr><tr><td></td><td></td></tr></table></body>"),
+            "related": ("related", "</td></tr></table><h1", "</td></tr><tr><td></td><td></td></tr></table><h1"),
             "first_number": ("not an alias", 'value="9919000001" name="firstnum"', 'value="7000001" name="firstnum"'),
         })
 
@@ -357,7 +364,8 @@ class VerifierTests(unittest.TestCase):
         first = topic_page(page=1)
         started = A.Anonymizer(A.Config(pseudos=PSEUDOS, own_topics=[int(TOPIC)]))
         self.assertEqual(A.verify_own_message(started.anonymize(first)), [])
-        nobody = A.Anonymizer(CONFIG).anonymize(topic_page(authors=("Alice Qa", "Bob Qb")).replace(TOPIC, "654321"))
+        nobody = A.Anonymizer(CONFIG).anonymize(topic_page(authors=("Alice Qa", "Bob Qb")).replace(TOPIC, "654321").replace(
+            A.encode_payload(TOPIC), A.encode_payload("654321")))
         self.assertEqual(A.verify_own_message(nobody), [])
         cell = '<td class="messCase1"><div><b class="s2">user1</b></div></td><td class="messCase2"></td>'
         self.assertEqual(A.verify_own_message(cell), [])

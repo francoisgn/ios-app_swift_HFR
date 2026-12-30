@@ -5,6 +5,7 @@ import Foundation
 
 /// What a tapped web link does, written once (#1547, family W of #836): the reader, the profile, the static pages and the filtered
 /// posts open a web link through it. « Navigateur par défaut » (LOT-119) picks the browser; a link that is not `http(s)` does nothing.
+/// One exception, built by its own type and not by this rule: the app's `mailto:` contact (`AboutContact.mail`, #1128).
 /// A YouTube video link tries the YouTube app first, in the web controller, before it reaches this rule (#1564).
 enum WebLinkAction: Equatable, Sendable {
     /// Safari's view inside the app (`SFSafariViewController`, LOT-071 T8).
