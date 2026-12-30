@@ -40,24 +40,35 @@ struct MPStorageTransportReadTests {
         ])
     }
 
-    @Test("#1200 P1, #1203: a storage-subject thread another member started (R1203b, no edit link) is skipped for the account's")
+    @Test("#739, R1203a: a storage-subject thread another member sent is never fetched (a GET marks it read), the account's is found")
     func skipsForeignThreadWithStorageSubject() async throws {
         let outcome = await MPStorageHarness.run(
-            [try MPStorageCapture.list("R1203a"), try MPStorageCapture.foreignThreadPage(), try MPStorageCapture.threadPage()]
+            [try MPStorageCapture.list("R1203a"), try MPStorageCapture.threadPage()]
         ) { transport, session throws(MPStorageTransportError) in
             try await transport.findThread(through: session)
         }
-        // `R1203a` row 1 is user2's thread with the subject; its first page, at the URL captured, carries no edit link, so
-        // the search goes on to the account's own row (row 47, `R60a`) instead of returning row 1, as legacy did.
+        // `R1203a` row 1 is user2's thread with the subject: the search goes straight to the account's own row (row 47,
+        // `R60a`), where legacy took row 1.
         #expect(outcome.value == MPStorageCapture.post)
         #expect(outcome.requests.map(\.url.absoluteString) == [
             try HFREndpoint.privateMessages(page: 1).url.absoluteString,
-            try Capture.meta("R1203b").url,
             try HFREndpoint.privateThreadFirstPage(post: MPStorageCapture.post).url.absoluteString
         ])
-        #expect(try HFREndpoint.privateThreadFirstPage(post: MPStorageCapture.foreignPost).url.absoluteString
-            == Capture.meta("R1203b").url)
+        // The GET that marked the thread read (`R1203b` → `R1203c`) is the one no request may be.
+        let foreign = try HFREndpoint.privateThreadFirstPage(post: MPStorageCapture.foreignPost).url
+        #expect(try foreign.absoluteString == Capture.meta("R1203b").url)
+        #expect(!outcome.requests.contains { $0.url == foreign })
         #expect(outcome.posts.isEmpty)
+    }
+
+    @Test("#1200 P1: a candidate whose first message carries no edit link (R1203b) is not the account's thread")
+    func aThreadWithoutTheAccountsEditLinkIsNotLocated() async throws {
+        let outcome = await MPStorageHarness.run(
+            [try MPStorageCapture.foreignThreadPage()]
+        ) { transport, session throws(MPStorageTransportError) in
+            try await transport.locate(post: MPStorageCapture.foreignPost, through: session)
+        }
+        #expect(outcome.error == .editLinkMissing)
     }
 
     @Test("A candidate whose first page is another thread (its title is not the storage subject) is skipped, not fatal")
