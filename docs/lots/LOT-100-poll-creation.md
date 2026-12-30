@@ -38,6 +38,7 @@ At `2fe43da3` (`git show 2fe43da3:<path>`, `HFRswift/Swift/`):
 - **First-post edit** (`R63b` → `W41`): the edit form is fetched again at send (fresh token, `LiveReplyPoster`), the flow refuses a poll unless that form allows one (`pollNotOffered`), then sends the form in document order with `have_sondage=1`, `textreponse0` = the trimmed question, the non-blank answers packed from `textreponse1`, `max_votes`, `allowvisitor=1` when visitors may vote (else left out, browser semantics), and the closing date in `jour` `mois` `annee` `heure` `minute` (zero-padded, Gregorian calendar in the device's time zone, legacy `TopicPollDraft.swift:42-48`), every unused slot and date input sent empty (`W41`). Success is the edit's own sentence (`W41`); like every write it is sent once, never retried.
 - **Validation** (legacy order and sentences, `TopicPollDraft.swift:16-30`): question required, ≤ 255 UTF-16 units; at least two non-blank answers; at most ten slots; each answer ≤ 255; 1 ≤ choices ≤ filled answers; closing date in the future. Plus: no line break, no character outside the BMP (refused before sending). The sheet's "Ajouter" and the composer's Send are off while the poll has a problem, which is shown; the engine checks again (`invalidPoll`).
 - **With a poll set**, an untouched first-post edit can be sent (the poll is the change). A poll refused at send because the form no longer offers one keeps the poll on screen, with the reason; Send stays off until it is removed.
+- **A poll input the form does not serve** as the poll needs it (missing, another kind, a shorter `maxlength`, `max_votes` without the choice, no `allowvisitor` box when visitors vote) is refused at send, nothing sent (`unsupportedPollField(name:)`): the poll stays on screen with its own sentence, "Le formulaire du forum ne prend pas en charge ce sondage : rien n’a été envoyé. Retire le sondage pour envoyer la modification." Any other unsupported form keeps the edit's generic sentence, poll set or not.
 - The poll is not kept in the draft (legacy kept it in the view only).
 
 ## Edge cases
@@ -56,7 +57,7 @@ At `2fe43da3` (`git show 2fe43da3:<path>`, `HFRswift/Swift/`):
 
 ## Intentional differences from legacy
 - Question and answers with a line break or a non-BMP character are refused before sending (legacy sent them; HFR cuts the text at the first non-BMP character, Q-3).
-- Every poll field is checked against the form fetched at send (a field it does not serve fails as an unsupported form, nothing sent).
+- Every poll field is checked against the form fetched at send (a field it does not serve fails as `unsupportedPollField`, nothing sent).
 - No poll row on a private thread's first post (its form never offers one).
 - The closing date is written in the Gregorian calendar (device time zone) whatever the device's calendar; legacy used `Calendar.current` (`TopicPollDraft.swift:33` @ `87fe0d1c`), which sends a Buddhist-calendar year on such a device.
 - Every answer slot and date input is written, empty when unused, instead of keeping what the form served in it (`R63b` serves them empty, `R170a` serves `DD`, `MM`, `YYYY`).

@@ -142,18 +142,18 @@ struct PollCreationTests {
     }
 
     @Test("A form that does not serve a poll field as R63b does is refused before anything is sent", arguments: [
-        ("max_votes without the option", #"<option value="3" >3</option>"#, ""),
-        ("no textreponse10", #"<input size="49" maxlength="255" name="textreponse10" value="" />"#, ""),
-        ("a shorter maxlength", #"maxlength="255" name="textreponse0""#, #"maxlength="5" name="textreponse0""#),
-        ("no allowvisitor box", #"<input type="checkbox" name="allowvisitor" value="1" />"#, "")
+        ("max_votes without the option", "max_votes", #"<option value="3" >3</option>"#, ""),
+        ("no textreponse10", "textreponse10", #"<input size="49" maxlength="255" name="textreponse10" value="" />"#, ""),
+        ("a shorter maxlength", "textreponse0", #"maxlength="255" name="textreponse0""#, #"maxlength="5" name="textreponse0""#),
+        ("no allowvisitor box", "allowvisitor", #"<input type="checkbox" name="allowvisitor" value="1" />"#, "")
     ])
-    func formWithoutAPollField(why: String, served: String, edited: String) async throws {
+    func formWithoutAPollField(why: String, name: String, served: String, edited: String) async throws {
         let poll = PollDraft(question: "Question", answers: ["A", "B", "C"], maxChoices: 3, allowsVisitors: true)
         let outcome = try await Self.edit(poll) { page in
             #expect(page.contains(served), "\(why)")
             return page.replacing(served, with: edited)
         }
-        if case .unsupportedForm = outcome.error {} else { Issue.record("\(why): \(String(describing: outcome.error))") }
+        #expect(outcome.error == .unsupportedPollField(name: name), "\(why)")
         #expect(outcome.post == nil)
     }
 
@@ -183,12 +183,18 @@ struct PollCreationTests {
         #expect(fields["heure"] == "07")
         #expect(fields["minute"] == "09")
         #expect(PollDraft(question: "Q", answers: ["A", "B"]).fields(calendar: calendar)["jour"] == "")
-        // A device on the Buddhist calendar: the year HFR gets is still the Gregorian one, in that device's time zone.
+    }
+
+    /// Both instants are 07:09 on 2030-03-05 in their zone. No machine is in both offsets (UTC-9:30 and UTC+13:45), so
+    /// `closingCalendar` reading `.current` instead of `device`'s zone fails at least one case on any machine.
+    @Test("The closing date uses the device's time zone and the Gregorian calendar whatever the device's calendar",
+          arguments: [("Pacific/Marquesas", 1_898_959_140.0), ("Pacific/Chatham", 1_898_875_440.0)])
+    func deviceZone(zone: String, instant: Double) throws {
         var buddhist = Calendar(identifier: .buddhist)
-        buddhist.timeZone = calendar.timeZone
-        let onDevice = poll.fields(calendar: PollDraft.closingCalendar(device: buddhist))
-        #expect(onDevice["annee"] == "2030")
-        #expect(onDevice["heure"] == "07")
+        buddhist.timeZone = try #require(TimeZone(identifier: zone))
+        let poll = PollDraft(question: "Q", answers: ["A", "B"], closingDate: Date(timeIntervalSince1970: instant))
+        let fields = poll.fields(calendar: PollDraft.closingCalendar(device: buddhist))
+        #expect(PollDraft.dateFields.map { fields[$0] } == ["05", "03", "2030", "07", "09"])
     }
 
     @Test("Legacy's limits: a 255-unit question and ten answers pass; the default draft is not sendable")

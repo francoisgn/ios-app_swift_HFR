@@ -5,6 +5,13 @@ import Foundation
 import HFRClient
 
 extension ReplyComposerModel {
+    /// The user chose a sub-category of the form's list.
+    func select(subcategory value: String) {
+        guard offersSubcategories, canEdit, picker.select(value) else { return }
+        // Choosing does not answer an uncertain send: its warning stays until the text or subject changes.
+        clearErrorUnlessMayHavePosted()
+    }
+
     /// Reads the new-topic form's sub-category select; the sheet runs it beside `start()` so the editor never waits for the
     /// network (legacy loaded it when the sheet opened, `AnswerView.swift:625-640` @ 2440d79). A failure leaves the picker
     /// empty and the topic sendable: the engine then sends the form's own choice.
