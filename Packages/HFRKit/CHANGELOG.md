@@ -9,9 +9,13 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Added
 
+- Tests only: captures of an own message's rewritten edit link and of its form on a topic without a sub-category
+  (`R1174a`, `R1174b`), read by the parser and posting tests; no parser change (#1183, upstream).
 - The rewritten edit link of a topic without a sub-category (`/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm`):
   `MessageActionsParser` keeps it, and `HFRURL.editLink(_:names:post:servedAt:)` tells whether an edit link of either
   shape names a message of the page's topic (#1176, upstream).
+- Tests only: the captured edit form (`R1174b`) is loaded through the edit link read from its topic page (`R1174a`); no
+  code change (#1236, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
 - `MessageContent.quotes`: the quote blocks of the content, filled by `MessageContentNormalizer`. A message is now parsed
@@ -32,10 +36,17 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   (every write) refuses it with a delegate of its own task instead of going through a second session, so it can reuse
   the connection or the TLS session of the read before it. Redirect, host and cookie rules are unchanged
   (#1227, upstream).
+- Tests only: captures of HFR's preview of six quotes of three kinds one inside the other, with its BBCode source, and of the
+  forms of an author quote (`R955a`-`R955c`); no parser or renderer change (#1239, upstream).
+- Tests only: `BBCodeRenderer` against HFR's preview of six nested quotes of mixed kinds, and the quote engine on two
+  unbalanced quote prefills (#1244, upstream).
 - `MPStorageSyncCopy.init` takes `basePost`, with no default value: an app adapter that does not store it no longer
   compiles, since the removals made on other devices would then never reach this one. Store and give back the field;
   `MPStorageSyncCopy()` still makes an empty copy (#1203, upstream) — persisted format: the field is optional, a copy
   saved before decodes unchanged.
+- Tests only: the favourites differential test compares the `defaut`-theme list R73b (26 poll rows) instead of parking
+  it; the one difference from legacy, whose favourites parser finds a poll only on the `images_forum/1` icon, is asserted
+  (LOT-024 D11). The parser's comment names both legacy rules. No behaviour change (#1243, upstream).
 
 ### Fixed
 
@@ -45,11 +56,21 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   edits: both sides' items are kept, and what was removed here stays removed (#1203, upstream).
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
+- The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
+  `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
+  is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves
+  the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
+  name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
 - The text after crossed tags (`[u][b]x[/u][/b]`) is no longer wrongly bold, in a message and in its preview: SwiftSoup's
   `html()` lost the end tag of the crossed pair, and the second parse reopened it around everything that follows.
   `MessageBlock.contentHTML` now holds such a message repaired, as a browser reads it. The time of a message made of many
   such pairs is linear in its length (#1252, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
+- `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
+  the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as
+  they did with an edit waiting; `detect` still answers `.found`, keeps the copy's items and does not move `lastSync`. The
+  copy then forgets its `basePost`: the next document of that thread with a `0.1` entry is united with the device's, as
+  another thread's is, so a removal made elsewhere meanwhile comes back (#1228, upstream).
 
 ## [1.0.1] - 2026-12-25
 

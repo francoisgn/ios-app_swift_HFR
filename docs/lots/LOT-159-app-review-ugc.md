@@ -50,8 +50,8 @@ Legacy reference `legacy/duo-inner-cover` @ `87fe0d1c` (AGENTS.md §2).
 - `App/SwiftHFR/FilteredPosts/FilteredPostsMenuModel.swift` (new): `HFRswift/Swift/MessagesView.swift (presentPopupMenu,
   presentAvatarActionSheet, in the favourite post filter mode)` @ `87fe0d1c`.
 - `App/SwiftHFR/Settings/AboutModel.swift` (`AboutContact`) and `AboutView.swift` (« Nous contacter »):
-  `SuperHFRplus/Assets/HTML/credits.html` (the "Mentions légales" contact block, `:7-12`, its forum contact only) @ `87fe0d1c`
-  (operator, 2026-11-24).
+  `SuperHFRplus/Assets/HTML/credits.html` (the "Mentions légales" contact block, `:7-12`: its sentence, with this app's name)
+  @ `87fe0d1c`; the contacts are HFR β's own (operator, 2026-12-29, #1128).
 - Everything else this lot checks is ported by its own lot: search (LOT-115), AQ (LOT-133), alert (LOT-135), lists (LOT-118),
   Plus menu, credits and charter (LOT-120, LOT-170).
 
@@ -75,7 +75,7 @@ by breaking that code (log paths in the PR), because the behaviour predates this
 | R11 | "Blacklist" (block) on every message of another member, for an account: hides that member's posts | guideline 1.2 (block); `MessagesView.swift:204-216` | `PseudoListActionHandler`, the author menu, the profile sheet; signed out, the author menu with « Connecte-toi pour bloquer » (D3, #1121) | `SignInToBlockTests` (signed out); LOT-118 suites `PseudoListManagerTests`, `PseudoListActionHandlerTests`, `UserProfileListsTests` (file `PseudoListTests.swift`); the own-pseudo check with a URL-encoded key: `PseudoListManagerTests.theOwnPseudoIsFoundFromAURLEncodedAccountKey`, `UserProfileListsTests.theAccountsOwnProfileOffersNoListWithAURLEncodedKey` (LOT-159) |
 | R12 | Report and block also on the filtered posts (the favourite post filter, LOT-114), as in legacy | `MessagesView.swift:4767-4791` | `FilteredPostsMenuModel` (new), `FilteredPostsView` | `FilteredPostsMenuModelTests` (new, red without the change) |
 | R13 | The forum charter is one tap from the Plus menu | `PlusTab.swift:11-60` | `PlusEntry.charter`, `StaticPage.charter` | `StaticPageTests` (LOT-120) |
-| R14 | Contact: « Nous contacter » in Crédits: legacy's "not developed by the hardware.fr team" sentence above legacy's forum contact, which opens the app's topic | `credits.html:7-12` | `AboutContact`, `AboutModel.openForumContact` | `AboutModelTests.theForumContactOpensTheAppsTopicInTheReader` (LOT-159); D1. Since #1120, Crédits also opens the app's support page and privacy policy (`AppWebPage`, `AppWebPageTests`), which need no forum account |
+| R14 | Contact: « Nous contacter » in Crédits: legacy's "not developed by the hardware.fr team" sentence, for HFR β, above the app's mail address and its GitHub repository; neither needs a forum account | `credits.html:7-12` | `AboutContact` | `AboutModelTests.theContactsAreTheAppsOwn`, `AppWebPageTests.creditsOpensItsPagesAndContactsSignedOut`; D1, #1128. Since #1120, Crédits also opens the app's support page and privacy policy (`AppWebPage`, `AppWebPageTests`), which need no forum account |
 | R15 | Account deletion from the Plus menu | guideline 5.1.1(v); `PlusTab.swift:11-60` | `PlusEntry.deleteAccount` | `AccountDeletionTests` (LOT-157) |
 | R16 | "Signaler" (report) on the text of an Alerte Qualitay, signed in or out: Plus › Alertes Qualitay, long press on a row | guideline 1.2 (report); D6 | `QualityAlertReport`, `QualityAlertsView.rowMenu` | `QualityAlertReportTests` (#1123) |
 
@@ -144,8 +144,8 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 - **GAP-036** (`UX change`, `b·needed`: App Review guideline 1.2, and the cookie-less reads of LOT-093): the filtered posts
   offer "Link", "Alerter" (always the mail) and "Blacklist" / "Whitelist", a subset of legacy's menus (difference 3). R12
   restores what SwiftHFR lacked since LOT-114.
-- **GAP-151**: Crédits gets legacy's contact sentence and forum contact back (R14, operator 2026-11-24); legacy's private
-  contact is not ported (D1).
+- **GAP-151**: Crédits has legacy's contact sentence, for HFR β, with the app's own mail address and GitHub repository instead of
+  legacy's forum and private contacts (R14, D1, operator 2026-12-29, #1128).
 
 ## Intentional differences from legacy
 
@@ -157,8 +157,11 @@ None new: the menu model is tested on batches built by `FilteredPostsModel.resul
 
 ## Decisions
 
-- **D1 — contact (operator, 2026-11-24, on #249).** A « Nous contacter » section in Crédits: legacy's sentence "HFR+ n'est pas
-  développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toutes questions, soucis, bugs, vous pouvez nous
+- **D1 — contact (operator, 2026-12-29, #1128; replaces the decision below).** « Nous contacter » says « HFR β » and offers two
+  rows: `mailto:hfr@francois-g.com`, which opens the mail app, and the GitHub repository, under the « Navigateur par défaut »
+  setting. The topic of Super HFR+ is no longer the contact, and the risk accepted below is gone.
+- **D1 as first decided (operator, 2026-11-24, on the former repository's #249), no longer in force.** A
+  « Nous contacter » section in Crédits: legacy's sentence "HFR+ n'est pas développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toutes questions, soucis, bugs, vous pouvez nous
   contacter :" (`credits.html:9`, accents fixed), shown above the row it introduces, then one row "Sur le forum : Topic Unique"
   (`credits.html:12`) that opens the app's topic (topic 1711) in the reader. No private contact row (operator, 2026-11-24): legacy's
   "En privé" line (`credits.html:13`) is not ported. The product name in the sentence is legacy's ("HFR+"); changing it is the

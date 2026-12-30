@@ -35,7 +35,7 @@ def here(n):
 
 def copied(body):
     """True for a description copied from ezzz/HFRnow, wherever its notice now sits."""
-    return bool(COPY.search(body or ''))
+    return bool(COPY.search(re.sub(r'\r\n?', '\n', body or '')))  # a lone CR is a line break, as in `localize`
 
 
 def localize(body):

@@ -6,6 +6,7 @@ _S=json.loads(Path(os.environ.get('ROADMAP_STATE') or _H/'state.json').read_text
 CLOSED=set(_S['closed']); READY=set(_S['ready']); CLAIMED=set(_S['claimed']); EXTERNAL=set(_S['external'])
 # `status: on-hold` (held by a decision) and `status: needs-decision` (ezzz/HFRnow#835); a state.json older than them has neither
 ON_HOLD=set(_S.get('on_hold',[])); NEEDS_DECISION=set(_S.get('needs_decision',[]))
+DROPPED=set(_S.get('dropped',[]))  # closed as not planned or duplicate
 PRS={k:tuple(v) for k,v in _S['prs'].items()}; MERGED_PR=_S['merged_pr']
 CAPTURE={int(k):v for k,v in _S['capture'].items()}
 GENERATED_AT=_S.get('generated_at','')  # snapshot time of state.json
@@ -42,6 +43,7 @@ def miss0(r): return [d for d in deps(r) if d in rows and not done(d)]
 def state(l):
     r=rows[l]
     if done(l): return 'done',('✅ merged'+(f' (#{MERGED_PR[l]})' if l in MERGED_PR else ''))
+    if r['issue'] in DROPPED: return 'todo','🚫 closed, not planned'
     if l in PRS:
         pr,st,rev=PRS[l]; return 'ongoing',(f'🛠️ draft · PR #{pr}' if st=='draft' else f'🔍 review wanted ({rev}) · PR #{pr}')
     if r['issue'] in CLAIMED: return 'ongoing','🙋 claimed'

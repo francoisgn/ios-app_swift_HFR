@@ -97,7 +97,7 @@ struct MPStorageThreadHidingTests {
         }
     }
 
-    @Test("#1203, R1203a → R1203c: the storage search's GET of the thread's first page alone marks it read for the account")
+    @Test("#1203, R1203a → R1203c: a GET of the thread's first page alone marks it read for the account (#739: the search makes none)")
     func searchGetMarksTheForeignThreadRead() throws {
         let before = try PrivateMessageListParser.parse(Fixture.capture("R1203a-mp-list-foreign-storage-row-unread"), pageURL: Self.listURL)
         let after = try PrivateMessageListParser.parse(
@@ -138,6 +138,6 @@ struct MPStorageThreadHidingTests {
     @Test("Hiding is a view of the page: the finder still locates the thread in the same HTML")
     func finderStillFindsThread() throws {
         let html = try Fixture.capture("R13u1-mp-list-recipient-unread")
-        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL).candidates == [Self.storagePost])
+        #expect(try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1").candidates == [Self.storagePost])
     }
 }
