@@ -87,6 +87,6 @@ actor MergingMPStorageForum: MPStorageRemote {
 
     private func snapshot(of post: Int) throws(MPStorageTransportError) -> MPStorageSnapshot {
         guard let text = texts[post], let document = try? MPStorageCodec.decode(text) else { throw .invalidDocument }
-        return MPStorageSnapshot(location: MPStorageSyncFixture.location(post), text: text, document: document)
+        return MPStorageSnapshot(location: MPStorageSyncFixture.location(post), text: text, document: document, namesRecipient: true)
     }
 }

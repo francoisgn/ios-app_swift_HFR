@@ -33,16 +33,26 @@ public enum MPStoragePageParser {
                     thread, repliesCount: TopicListRowParser.repliesCount(of: row.element), account: account, recipient: recipient
                 )
             }
-            .compactMap { thread, _ in thread.summary.topicID?.topic }
-        return MPStorageThreadSearch(candidates: candidates, navigation: page.navigation)
+            .compactMap { thread, _ in
+                thread.summary.topicID.map { (post: $0.topic, namesRecipient: thread.isOneToOne(with: recipient)) }
+            }
+        let namingOthers = page.threads.filter {
+            isStorageSubject($0.summary.title) && $0.namesAnyone && !$0.isOneToOne(with: recipient)
+        }
+        return MPStorageThreadSearch(
+            candidates: candidates.map(\.post), namingRecipient: Set(candidates.filter(\.namesRecipient).map(\.post)),
+            namingOthers: Set(namingOthers.compactMap(\.summary.topicID?.topic)), navigation: page.navigation
+        )
     }
 
     /// Whether a storage-subject row may be opened as the account's thread: it names `recipient` as its only interlocutor, or
     /// its only message (no reply) is the account's own, which holds whatever name the row shows for the recipient. Another
-    /// member's row has neither sign (`R1203a` row 1: interlocutor and last author are its sender).
+    /// member's row has neither sign (`R1203a` row 1: interlocutor and last author are its sender). The second sign allows
+    /// opening the thread, no more: the account's own message to another member has it too (#1260).
     ///
     /// The last author must not be an interlocutor either: how `md_user` writes some pseudos is not captured, and a member
-    /// whose pseudo equals one of the forms read from it (`C` for `C++`) would pass for the account.
+    /// whose pseudo equals one of the forms read from it (`C` for `C++`) would pass for the account. A group row lists the
+    /// account among its members (`R123a`, `R610e`), so it never has the second sign: the storage thread is not a group.
     /// - Parameter repliesCount: The count the row gives, nil when it gives none (`summary.repliesCount` says 0 then).
     static func mayBeAccountThread(
         _ thread: PrivateMessageThread, repliesCount: Int?, account: String?, recipient: String
@@ -153,6 +163,11 @@ extension PrivateMessageListPage {
 }
 
 extension PrivateMessageThread {
+    /// Whether the row says who the thread is with: at least one readable pseudo, or a group.
+    fileprivate var namesAnyone: Bool {
+        isGroup || interlocutors.contains { !HFRText.pseudoComparisonKey($0).isEmpty }
+    }
+
     /// Whether `pseudo` is the row's only interlocutor.
     fileprivate func isOneToOne(with pseudo: String) -> Bool {
         !isGroup && interlocutors.map(HFRText.pseudoComparisonKey) == [HFRText.pseudoComparisonKey(pseudo)]

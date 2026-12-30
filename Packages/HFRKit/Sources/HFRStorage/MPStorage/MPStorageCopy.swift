@@ -8,6 +8,9 @@ import Foundation
 public struct MPStorageCopy: Sendable, Hashable, Codable {
     /// The storage thread's id (legacy `dicMPStorage_postid`); nil until found.
     public var post: Int?
+    /// The thread proven to be sent to the storage recipient (#1260). Optional, with no new format version, as `basePost`: nil
+    /// in a file of an earlier version, and the thread is then proven again.
+    public var confirmedPost: Int?
     /// The document text last read or written: the base of LOT-062's three-way merge.
     public var base: String?
     /// The thread `base` was read from (#1160). Optional, with no new format version: a file of an earlier version lacks it
@@ -19,18 +22,23 @@ public struct MPStorageCopy: Sendable, Hashable, Codable {
     public var lastSync: Date?
     /// The last search of the MP list that found no thread or stopped at its page limit (#1395).
     public var lastSearch: Date?
+    /// What `lastSearch` ended with, as HFRClient's `MPStorageSearchMiss` names it (#1260). A string, so that a value of a later
+    /// version never makes the file unreadable; optional, with no new format version, as `basePost`.
+    public var lastMiss: String?
 
     /// Creates a copy.
     public init(
-        post: Int? = nil, base: String? = nil, basePost: Int? = nil, pending: String? = nil, lastSync: Date? = nil,
-        lastSearch: Date? = nil
+        post: Int? = nil, confirmedPost: Int? = nil, base: String? = nil, basePost: Int? = nil, pending: String? = nil,
+        lastSync: Date? = nil, lastSearch: Date? = nil, lastMiss: String? = nil
     ) {
         self.post = post
+        self.confirmedPost = confirmedPost
         self.base = base
         self.basePost = basePost
         self.pending = pending
         self.lastSync = lastSync
         self.lastSearch = lastSearch
+        self.lastMiss = lastMiss
     }
 }
 

@@ -48,7 +48,7 @@ final class MPStorageSyncModel {
     /// The legacy question (`MPStorage.m:91`), asked before the thread is created.
     static let creationQuestion = "Le MP de stockage n'a pas été trouvé. Veux-tu qu'il soit créé ?"
     /// How long a search that found no thread is trusted before `start()` searches again: the search walks the MP list.
-    static let searchInterval: TimeInterval = 86_400
+    static let searchInterval = MPStorageSync.searchInterval
 
     /// `md_user` of the account.
     let account: String
@@ -200,10 +200,11 @@ final class MPStorageSyncModel {
         }
     }
 
-    /// "Resynchroniser": reads the forum copy and writes the local edits (only while `on`).
+    /// "Resynchroniser": reads the forum copy and writes the local edits (only while `on`). The member asked: a storage thread not
+    /// found today is searched again.
     func resync() async {
         guard isOn else { return }
-        await run { [self] () async throws(MPStorageSyncError) in try await syncOnce() }
+        await run { [self] () async throws(MPStorageSyncError) in try await syncOnce(searchesAgain: true) }
     }
 
     // EXPERIMENTAL(mpDarkTopic, #1014): the option's only input.
@@ -311,8 +312,8 @@ final class MPStorageSyncModel {
 
     // MARK: Internals
 
-    private func syncOnce() async throws(MPStorageSyncError) {
-        threadMissing = try await sync.sync(now: clock()) == .noThread
+    private func syncOnce(searchesAgain: Bool = false) async throws(MPStorageSyncError) {
+        threadMissing = try await sync.sync(now: clock(), searchesAgain: searchesAgain) == .noThread
     }
 
     private func decide(_ state: MPStorageSyncState) {
@@ -334,7 +335,7 @@ final class MPStorageSyncModel {
             status = threadMissing ? .failed("Le MP de stockage est introuvable.") : .idle
             succeeded = !threadMissing
         } catch {
-            status = .failed(Self.message(for: error))
+            status = .failed(Self.message(for: error) + (isOn ? Self.wayOut(for: error) : ""))
             if case .transport(.network) = error { lastFailureWasNetwork = true }
         }
         _ = await loadCopy()
@@ -353,45 +354,6 @@ final class MPStorageSyncModel {
             if case .storage = error { copyIsUnreadable = discardCopies != nil }
             status = .failed(Self.message(for: error))
             return nil
-        }
-    }
-}
-
-// MARK: Messages
-
-extension MPStorageSyncModel {
-    /// The French message of a failure; never document text or pseudos.
-    static func message(for error: MPStorageSyncError) -> String {
-        switch error {
-        case .storage, .unreadableCopy:
-            "La copie locale du stockage MP est illisible."
-        case .notLoaded:
-            "Le stockage MP n'a pas encore été lu."
-        // The forum's document has no entry this app reads (#1219): nothing the member wrote. For an edit, it was read just
-        // before (`edit(_:_:)`).
-        case .document(.noWritableEntry), .transport(.document(.noWritableEntry)):
-            message(for: MPStorageTransportError.invalidDocument)
-        case .document, .transport(.document):
-            "Le stockage MP ne peut pas être écrit : caractère non pris en charge ou taille maximale atteinte."
-        case .transport(let failure):
-            message(for: failure)
-        }
-    }
-
-    private static func message(for failure: MPStorageTransportError) -> String {
-        switch failure {
-        case .network:
-            "Réseau indisponible : la synchronisation reprendra plus tard."
-        case .searchLimitReached(let pages):
-            "Le MP de stockage n'a pas été trouvé dans les \(pages) premières pages de MP."
-        case .invalidDocument:
-            "Le document du stockage MP sur le forum est illisible."
-        case .posting(.unconfirmed), .notVerified:
-            "Écriture non confirmée : elle sera vérifiée à la prochaine synchronisation."
-        case .posting(.notLoggedIn), .list(.notAuthenticated):
-            "Connecte-toi pour synchroniser le stockage MP."
-        default:
-            "La synchronisation du stockage MP a échoué."
         }
     }
 }

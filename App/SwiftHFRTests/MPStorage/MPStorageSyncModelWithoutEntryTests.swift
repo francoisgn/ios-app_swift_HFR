@@ -22,6 +22,8 @@ extension MPStorageSyncModelTests {
         // Kept, its base no longer an ancestor of what the thread holds next.
         var kept = copy
         kept.basePost = nil
+        // The read proves the thread (#1260).
+        kept.confirmedPost = 7
         #expect(await fixture.copies.copy(for: Self.account) == kept)
     }
 

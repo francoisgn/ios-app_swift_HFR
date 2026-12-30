@@ -85,6 +85,20 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
   name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
+- `MPStorageSync` and `MPStorageTransport`: a message with the storage subject that the account sent to another member
+  is no longer taken for its storage thread, which blocked the sync or wrote the account's lists where that member reads
+  them. A thread is used only when its MP list row or its edit form names the storage recipient alone; a device that
+  remembers the wrong thread leaves it and moves its items to the right one. A remembered thread that nothing proves nor
+  disproves is kept and read, not written to: `sync` then throws and keeps the edits. If the storage recipient were
+  renamed, its threads would no longer be found. `sync` walks the MP list at most once a day after a search that found
+  nothing, unless `searchesAgain` (new, false by default) is true: pass it when the member asks. No thread is created
+  beside a message of the account left out of the search. Source breaks:
+  `MPStorageSyncCopy.init` takes `confirmedPost`, with no default value (store and give back the field, as `basePost`),
+  and `MPStorageTransportError` has new cases, `otherRecipient`, `recipientNotProven` and `unprovenDocument`; `detect`
+  and `sync` can throw the second. New: `MPStorageSyncCopy.lastMiss` (nil by default: store
+  and give it back too, by its raw value), `MPStorageRemote.searchThread` (with a default), `MPStorageSearchResult`,
+  `HopFormLayout.recipients`, `MPStorageThreadSearch.namingRecipient`, `MPStorageSnapshot.namesRecipient` (#1263,
+  upstream) — persisted format: the fields are optional, a copy saved before decodes unchanged.
 - `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
   the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as
   they did with an edit waiting; `detect` still answers `.found`, keeps the copy's items and does not move `lastSync`. The

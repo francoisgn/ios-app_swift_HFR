@@ -30,12 +30,16 @@ public struct MPStorageSnapshot: Sendable, Hashable {
     public var text: String
     /// The decoded document; keep it as the `base` of the next save (LOT-062).
     public var document: MPStorageDocument
+    /// Whether the edit form named the storage recipient. False when the form names nobody, as for some accounts (`R43a`): the
+    /// thread is then proven by its MP list row only (#1260). A form that names someone else gives no snapshot.
+    public var namesRecipient: Bool
 
-    /// Creates a snapshot.
-    public init(location: MPStorageLocation, text: String, document: MPStorageDocument) {
+    /// Creates a snapshot; `namesRecipient` is false unless the form was seen to name the storage recipient.
+    public init(location: MPStorageLocation, text: String, document: MPStorageDocument, namesRecipient: Bool = false) {
         self.location = location
         self.text = text
         self.document = document
+        self.namesRecipient = namesRecipient
     }
 }
 

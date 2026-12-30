@@ -19,8 +19,17 @@ enum MPStorageCapture {
             "R333a": "R333a-mp-list-p1-storage-pushed-to-p2", "R333b": "R333b-mp-list-p2-storage-row-first",
             "R1203a": "R1203a-mp-list-foreign-storage-row-unread"
         ]
+        // The names the anonymizer gave the storage recipient in the files that hold the thread (MPStorageCandidateTests).
+        let aliases = ["R13u1": "user117", "R333b": "user3", "R1203a": "user107"]
         guard let file = files[id] else { throw Capture.Missing(name: id) }
-        return .success(try Capture.response(file, url: PostingCapture.url(try Capture.meta(id).url)))
+        var page = try Capture.page(file)
+        if let alias = aliases[id] {
+            page = page.replacing("class=\"Tableau\">\(alias)</a>", with: "class=\"Tableau\">\(MPStorageDocument.recipient)</a>")
+        }
+        return .success(HTTPResponse(
+            statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"],
+            url: PostingCapture.url(try Capture.meta(id).url), body: Data(page.utf8)
+        ))
     }
 
     /// The storage thread's first page (`R60a`).
@@ -41,18 +50,29 @@ enum MPStorageCapture {
     /// The first message's edit form (`R60b`), holding `text` instead of the captured document when given.
     ///
     /// The replaced text stands for what HFR stores after an edit: the text as sent, byte for byte (`R43a`, X11).
-    static func editForm(holding text: String? = nil) throws -> Result<HTTPResponse, NetworkError> {
+    static func editForm(
+        holding text: String? = nil, recipient: String? = MPStorageDocument.recipient
+    ) throws -> Result<HTTPResponse, NetworkError> {
+        .success(
+            HTTPResponse(
+                statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"],
+                url: try editURL(), body: Data(try editFormPage(holding: text, recipient: recipient).utf8)
+            )
+        )
+    }
+
+    /// `R60b` with `recipient` in its « Destinataire » row, which the anonymizer aliased `user3`; without the row when nil, as
+    /// the forms of the other account (`R43a`, `R95c`).
+    static func editFormPage(holding text: String? = nil, recipient: String?) throws -> String {
         var page = try Capture.page("R60b-mpstorage-edit-form-first-post")
+        let row = /<tr class="reponse">\s*<th class="repCase1">Destinataire<\/th>\s*<td[^>]*><span[^>]*>user3<\/span>\s*<\/td>\s*<\/tr>/
+        guard let match = page.firstMatch(of: row) else { throw Capture.Missing(name: "R60b recipient row") }
+        page.replaceSubrange(match.range, with: recipient.map { match.output.replacing("user3", with: $0) } ?? "")
         if let text {
             let pattern = /(<textarea[^>]*name="content_form"[^>]*>)[^<]*(<\/textarea>)/
             page = page.replacing(pattern) { match in "\(match.1)\(escaped(text))\(match.2)" }
         }
-        return .success(
-            HTTPResponse(
-                statusCode: 200, headers: ["Content-Type": "text/html; charset=utf-8"],
-                url: try editURL(), body: Data(page.utf8)
-            )
-        )
+        return page
     }
 
     /// The URL `R60b` was captured from.

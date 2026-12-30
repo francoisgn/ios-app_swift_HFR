@@ -30,7 +30,7 @@ storage it is; legacy used the main account's cookies, `:696-698, 772-774`).
 1. **Find** — GET `HFREndpoint.privateMessages(page: 1)`, then each page's `nextPath`, read by
    `MPStoragePageParser.findThread`, which leaves out the rows that show no sign of being the account's (LOT-038): another
    member's MP with the storage subject is never opened, since a GET marks it read (#739). Each candidate's first page is read in list order (one GET each), and the first
-   whose first message carries the account's edit link is returned; one without it (no edit link on another's post, `RU1`, `R44`) or answered "destiné", or whose page title is not exactly the subject, is skipped (#1200 P1); any other failure of its page stops the search, so the app never creates a second thread over a page it could not read. A page without next page returns nil. A final URL
+   whose first message carries the account's edit link is returned; one without it (no edit link on another's post, `RU1`, `R44`) or answered "destiné", or whose page title is not exactly the subject, is skipped (#1200 P1). A candidate whose row does not name `MultiMP` alone (a message of the account to someone else, or the storage thread under another name) also has its edit form loaded (one more GET) and is the thread only if the form's « Destinataire » row names `MultiMP` alone; a form that names someone else, or nobody, or that HFR refuses, leaves it out (#1260). A failure of the page of a candidate that names `MultiMP` stops the search, so the app never creates a second thread over a page it could not read; a page or form of another candidate that could not be fetched lets the search go on, and is its error if no thread is found. A page without next page returns nil. `searchThread` is the same walk with what it saw (`MPStorageSearchResult`): the threads whose row names someone else, whether a message of the account was left out, and why it could not tell. A final URL
    off the forum, a next link off the forum (`https`, forum host, default port), or a pager whose current page does not
    grow is `unexpectedPage`. After `maximumListPages` (50) pages without an end: `searchLimitReached`, never nil, so
    the app never creates a second thread because the search stopped early. A parser failure is `list(ListPageFailure)`.
@@ -41,9 +41,13 @@ storage it is; legacy used the main account's cookies, `:696-698, 772-774`).
    (LOT-031) must be `https://forum.hardware.fr/message.php` with exactly one
    `cat=prive`, `post=<post>` and `numreponse=<first message>` (`editLinkMissing` otherwise). That form is loaded by
    LOT-048 (`R60b`) and must be an edit form of a private thread with `post`, `numreponse` and `sujet` equal to the
-   expected values (`notStorageForm`). The document is its `content_form`, decoded by LOT-062 (`invalidDocument`).
+   expected values (`notStorageForm`). A « Destinataire » row that names anyone but `MultiMP` alone is `otherRecipient`
+   (#1260: a message of the account to another member); a form without the row proves nothing, and the snapshot says so
+   (`namesRecipient` false). The document is its `content_form`, decoded by LOT-062 (`invalidDocument`; `unprovenDocument`
+   when the form names nobody, so that the proof of a form that names `MultiMP` is not lost with the text).
    Result: `MPStorageSnapshot(location, text, document)`.
-3. **Save** — `save(ours, base:, at: location, stamp:)`: load the edit form again (theirs, checked as in 2), merge
+3. **Save** — `save(ours, base:, at: location, stamp:)`: load the edit form again (theirs, checked as in 2, so nothing is
+   posted through a form that names another member), merge
    `MPStorageMerge.merge(base:ours:theirs:stamp:)`. `needsWrite == false`: nothing is sent, `wrote == false` with the
    forum copy. Otherwise `MPStorageCodec.encodeForWriting` (refusals: `document(MPStorageError)`, nothing sent), LOT-048
    `edit` with the form's fields as served (the `delete` box never sent), then the edit form is read once more: its
@@ -55,11 +59,13 @@ storage it is; legacy used the main account's cookies, `:696-698, 772-774`).
    retry after an unconfirmed creation, or another device's thread). Otherwise GET
    `HFREndpoint.newPrivateMessageForm(to: "MultiMP")` and LOT-048 `newPrivateMessage(to: "MultiMP", subject:, text:)`
    with legacy's empty document (`:740`: one `0.1` entry, three empty sections, every level stamped with `stamp`).
-   HFR's answer names no thread (`W10`): find again, then read (`.created`); not found is `notFoundAfterCreation`.
+   HFR's answer names no thread (`W10`): find again, then read (`.created`); not found is `notFoundAfterCreation`. When the
+   search before the POST left out a message of the account, nothing is posted: `recipientNotProven` (#1260).
 
 Errors (`MPStorageTransportError`) never carry the document text: it holds pseudos. In `findThread`, `read` and `save`, only
 `posting(.unconfirmed)` and `notVerified` may follow a write. In `create`, an error of the search or read after HFR
-confirmed the thread (and `notFoundAfterCreation`) leaves a thread on the forum; calling `create` again finds it.
+confirmed the thread (and `notFoundAfterCreation`) leaves a thread on the forum; calling `create` again searches before it
+posts.
 
 ## Edge cases
 - **Concurrent writer** between our form read and our POST: the merge cannot see it; the read-back detects it
@@ -71,6 +77,13 @@ confirmed the thread (and `notFoundAfterCreation`) leaves a thread on the forum;
   only used to locate the message, so the edit form's text is still read. Pending #272.
 - **Flood**: a refused creation (`W11x`, one new thread per 60 min) is `posting(.rejected)`.
 - **Cancellation**: checked before each GET (`network(.cancelled)`); LOT-048 checks it before the POST.
+
+- **A message of the account to another member with the storage subject** (#1260): never read as the storage nor written to.
+  HFR serves the « Destinataire » row to some accounts only (HFR-PROTOCOL §6c), so a form without it is settled by the MP
+  list row, and the sync loop keeps the answer (`confirmedPost`, LOT-130). Limit, decided on
+  #1263: a thread whose other party cannot be shown to be `MultiMP` is never written to. If `MultiMP` were renamed or deleted,
+  no account would find its thread any more (its row and its form would show the new name, or the form nobody), as in any
+  client that looks for that name. The app then says it and creates no second thread. Not captured.
 
 ## Fixtures
 Shared corpus, no new file: `R13a`, `R13u1` (list without / with the thread), `R60a` (thread page), `R60b` (edit form,

@@ -35,16 +35,32 @@ struct MPStorageCandidateTests {
     func theAccountsThreadIsACandidate(capture: String, recipient: String) throws {
         let html = try Fixture.capture(capture)
         // By its author only: the row does not name `MultiMP`, as a renamed recipient's would not.
-        let byAuthor = try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1").candidates
+        let byAuthor = try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1")
         // By the recipient's name only.
-        let byRecipient = try MPStoragePageParser.findThread(
-            in: html, pageURL: Self.listURL, account: nil, recipient: recipient
-        ).candidates
-        for candidates in [byAuthor, byRecipient] {
+        let byRecipient = try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: nil, recipient: recipient)
+        for candidates in [byAuthor.candidates, byRecipient.candidates] {
             #expect(candidates.first == Self.storagePost)
             #expect(!candidates.contains(Self.foreignPost))
         }
-        #expect(byAuthor == byRecipient)
+        #expect(byAuthor.candidates == byRecipient.candidates)
+        // The author's sign alone is no proof that the thread is the storage (#1260).
+        #expect(byAuthor.namingRecipient.isEmpty)
+        #expect(byRecipient.namingRecipient == Set(byRecipient.candidates))
+        // Every other storage row says who else it is with, candidate or not.
+        #expect(byAuthor.namingOthers.isSuperset(of: byAuthor.candidates))
+        #expect(byRecipient.namingOthers.isDisjoint(with: byRecipient.candidates))
+    }
+
+    @Test("A storage row names someone else, answered or not; one that names nobody proves nothing (#1260)")
+    func rowsNamingOthers() throws {
+        let html = try Fixture.capture("R1203a-mp-list-foreign-storage-row-unread")
+        let search = try MPStoragePageParser.findThread(in: html, pageURL: Self.listURL, account: "user1", recipient: "user107")
+        #expect(search.namingOthers == [Self.foreignPost])
+        // Built in the test, never captured: the same page with the recipient's name left empty.
+        let unnamed = html.replacing(">user107</a>", with: "></a>")
+        let blank = try MPStoragePageParser.findThread(in: unnamed, pageURL: Self.listURL, account: "user1", recipient: "user107")
+        #expect(blank.namingOthers == [Self.foreignPost])
+        #expect(blank.namingRecipient.isEmpty)
     }
 
     @Test("Neither sign: no row is a candidate, so nothing is opened")
@@ -101,6 +117,8 @@ struct MPStorageCandidateTests {
               row(with: ["user2"], replies: 0, last: nil), row(with: ["user2"], replies: 0, last: ""),
               row(with: ["Profil supprimé"], replies: 0, last: "user2"),
               row(with: ["MultiMP", "user2"], replies: 0, last: "user2", group: true),
+              // A group the account wrote to last: its row lists the account too (`R123a`, `R610e`).
+              row(with: ["user1", "user2"], replies: 0, last: "user1", group: true),
               // Senders whose pseudo compares equal to a form of the account's key (`+` read as a space, then trimmed).
               row(with: ["C"], replies: 0, last: "C"), row(with: ["a b"], replies: 0, last: "a b")
           ])
@@ -108,6 +126,13 @@ struct MPStorageCandidateTests {
         for account in ["user1", "C++", "a+b", "", nil] {
             #expect(!Self.isCandidate(row, account: account), "\(account ?? "nil")")
         }
+    }
+
+    @Test("Known limit: a sender the row does not name, whose old pseudo equals a form of the account's key, passes for the account")
+    func unnamedSenderLimit() {
+        // No capture shows it: a deleted sender still printed as last author. The thread would be opened, so marked read; its
+        // first message has no edit link of the account, so it is never used as the storage.
+        #expect(Self.isCandidate(Self.row(with: ["Profil supprimé"], replies: 0, last: "C"), account: "C++"))
     }
 
     @Test("The account is compared as `md_user` stores it, percent-encoded")
