@@ -63,22 +63,28 @@ No rule carries a key: the table is keyless by construction, only `RehostConfigu
 | `reho.st` (yes) | `Referer: https://forum.hardware.fr/` (with a trailing slash; legacy sends the same value without it); extension-less; `/thumb/` to `/` | legacy `MessagesView.swift:5748-5762`; E26 captured `T20`-`T24`, `T30`-`T33` |
 | `img3.super-h.fr` (no) | extension-less; `.th.` and `.md.` (medium, #917) removed from the file name under `/images/` | legacy `MessagesView.swift:2202-2215` |
 | `rehost.diberie.com` (no) | extension-less; `/Picture/Get/t/` to `/Picture/Get/f/` | legacy `MessagesView.swift:2202-2215` |
-| `hostingpics.net`, `casimages.com`, `free.fr`, `photorapide.com`, `camif.fr`, `hn.org` (yes) | `observedHTTPOnly` | LOT-071 (captures `R20`, `R21`, `R22a`) |
+| `yelims.free.fr` (yes) | `observedHTTPOnly` | 443 refused (`T11`), 200 `image/gif` over `http` (`T11h`) |
 
 - `rule(for:)` recognises a host by the **parsed host at a label boundary**, lower-cased, one trailing dot ignored; never by a substring
   (`reho.st.evil.example`, `notreho.st`, `…/reho.st/…` and `?u=reho.st` do not match). Only `http(s)` URLs with a host match.
 - `request(for:)` returns a cookie-less GET (`AnonymousTransport`, LOT-071 R1) with the rule's `Referer` and no other third-party header
   (R3: no `Referer` for hosts without a rule). It never rewrites the scheme and uses `RedirectPolicy.doNotFollow`: the caller reads
   `redirectLocation` and applies the D-071-1 block rules to every hop itself, and the `Referer` never travels to the next host. A non-`http(s)` or host-less URL throws `invalidRequest`.
-- `observedHTTPOnly` means "every captured reference is `http://`"; whether `https` works is not measured, so the table does not upgrade.
-  How the reader loads these hosts is LOT-083's decision (D-071-1 point 4; no ATS exception exists, `Info.plist` has no
-  `NSAppTransportSecurity`). This lot only publishes the list.
+- `observedHTTPOnly` means "a capture shows `https` refused and `http` serving"; the table does not rewrite the scheme.
+  The reader requests every `http` image over `https` and the app has no ATS exception (`Info-Keys.plist` has no
+  `NSAppTransportSecurity`, D-071-1 point 4), so such a picture shows as a link. This lot only publishes the flag.
+- The six hosts that `R20`, `R21` and `R22a` only name as `http://` were asked over `https` on one host name each (#301,
+  `T10`-`T15`). `si1.photorapide.com` (`T13`) and `www.camif.fr` (`T14`, `T14h`) answer: no row. `nsa34.casimages.com`,
+  `img15.hostingpics.net` and `bibi.hn.org` have no DNS answer (`T10`, `T12`, `T15`): neither scheme was observed to work or
+  fail, so nothing is claimed and they have no row (a row with no rule would change nothing); the record is here and in the
+  table's source comment. Only `yelims.free.fr` of `free.fr` was asked, so the row is that host, not the whole domain.
+  A rule without `Referer`, extension-less flag or rewrite changes no request: removing these rows changes no picture.
 - `fullSizeURL(for:)` applies the rewrite by parsed path (whole prefix; file name only for `.th.`), keeps query and fragment, and returns any
   other URL unchanged. The legacy code did a text replacement on the whole URL.
 - Blocking private/LAN hosts and non-image `*.hardware.fr` paths (D-071-1 point 1) is **not** here: it belongs to the reader (LOT-083),
   before any request.
 
-**Medium rendition (#917).** `.md.` is removed like `.th.`. **Verified** (#922, 2026-11-18): a large upload's answer names `image.medium.url` `<name>.md.jpg` next to `image.url` `<name>.jpg` (`U03`), and both URLs serve the image cookie-less, with or without a `Referer` (`U03a`-`U03d`; HFR-PROTOCOL §6c LOT-056). First sourced from legacy code: `Classes/RehostImage.m:328-343` @ `87fe0d1c` (example Chevereto answer with `"medium": {"filename": "example.md.png", …}`), read at `:366-368`; the legacy upload-history sample holding `….md.jpg` is synthetic, not a capture. No other host has a sourced medium rendition (`reho.st`, `rehost.diberie.com`, the http-only hosts): not sourced, no rule. If the full-size fetch fails the viewer shows the medium it was given (`ImageViewerModel.download`).
+**Medium rendition (#917).** `.md.` is removed like `.th.`. **Verified** (#922, 2026-11-18): a large upload's answer names `image.medium.url` `<name>.md.jpg` next to `image.url` `<name>.jpg` (`U03`), and both URLs serve the image cookie-less, with or without a `Referer` (`U03a`-`U03d`; HFR-PROTOCOL §6c LOT-056). First sourced from legacy code: `Classes/RehostImage.m:328-343` @ `87fe0d1c` (example Chevereto answer with `"medium": {"filename": "example.md.png", …}`), read at `:366-368`; the legacy upload-history sample holding `….md.jpg` is synthetic, not a capture. No other host has a sourced medium rendition (`reho.st`, `rehost.diberie.com`, the hosts named only as `http://`): not sourced, no rule. If the full-size fetch fails the viewer shows the medium it was given (`ImageViewerModel.download`).
 
 ## Edge cases
 
@@ -110,7 +116,8 @@ tests use the payload shapes legacy reads; `ImageHostTableTests.thumbnailsMapToF
 
 1. ~~A `reho.st` image fetched cookie-less with and without `Referer`~~ — **done** (#134, reviewed in #328): 403 without, 200 `image/jpeg` with
    `Referer: https://forum.hardware.fr/` on a real image (`T30`-`T33`), so the table's value now has the trailing slash. Left: the no-slash form on a real image was not captured.
-2. One `http://`-only host (`R20`/`R21`/`R22a`) requested over `https`: does it work or upgrade? Settles `observedHTTPOnly` and LOT-083's ATS choice.
+2. ~~One `http://`-only host (`R20`/`R21`/`R22a`) requested over `https`~~ — **done** (#301, `T10`-`T15`, `T11h`, `T14h`): see the
+   host table above; `observedHTTPOnly` is `yelims.free.fr` only.
 3. One real upload answer of the Chevereto host (success and an error such as a wrong key), anonymized: needs the key and publishes an image
    publicly, so it is the operator's decision. Until then the response shape is "as legacy reads it", not verified.
    **The key travels in the query string because legacy does so, and hosts and proxies may log it** (ADR 0007 threat model). Moving it

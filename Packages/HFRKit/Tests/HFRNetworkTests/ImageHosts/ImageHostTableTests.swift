@@ -10,6 +10,7 @@ struct ImageHostTableTests {
 
     private func url(_ text: String) throws -> URL { try #require(URL(string: text)) }
 
+    /// The value of `T21`/`T23` (200 where `T20`/`T22` without it are 403) and of the real image `T31`/`T33`.
     @Test(arguments: [
         "https://reho.st/thumb/abc.png", "https://REHO.ST/x", "https://i.reho.st/x", "http://reho.st:8080/x", "https://reho.st./x"
     ])
@@ -39,18 +40,58 @@ struct ImageHostTableTests {
         }
     }
 
-    @Test func httpOnlyHostsAreFlaggedWithoutRewritingTheScheme() throws {
-        for text in [
-            "http://img11.hostingpics.net/a.jpg", "http://nsa34.casimages.com/a.jpg", "http://panda2k3.free.fr/a.jpg",
-            "http://si1.photorapide.com/a.jpg", "http://www.camif.fr/a.jpg", "http://bibi.hn.org/a.jpg"
-        ] {
-            let candidate = try url(text)
-            #expect(table.rule(for: candidate)?.observedHTTPOnly == true, "\(text)")
-            #expect(try table.request(for: candidate).url == candidate)
-        }
-        #expect(table.rule(for: try url("https://i.imgur.com/a.png")) == nil)
-        #expect(table.rule(for: try url("http://fakehostingpics.net/a.jpg")) == nil)
-        #expect(table.rule(for: try url("https://reho.st/x"))?.observedHTTPOnly == false)
+    private struct CaptureMeta: Decodable {
+        let url: String
+        let status: Int
+    }
+
+    /// The meta of capture `id` (#301, 2026-11-02), read in place: a test bundle cannot read another one's resources.
+    private func capture(_ id: String) throws -> CaptureMeta {
+        let directory = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // ImageHosts
+            .deletingLastPathComponent() // HFRNetworkTests
+            .deletingLastPathComponent() // Tests
+            .appendingPathComponent("HFRParsingTests/Fixtures/captures", isDirectory: true)
+        return try JSONDecoder().decode(CaptureMeta.self, from: Data(contentsOf: directory.appendingPathComponent(id + ".meta.json")))
+    }
+
+    /// `T11`: 443 refused; `T11h`: the same image served over `http`.
+    @Test func theOnlyHTTPOnlyHostIsTheOneCapturedSo() throws {
+        let refused = try capture("T11")
+        let served = try capture("T11h")
+        #expect(refused.status == 0)
+        #expect(served.status == 200)
+        #expect(table.rules.filter(\.observedHTTPOnly).map(\.host) == ["yelims.free.fr"])
+        let image = try url(served.url)
+        #expect(table.rule(for: image)?.observedHTTPOnly == true)
+        // The table flags, it never rewrites the scheme.
+        #expect(try table.request(for: image).url == image)
+    }
+
+    /// `T13`: `si1.photorapide.com` serves the image over `https`; `T14`: `www.camif.fr` answers over `https` (404, the file is gone).
+    @Test(arguments: [("T13", 200), ("T14", 404)])
+    func aHostThatAnsweredOverHTTPSHasNoRow(_ id: String, status: Int) throws {
+        let answered = try capture(id)
+        #expect(answered.status == status)
+        #expect(try url(answered.url).scheme == "https")
+        #expect(table.rule(for: try url(answered.url)) == nil, "\(answered.url)")
+    }
+
+    /// `T10`, `T12`, `T15`: the sampled host has no DNS answer, which says nothing about `http`: nothing is claimed.
+    @Test(arguments: ["T10", "T12", "T15"])
+    func aHostWithoutADNSAnswerIsNotClaimedHTTPOnly(_ id: String) throws {
+        let unresolved = try capture(id)
+        #expect(unresolved.status == 0)
+        #expect(table.rule(for: try url(unresolved.url)) == nil, "\(unresolved.url)")
+    }
+
+    /// `T11` asked `yelims.free.fr` only: the other personal pages of `free.fr` (and look-alikes) are not claimed.
+    @Test(arguments: [
+        "http://panda2k3.free.fr/a.jpg", "http://free.fr/a.jpg", "http://fakeyelims.free.fr/a.jpg",
+        "http://yelims.free.fr.evil.example/a.jpg", "https://i.imgur.com/a.png"
+    ])
+    func hostsNotAskedAreNotClaimed(_ text: String) throws {
+        #expect(table.rule(for: try url(text)) == nil, "\(text)")
     }
 
     @Test func thumbnailsMapToFullImages() throws {

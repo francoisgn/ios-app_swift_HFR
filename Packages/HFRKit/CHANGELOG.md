@@ -40,6 +40,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 
 ### Changed
 
+- `ImageHostTable.standard` claims as http-only the one host captured so, `yelims.free.fr`: the rows of `hostingpics.net`,
+  `casimages.com`, `free.fr`, `photorapide.com`, `camif.fr` and `hn.org` are gone, so `rule(for:)` gives nothing for them;
+  their requests are unchanged (#312, upstream).
 - Licence headers say what each Swift file takes from the legacy app: the copyright line names the legacy authors in
   `CREDITS.md` only where legacy code, tables or strings are reused, even adapted; a file that rewrites legacy logic says
   so in a note under the default line; no code change (#1207, #1209, upstream).

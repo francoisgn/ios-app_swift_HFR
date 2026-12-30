@@ -147,7 +147,7 @@ or `url()`, `<style>` elements are refused while colour attributes apply, downlo
 real page (`R28`) requests only forum images before a tap.
 
 **Pending capture:** a logged-in topic page opened by the reader marks its flag read (E25 is from legacy code and HFR-PROTOCOL §7);
-`http`-only image hosts over `https` (LOT-071 backlog row, shared with LOT-056).
+image hosts over `https` were measured (`T10`-`T15`, LOT-056): the one http-only host, `yelims.free.fr`, shows as a link.
 
 ## Intentional differences from legacy
 
