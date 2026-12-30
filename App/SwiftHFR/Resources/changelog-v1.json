@@ -2,7 +2,7 @@
  {
   "id": 1,
   "section": "T",
-  "summary": "Un post refusé par HFR (jeton de sécurité invalide) pouvait être affiché comme réussi : SwiftHFR ne signale un succès que si HFR le confirme explicitement (\"…avec succès\" + redirection vers le forum)."
+  "summary": "Un post refusé par HFR (jeton de sécurité invalide) pouvait être affiché comme réussi : l'app ne signale un succès que si HFR le confirme explicitement (\"…avec succès\" + redirection vers le forum)."
  },
  {
   "id": 2,
@@ -672,7 +672,7 @@
  {
   "id": 1042,
   "section": "UX",
-  "summary": "« MP multiples → dark topic » devient une option à part, description sous l'interrupteur et sans ⓘ; Réglages › Stockage MP garde l'unique interrupteur; la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
+  "summary": "« MP multiples → dark topic » devient une option à part, expliquée par un ⓘ ; la question de création du MP de stockage présélectionne « Oui » et demande une confirmation, qui dit ce qui est perdu, avant d'enregistrer un « Non »."
  },
  {
   "id": 1059,
@@ -697,7 +697,7 @@
  {
   "id": 1099,
   "section": "UX",
-  "summary": "Comptes : sous un compte confirmé par le forum, la date où sa session expire sans visite, et une explication (HFR garde un compte connecté 30 jours, prolongés chaque fois que l’app ouvre le forum avec ce compte) ; « Session expirée : reconnectez-vous »."
+  "summary": "Comptes : sous un compte confirmé par le forum, la date où sa session expire sans visite, et une explication (HFR garde un compte connecté 30 jours, prolongés chaque fois que l’app ouvre le forum avec ce compte) ; « Session expirée : reconnecte-toi »."
  },
  {
   "id": 1099,
@@ -720,6 +720,16 @@
   "summary": "Deux bookmarks du même numéro de message dans deux catégories ne se confondent plus, et la suppression retire le bon."
  },
  {
+  "id": 1126,
+  "section": "UX",
+  "summary": "Déconnecté, toucher l'auteur d'un message ouvre son menu, avec « Connecte-toi pour bloquer », au lieu d'un profil que le forum refuse sans compte."
+ },
+ {
+  "id": 1127,
+  "section": "UX",
+  "summary": "Alertes Qualitay : « Signaler » dans le menu d'une alerte (appui long) copie sa référence et ouvre la page d'assistance, pour signaler le texte de l'alerte elle-même."
+ },
+ {
   "id": 1129,
   "section": "UX",
   "summary": "Les boutons fermer, brouillons et envoyer du composer prennent le diamètre, la taille et la graisse des outils de la carte."
@@ -740,6 +750,21 @@
   "summary": "Un MP d'un autre membre portant le sujet MPStorage n'est plus pris pour le stockage du compte : il reste visible dans la liste, et la synchronisation trouve le vrai fil."
  },
  {
+  "id": 1224,
+  "section": "UX",
+  "summary": "Messages privés : un lien vers un message affiche le numéro de la page où il se trouve, et non plus toujours « 1 »."
+ },
+ {
+  "id": 1229,
+  "section": "UX",
+  "summary": "Envoi d'images : tu choisis combien de temps l'hébergeur garde l'image (sans limite par défaut), l'historique montre le temps restant et permet de supprimer une image de l'hébergeur."
+ },
+ {
+  "id": 1233,
+  "section": "UX",
+  "summary": "Réglages : les options qui avaient leur page à part sont dans les sections habituelles. « Lignes denses » et « Recherche dans la barre » sont dans Affichage, « Pastille de page » et « Images » (Toujours, Wi-Fi uniquement, Jamais) dans Sujets, « MP multiples → dark topic » dans Stockage MP. Tes choix sont gardés."
+ },
+ {
   "id": 1239,
   "section": "UX",
   "summary": "Sur l'écran externe de l'iPhone Duo, une liste de forum ouverte depuis Catégories et un sujet ont « Retour » en bas de la colonne d'outils, à portée du pouce ; aucune liste n'y a de bouton « Actualiser » (le tirer rafraîchit, #1206 ; décision sur #1239), là où HFR+ en a un sur les quatre listes (en bas sur la liste d'un forum et Favoris, en haut sur Catégories et Messages : défaut signalé sur #372)."
@@ -753,6 +778,11 @@
   "id": 1254,
   "section": "UX",
   "summary": "Notifications : l'autorisation n'est plus demandée au premier lancement, avant toute connexion, mais quand un compte devient actif (connexion, compte restauré ou changé), une seule fois et seulement si une option de notification ou de pastille est active ; Réglages la demande toujours quand on active les notifications ou la pastille."
+ },
+ {
+  "id": 1256,
+  "section": "UX",
+  "summary": "Stockage MP : un message d'un autre membre qui porte le sujet du stockage n'est plus ouvert par la recherche, donc plus marqué lu à ton insu."
  },
  {
   "id": 1260,
@@ -792,7 +822,7 @@
  {
   "id": 1303,
   "section": "UX",
-  "summary": "Déconnecté, les menus d'auteur et la fiche profil proposent « Connectez-vous pour bloquer », qui ouvre la connexion, au lieu de « Blacklist » qui affichait un succès sans rien enregistrer."
+  "summary": "Déconnecté, les menus d'auteur proposent « Connecte-toi pour bloquer », qui ouvre la connexion, au lieu de « Blacklist » qui affichait un succès sans rien enregistrer."
  },
  {
   "id": 1333,
@@ -833,5 +863,45 @@
   "id": 1559,
   "section": "UX",
   "summary": "Sur l'écran externe de l'iPhone Duo, plus aucun bouton « Retour » en bas de la colonne d'outils (sujet et listes) : le bouton retour du système, en haut, est le seul (le second « ‹ » se confondait avec « Page précédente »). Remplace le « Retour » ajouté par #1239."
+ },
+ {
+  "id": 1735,
+  "section": "UX",
+  "summary": "HFR β fonctionne à partir d'iOS 26, Liquid Glass compris (il fallait iOS 27 auparavant)."
+ },
+ {
+  "id": 1751,
+  "section": "UX",
+  "summary": "Les lignes des Bookmarks et des Alertes Qualitay suivent le « Mode compact » et les couleurs du thème ; le titre tient sur 3 lignes au plus (2 en mode compact). Avec les très grandes tailles de texte, il s'affiche en entier et les deux infos du dessous passent l'une sous l'autre."
+ },
+ {
+  "id": 1773,
+  "section": "UX",
+  "summary": "L'en-tête des messages du style « Moderne » garde une très légère teinte de la couleur du thème, là où l'ancienne app n'en a aucune."
+ },
+ {
+  "id": 1774,
+  "section": "UX",
+  "summary": "Une seule ligne avant le premier message nouveau : la ligne « Nouveau » remplace le filet du message précédent au lieu de le doubler."
+ },
+ {
+  "id": 1821,
+  "section": "UX",
+  "summary": "Listes de sujets : un sujet en gras passe en poids normal dès que tu l'ouvres ou le marques « Lu », jusqu'au prochain chargement de la liste."
+ },
+ {
+  "id": 1835,
+  "section": "UX",
+  "summary": "L'en-tête des messages du style « Moderne » est teinté à 3 % sous le thème « Swift » et à 1 % sous les autres thèmes."
+ },
+ {
+  "id": 1837,
+  "section": "UX",
+  "summary": "Favoris : le bouton de la barre du haut affiche les catégories repliées et vides (comme l'app d'origine) ; le filtre « Non lus » passe dans le menu « Options » (« Non lus seulement »)."
+ },
+ {
+  "id": 1860,
+  "section": "UX",
+  "summary": "Réglages : en « Mode compact », les sections sont séparées de 8 pt, comme dans l'ancienne app."
  }
 ]
