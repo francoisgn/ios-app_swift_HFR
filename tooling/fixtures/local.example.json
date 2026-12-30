@@ -3,5 +3,6 @@
   "emails": ["operator@example.invalid"],
   "profile_ids": [111111, 222222],
   "extra_pseudos": ["Other Member Seen In Prose"],
-  "own_topics": [123456]
+  "own_topics": [123456],
+  "own_message_topics": [234567]
 }

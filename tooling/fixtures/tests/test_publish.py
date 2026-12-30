@@ -32,7 +32,7 @@ class PublishTests(unittest.TestCase):
         os.makedirs(self.raw)
         self.cfg = os.path.join(tmp.name, "local.json")
         with open(self.cfg, "w") as fh:
-            json.dump({"pseudos": [OPERATOR]}, fh)
+            json.dump({"pseudos": [OPERATOR, "Secondoperator"]}, fh)  # user1 and user2; others start at user3
         self.manifest = os.path.join(tmp.name, "corpus.json")
         caps = [{"raw": "T1a", "id": "T1", "slug": "topic", "ext": "html", "private": False},
                 {"raw": "L1", "id": "L1", "slug": "list", "ext": "html", "private": False},
@@ -77,24 +77,24 @@ class PublishTests(unittest.TestCase):
         for secret in ("Alpha", "Bravo", "Charlie", OPERATOR, "private words"):
             self.assertNotIn(secret, out)
         topic, meta = self.read("T1-topic.html"), json.loads(self.read("T1.meta.json"))
-        self.assertIn('<b class="s2">user2</b>', topic)
+        self.assertIn('<b class="s2">user3</b>', topic)
         # Bravo is a member in L1 only: still replaced in T1's free text (corpus-wide names).
-        self.assertIn("Bonjour user3", topic)
+        self.assertIn("Bonjour user4", topic)
         self.assertEqual(meta["id"], "T1")
         self.assertEqual(meta["file"], "T1-topic.html")
         self.assertFalse(meta["private"])
         self.assertNotIn("headers_only", meta)
         self.assertNotIn("origin", meta)  # kept only when the raw meta says where the answer came from (#574)
-        self.assertTrue(meta["final_url"].endswith("/hfr/Discussions/user2-sujet_1_1.htm"))  # same alias as page
+        self.assertTrue(meta["final_url"].endswith("/hfr/Discussions/user3-sujet_1_1.htm"))  # same alias as page
         mp, mp_meta = self.read("M1-mp.html"), json.loads(self.read("M1.meta.json"))
         self.assertIn(A.PRIVATE_PLACEHOLDER, mp)
         self.assertTrue(mp_meta["private"])
-        self.assertIn('<b class="s2">user3</b>', mp)  # Charlie is the second member of M1
-        self.assertEqual(mp_meta["url"], "/forum2.php?cat=prive&dest=user3")  # same alias in the meta
-        self.assertEqual(mp_meta["note"], "MP with user3")
+        self.assertIn('<b class="s2">user4</b>', mp)  # Charlie is the second member of M1
+        self.assertEqual(mp_meta["url"], "/forum2.php?cat=prive&dest=user4")  # same alias in the meta
+        self.assertEqual(mp_meta["note"], "MP with user4")
         w1 = json.loads(self.read("W1.meta.json"))
         self.assertNotIn("file", w1)
-        self.assertEqual(w1["request_body"], "pseudo=user1&dest=user2&hash_check=REDACTED")
+        self.assertEqual(w1["request_body"], "pseudo=user1&dest=user3&hash_check=REDACTED")
         self.assertEqual(A.main(["check", "--quiet", "--corpus", self.dest]), 0)
 
     def test_own_topic_named_only_by_the_request_is_aliased_in_the_meta(self):

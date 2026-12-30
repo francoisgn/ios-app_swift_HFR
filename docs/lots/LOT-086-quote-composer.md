@@ -130,6 +130,8 @@ HFR does; `R42` and `R47c` are ascending already).
   one quote at a time, logged out), `LiveQuoterTests` (a real `HFRSession`: toggle order, exact numbers, release rules, another
   topic untouched), `ReaderBridgeMessageTests` / `ReaderBridgeWiringTests` (the `quote` case), `TopicsSettingsModelTests` and
   `ReaderDisplaySettingsTests` (the setting), `ReplyButtonBehaviorKeyTests` (HFRStorage).
+- `QuoteDraftMergerUnbalancedTests` and a case of `LiveQuoterTests` (#955), on HFR's unbalanced prefills `R1739d` and `R1739e`: not a
+  list of blocks, so the prefill is never reordered, joins the draft whole and only once; its several openings release one message.
 - `LiveQuoterTests` and `QuoteDraftMergerTests` also ran on Linux against HFRKit while the lot was written; the rest is built and run by
   the `App build + tests` job.
 
