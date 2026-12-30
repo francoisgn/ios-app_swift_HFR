@@ -6,18 +6,13 @@ import HFRModels
 import HFRNetwork
 
 // New in SwiftHFR (#1754, FEAT-022 option B, operator 2026-12-07): legacy's uploader sends no retention and keeps no delete link
-// (`ReplyService.swift:1958-2093` @ 87fe0d1c, `Img3ReplyImageUploadService`). Off, the panel is the default one, unchanged.
-/// « Uploader img3 v2 », behind Réglages › Expérimental (#1754): a retention chosen at upload, the remaining lifetime in the
-/// history, and a delete through the host's link, kept in the iCloud Keychain (ADR 0013 Amendment 8).
+// (`ReplyService.swift:1958-2093` @ 87fe0d1c, `Img3ReplyImageUploadService`). An option until francoisgn/ios-app_swift_HFR#1171.
+/// The life of an uploaded image (#1754): a retention chosen at upload, the remaining lifetime in the history, and a delete
+/// through the host's link, kept in the iCloud Keychain (ADR 0013 Amendment 8).
 enum UploaderV2 {
-    /// The switch's label.
-    static let title = "Uploader img3 v2"
-
-    /// What the switch changes, shown under the ⓘ; it says what travels (ADR 0013 Amendment 8).
-    static let explanation = "Choisis à l’envoi combien de temps l’hébergeur garde l’image (sans limite par défaut) ; l’historique "
-        + "montre le temps restant et permet de supprimer une image de l’hébergeur. Les liens de suppression des images envoyées "
-        + "sont gardés dans le trousseau iCloud et suivent ton identifiant Apple. Désactivé : l’envoi de l’app historique, sans "
-        + "durée de conservation."
+    /// The footer of the history: it says what travels (ADR 0013 Amendments 8 and 9).
+    static let linksNotice = "Les liens de suppression des images envoyées sont gardés dans le trousseau iCloud et suivent ton "
+        + "identifiant Apple."
 
     /// Shown under the retention choice when a limit is chosen.
     static let retentionWarning = "Passé ce délai, l’hébergeur supprime l’image : elle disparaît de tous les messages qui "
@@ -90,10 +85,8 @@ extension UploaderV2 {
     }
 }
 
-/// The state « Uploader img3 v2 » adds to the image panel (#1754).
+/// The state of the image panel's retention, delete links and delete (#1754).
 struct UploaderV2State {
-    /// The option is on: the view sets it from `ExperimentalSettings`.
-    var isOn = false
     /// The retention of the next uploads; « Sans limite » each time the panel opens.
     var retention: RehostRetention = .unlimited
     /// The uploads of the history whose delete link this device holds.
@@ -112,10 +105,10 @@ extension ImageUploadModel {
         uploaderV2.idsWithLinks.contains(image.id) ? UploaderV2.removalWithLinkMessage : Self.removalMessage
     }
 
-    /// Whether the history offers « Supprimer de l'hébergeur » for `image` at `now`: the option, a link on this device, and an
-    /// image not yet expired.
+    /// Whether the history offers « Supprimer de l'hébergeur » for `image` at `now`: a link on this device, and an image not
+    /// yet expired.
     func canDelete(_ image: RehostedImage, at now: Date) -> Bool {
-        uploaderV2.isOn && services.uploader != nil && services.hostName != nil && uploaderV2.idsWithLinks.contains(image.id)
+        services.uploader != nil && services.hostName != nil && uploaderV2.idsWithLinks.contains(image.id)
             && image.lifetime(at: now) != .expired
     }
 
@@ -171,7 +164,7 @@ extension ImageUploadModel {
         uploaderV2.idsWithLinks.remove(id)
     }
 
-    /// The clean-up of ADR 0013 Amendment 8, whatever the option's state: the links of every removal the history keeps (its
+    /// The clean-up of ADR 0013 Amendment 8: the links of every removal the history keeps (its
     /// own and the merged ones, retried at each opening) and of uploads expired for more than a day go; then the panel learns
     /// which uploads still have one.
     func tidyDeleteLinks(now: Date = Date()) async {

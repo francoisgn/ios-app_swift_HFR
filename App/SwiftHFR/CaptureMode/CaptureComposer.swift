@@ -68,8 +68,6 @@ struct CapturePoster: ReplyPosting {
 
 /// The uploader of the capture mode (#1878): it refuses as a build without a key does, before anything is sent.
 struct CaptureUploader: ImageUploading {
-    func upload(jpeg: Data) async throws(RehostError) -> RehostedImage { throw .notConfigured }
-
     func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload { throw .notConfigured }
 
     func delete(_ link: RehostDeleteLink, of imageURL: URL) async -> RehostDeletion { .refused }

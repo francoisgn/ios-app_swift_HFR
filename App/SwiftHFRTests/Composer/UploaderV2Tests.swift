@@ -14,7 +14,7 @@ import Testing
 private final class RetentionUploader: ImageUploading {
     private struct Log {
         var uploads: [RehostUpload]
-        var retentions: [RehostRetention?] = []
+        var retentions: [RehostRetention] = []
         var deletes: [URL] = []
     }
 
@@ -26,14 +26,8 @@ private final class RetentionUploader: ImageUploading {
         self.deletion = deletion
     }
 
-    /// `nil` for an upload through the default path (`upload(jpeg:)`).
-    var retentions: [RehostRetention?] { state.withLock { $0.retentions } }
+    var retentions: [RehostRetention] { state.withLock { $0.retentions } }
     var deletedImages: [URL] { state.withLock { $0.deletes } }
-
-    func upload(jpeg: Data) async throws(RehostError) -> RehostedImage {
-        state.withLock { $0.retentions.append(nil) }
-        return try next().image
-    }
 
     func upload(jpeg: Data, retention: RehostRetention) async throws(RehostError) -> RehostUpload {
         state.withLock { $0.retentions.append(retention) }
@@ -93,28 +87,29 @@ private func deleteLink(_ name: String) -> RehostDeleteLink? {
 @MainActor
 private func model(
     _ uploader: RetentionUploader, history: RemovingHistory = RemovingHistory(), links: InMemoryUploadDeleteLinks,
-    isOn: Bool = true
+    oldSwitch: SettingRawValue? = nil
 ) -> ImageUploadModel {
+    var stored: [String: SettingRawValue] = [ImageUploadModel.noticeKey: .bool(true)]
+    stored["experimental.uploaderV2"] = oldSwitch
     let services = ImageUploadServices(
         uploader: uploader, hostName: "img.example", preparer: SamePreparer(), history: history,
-        settings: InMemorySettingsStore([ImageUploadModel.noticeKey: .bool(true)]), deleteLinks: links
+        settings: InMemorySettingsStore(stored), deleteLinks: links
     )
-    let model = ImageUploadModel(services: services)
-    model.uploaderV2.isOn = isOn
-    return model
+    return ImageUploadModel(services: services)
 }
 
-/// « Uploader img3 v2 » (#1754): the retention at upload, the delete link's life, and the delete.
+/// The life of an uploaded image (#1754): the retention at upload, the delete link's life, and the delete.
 @MainActor
 struct UploaderV2ModelTests {
-    @Test func theOptionIsOffByDefaultAndExplainsWhatTravels() {
-        #expect(!ExperimentalSettings(store: InMemorySettingsStore()).isOn(.uploaderV2))
-        #expect(ExperimentalFeature.uploaderV2.theme == .composer)
-        #expect(UploaderV2.explanation.contains("trousseau iCloud"), "ADR 0013 Amendment 8: the option says what travels")
+    @Test func theDefaultIsWithoutLimitAndThePanelSaysWhatTravels() {
         #expect(UploaderV2State().retention == .unlimited, "« Sans limite » by default")
+        #expect(UploaderV2.linksNotice.contains("trousseau iCloud"), "ADR 0013 Amendment 9: the panel says what travels")
+        let notice = model(RetentionUploader([]), links: InMemoryUploadDeleteLinks()).noticeMessage
+        #expect(notice.contains("L'image devient publique ; elle reste en ligne jusqu'à la fin de la durée choisie"))
+        #expect(!notice.contains("ne peut pas être supprimée"))
     }
 
-    @Test func onTheRetentionIsSentAndTheLinkKeptOutOfTheHistory() async throws {
+    @Test func theRetentionIsSentAndTheLinkKeptOutOfTheHistory() async throws {
         let uploaded = image("a", expiresIn: 7 * 86_400, retention: .week1)
         let uploader = RetentionUploader([RehostUpload(image: uploaded, deleteLink: deleteLink("a"))])
         let links = InMemoryUploadDeleteLinks()
@@ -130,21 +125,26 @@ struct UploaderV2ModelTests {
         #expect(stored.range(of: Data("delete".utf8)) == nil, "the history never carries the link")
     }
 
-    @Test func offNothingChanges() async {
-        let uploader = RetentionUploader([RehostUpload(image: image("a"), deleteLink: deleteLink("a"))])
+    /// francoisgn/ios-app_swift_HFR#1171: everything works on a fresh install and after an update, whatever the retired switch said.
+    @Test(arguments: [nil, .bool(false), .bool(true)] as [SettingRawValue?])
+    func theRetiredSwitchChangesNothing(oldSwitch: SettingRawValue?) async {
+        let uploaded = image("a", expiresIn: 300, retention: .minutes5)
+        let uploader = RetentionUploader([RehostUpload(image: uploaded, deleteLink: deleteLink("a"))])
         let links = InMemoryUploadDeleteLinks()
-        let model = model(uploader, links: links, isOn: false)
+        let model = model(uploader, links: links, oldSwitch: oldSwitch)
+        await model.open()
         model.uploaderV2.retention = .minutes5
         await model.submit(Data([1]))
-        #expect(uploader.retentions == [nil], "the default upload path, no retention")
-        #expect(links.storedIDs.isEmpty)
+        #expect(uploader.retentions == [.minutes5])
+        #expect(links.storedIDs == [uploaded.id] && model.canDelete(uploaded, at: start))
+        #expect(model.services.settings.rawValue(forKey: "experimental.uploaderV2") == oldSwitch)
     }
 
-    @Test func removingAnEntryDropsItsLinkWhateverTheOptionAndSaysSo() async throws {
+    @Test func removingAnEntryDropsItsLinkAndSaysSo() async throws {
         let entry = image("a")
         let links = InMemoryUploadDeleteLinks()
         try links.save(try #require(deleteLink("a")), for: entry.id)
-        let model = model(RetentionUploader([]), history: RemovingHistory([entry]), links: links, isOn: false)
+        let model = model(RetentionUploader([]), history: RemovingHistory([entry]), links: links)
         await model.load()
         #expect(model.removalMessage(for: entry) == UploaderV2.removalWithLinkMessage)
         #expect(model.removalMessage(for: image("b")) == ImageUploadModel.removalMessage)
@@ -242,7 +242,6 @@ struct UploaderV2ModelTests {
             history: history, settings: InMemorySettingsStore(), deleteLinks: links
         )
         let model = ImageUploadModel(services: services)
-        model.uploaderV2.isOn = true
         await model.load()
         #expect(model.uploaderV2.idsWithLinks == [entry.id], "the link is on this device")
         #expect(!model.canDelete(entry, at: start))
@@ -253,7 +252,7 @@ struct UploaderV2ModelTests {
         #expect(!model.uploaderV2.isDeleting)
     }
 
-    @Test func noDeleteIsOfferedOffWithoutALinkOrOnceExpired() async throws {
+    @Test func noDeleteIsOfferedWithoutALinkOrOnceExpired() async throws {
         let entry = image("a", expiresIn: 60)
         let links = InMemoryUploadDeleteLinks()
         let model = model(RetentionUploader([]), history: RemovingHistory([entry]), links: links)
@@ -263,8 +262,6 @@ struct UploaderV2ModelTests {
         await model.tidyDeleteLinks(now: start)
         #expect(model.canDelete(entry, at: start))
         #expect(!model.canDelete(entry, at: start.addingTimeInterval(61)), "expired")
-        model.uploaderV2.isOn = false
-        #expect(!model.canDelete(entry, at: start))
     }
 }
 

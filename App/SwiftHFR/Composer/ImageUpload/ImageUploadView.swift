@@ -10,8 +10,9 @@ import UIKit
 // Port of HFRswift/Swift/AnswerView.swift (ReplyImageInsertionView :1801-1982, ReplyUploadedImageRow :1984-2046) @ 2440d79
 // (GAP-090, GAP-091).
 // LOT-103 (UX evolution b·operator, GAP-091): removal asks first and says the image stays online (legacy :1909 deleted silently).
-// Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; no full-screen viewer of an uploaded image
-// (Uploader v2 opens one, #1869); no "Preview" rendition (the engine has none); the first-use notice N1 before any upload.
+// Differences: `PhotosPicker` instead of the `PHPickerViewController` wrapper; an uploaded image opens in the reader's viewer
+// (#1869); a retention chosen at upload, the lifetime left and a delete from the host (#1754, FEAT-022); no "Preview" rendition
+// (the engine has none); the first-use notice N1 before any upload.
 /// The panel "Insérer image": photos or camera, the size and BBCode choices, the uploaded images and a manual link. Thin: every
 /// rule is in `ImageUploadModel`.
 struct ImageUploadView: View {
@@ -19,7 +20,6 @@ struct ImageUploadView: View {
     /// Inserts the snippet in the composer and closes the panel.
     let onInsert: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
     @State private var photo: PhotosPickerItem?
     @State private var isShowingCamera = false
     @State private var manualURL = ""
@@ -52,7 +52,7 @@ struct ImageUploadView: View {
             } message: { image in
                 Text(model.removalMessage(for: image))
             }
-            // EXPERIMENTAL(uploaderV2, #1754): a GET of the delete link deletes at once (FEAT-022 D4): the app asks first.
+            // A GET of the delete link deletes at once (FEAT-022 D4): the app asks first.
             .confirmationDialog(
                 UploaderV2.deleteTitle, isPresented: askingDeletion, titleVisibility: .visible,
                 presenting: model.uploaderV2.pendingDeletion
@@ -62,7 +62,7 @@ struct ImageUploadView: View {
             } message: { _ in
                 Text(UploaderV2.deleteMessage)
             }
-            // EXPERIMENTAL(uploaderV2, #1754): the full-size image of a tapped thumbnail, in the reader's own viewer (#1869).
+            // The full-size image of a tapped thumbnail, in the reader's own viewer (#1869).
             .fullScreenCover(item: $viewer) { ImageViewerView(model: $0) }
             .fullScreenCover(isPresented: $isShowingCamera) {
                 CameraPicker(
@@ -80,11 +80,7 @@ struct ImageUploadView: View {
                 Task { await submit(try? await item.loadTransferable(type: Data.self)) }
             }
         }
-        .task {
-            // EXPERIMENTAL(uploaderV2, #1754): the option is read when the panel opens.
-            model.uploaderV2.isOn = ExperimentalSettings.isOn(.uploaderV2, in: experimental)
-            await model.open()
-        }
+        .task { await model.open() }
         .presentationDetents([.large])
     }
 
@@ -127,20 +123,17 @@ struct ImageUploadView: View {
                     ForEach(RehostMaxDimension.allCases, id: \.self) { Text("\($0.rawValue) px").tag($0) }
                 }
                 .pickerStyle(.menu)
-                if model.uploaderV2.isOn {
-                    // EXPERIMENTAL(uploaderV2, #1754): adds the retention choice under the size choice.
-                    UploaderV2RetentionPicker(
-                        retention: Binding(get: { model.uploaderV2.retention }, set: { model.uploaderV2.retention = $0 })
-                    )
-                    .disabled(model.isUploading)
-                }
+                UploaderV2RetentionPicker(
+                    retention: Binding(get: { model.uploaderV2.retention }, set: { model.uploaderV2.retention = $0 })
+                )
+                .disabled(model.isUploading)
             } else {
                 Text("L'envoi d'images n'est pas disponible dans cette version. Tu peux insérer un lien.")
                     .foregroundStyle(.secondary)
             }
             if model.isUploading { ProgressView("Envoi en cours…") }
             if let message = model.errorMessage {
-                Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                StatusLabel(text: message, symbol: "exclamationmark.triangle.fill", tint: Color.primary)
             }
             if let warning = model.historyWarning {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
@@ -165,7 +158,7 @@ struct ImageUploadView: View {
             }
             ForEach(model.history) { image in
                 UploadedImageRow(
-                    image: image, thumbnails: model.thumbnails, showsLifetime: model.uploaderV2.isOn,
+                    image: image, thumbnails: model.thumbnails,
                     onOpen: { target in
                         // The same cookie-less fetcher as the thumbnails: no network path of the panel's own.
                         viewer = ImageViewerModel(images: [target], index: 0, services: .live(
@@ -179,7 +172,7 @@ struct ImageUploadView: View {
                         Button(UploadHistoryActions.removeTitle, systemImage: "trash") { model.requestRemoval(image) }
                             .accessibilityLabel(UploadHistoryActions.removeAccessibilityLabel)
                             .tint(.red)
-                        // EXPERIMENTAL(uploaderV2, #1754): adds the delete from the host, for an upload whose link this device holds.
+                        // Deletes from the host (#1754), for an upload whose link this device holds.
                         if model.canDelete(image, at: Date()) {
                             Button(UploaderV2.deleteActionTitle, systemImage: "xmark.bin") { model.requestDeletion(image) }
                                 .accessibilityLabel(UploaderV2.deleteActionAccessibilityLabel)
@@ -194,6 +187,8 @@ struct ImageUploadView: View {
                 Text(notice).font(.footnote).foregroundStyle(.secondary)
             }
             if model.uploaderV2.isDeleting { ProgressView("Suppression…") }
+        } footer: {
+            Text(UploaderV2.linksNotice)
         }
     }
 
@@ -229,30 +224,20 @@ extension View {
 private struct UploadedImageRow: View {
     let image: RehostedImage
     let thumbnails: SmileyImageLoader
-    /// EXPERIMENTAL(uploaderV2, #1754): adds the lifetime line under the thumbnail.
-    let showsLifetime: Bool
-    /// EXPERIMENTAL(uploaderV2, #1754): shows an image full size; the thumbnail is a button only under the option.
+    /// Shows an image full size, from a tap on the thumbnail (#1869).
     let onOpen: (GalleryImage) -> Void
     let onInsert: (RehostImageVariant) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                if showsLifetime {
-                    // EXPERIMENTAL(uploaderV2, #1754): replaces the plain thumbnail below (tap to open, placeholder when missing).
-                    UploaderV2HistoryThumbnail(image: image, loader: thumbnails, onOpen: onOpen)
-                } else {
-                    RemoteThumbnail(url: image.url(for: .mini), loader: thumbnails)
-                        .frame(width: 56, height: 56)
-                        .clipShape(.rect(cornerRadius: 8))
-                        .accessibilityHidden(true)
-                }
+                UploaderV2HistoryThumbnail(image: image, loader: thumbnails, onOpen: onOpen)
                 VStack(alignment: .leading, spacing: 2) {
                     if let width = image.width, let height = image.height { Text("\(max(width, height)) px").font(.footnote) }
                     Text(image.fullURL.absoluteString).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            if showsLifetime { UploaderV2LifetimeLine(image: image) }
+            UploaderV2LifetimeLine(image: image)
             HStack {
                 ForEach(image.availableVariants, id: \.self) { variant in
                     Button(Self.title(variant)) { onInsert(variant) }.frame(maxWidth: .infinity)
