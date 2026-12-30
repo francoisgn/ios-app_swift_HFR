@@ -25,7 +25,9 @@ Legacy app: `master` of ezzz/HFRnow (read-only), functional reference only; no l
 **Opening.** Selecting a row in the middle column shows `TopicReaderView` in the detail column (replacing `MessagePlaceholderView`, which
 stays for "nothing selected" and rows whose link names no topic page). `ReaderTarget(opening:)` takes the row's flag link (last read
 position, with its `#t<numreponse>`) or else its own link (favourites rows already hold their resume link, LOT-024). A link with `cat`
-and `post` becomes `forum2.php` through `PageFetcher.topicPage`; a canonical `…-sujet_<post>_<page>.htm` path without a category is
+and `post` becomes `forum2.php` through `PageFetcher.topicPage`; a row whose own link is the canonical path of its topic (lists read
+logged out, search results) asks for the page at that path instead (`HFREndpoint.servedPage(of:)`, #865), as do « Première page »,
+« Page numéro… » and « Dernière page » of its menu (a tap on a search result names the matching message, so `forum2.php`); a canonical `…-sujet_<post>_<page>.htm` path without a category is
 fetched as a path only (forum host, `https`, default port, query and fragment dropped, LESSONS 37/43), and the page's own `TopicID` is
 used from then on. A page without any message is classified like a list page (LOT-022): maintenance and login walls are errors with
 HFR's text, a `.hop` notice is shown in place of the messages.

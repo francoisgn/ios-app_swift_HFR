@@ -24,9 +24,9 @@ extension HFREndpoint {
     ///
     /// Always `forum2.php?config=hfr.inc&cat=..&post=..&page=..`, which HFR redirects (301) to the canonical
     /// `/hfr/<forum>[/<sub-category>]/<slug>-sujet_<post>_<page>.htm` (HFR-PROTOCOL §6). The canonical path is never
-    /// built from ids, because its sub-category segment cannot be derived; once a page was served, use
-    /// `topicPage(topic:page:servedAt:)`. Redirects are followed, so the final URL tells the page (without `numreponse`, see
-    /// below). `anchor` is the message number, added as the `#t<number>` fragment.
+    /// built from ids, because its sub-category segment cannot be derived; once a page was served, or from a list row that
+    /// carries the path (`servedPage(of:)`), use `topicPage(topic:page:servedAt:)`. Redirects are followed, so the final URL
+    /// tells the page (without `numreponse`, see below). `anchor` is the message number, added as the `#t<number>` fragment.
     ///
     /// `numreponse` is the shape of a link to a message whose page is not known (`page=1&numreponse=M`): the server ignores
     /// `page` then, so pass page 1. A public topic redirects to the page holding the message (`R25`); a private conversation
@@ -72,6 +72,20 @@ extension HFREndpoint {
     public static func forumURL(path: String) -> URL? {
         guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
         return URL(string: host + path)
+    }
+
+    /// The canonical page a list row carries, to hand to `topicPage(topic:page:servedAt:)` as the page HFR serves, so the first
+    /// page read from that row is one request instead of `forum2.php` and its redirects (#865). Lists read logged out and
+    /// search results give such a title link; logged-in and private message lists give `forum2.php` links (HFR-PROTOCOL §6c).
+    ///
+    /// Only for a row parsed from a page HFR served, never for a link a member wrote. Nil unless `row.path` is a canonical page
+    /// of the row's own topic number (`row.topicID`) on the forum origin, without a query (so never a `numreponse` link). The
+    /// category is not checked: the path and `row.topicID` are trusted to come from the same row.
+    public static func servedPage(of row: TopicSummary) -> URL? {
+        guard let topic = row.topicID, topic.category != .privateMessages, let url = forumURL(path: row.path),
+              url.query() == nil, canonicalStem(of: url, topic: topic.topic) != nil
+        else { return nil }
+        return url
     }
 
     /// The path of `served` up to `sujet_<topic>`, when `served` is a canonical topic page of the forum origin

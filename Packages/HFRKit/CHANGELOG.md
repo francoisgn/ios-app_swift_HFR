@@ -20,6 +20,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   code change (#1236, upstream).
 - `PostingFlow.loadEditForm(at:of:in:session:)`: an edit form, refused unless its own `cat`, `post` and `numreponse`
   name the expected message (#1176, upstream).
+- `HFREndpoint.servedPage(of:)`: the canonical page a list row carries (lists read logged out, search results), to hand to
+  `topicPage(topic:page:servedAt:)`, so a page asked from that row is one request instead of `forum2.php` and its
+  redirects (#1246, upstream).
 - `MessageContent.quotes`: the quote blocks of the content, filled by `MessageContentNormalizer`. A message is now parsed
   once: its quotes and its embeds are read on the normalizer's output tree, not by parsing `MessageContent.html` again. An
   app that calls `MessageQuoteAnalyzer` on that HTML can read this field instead; a content it builds itself has none
