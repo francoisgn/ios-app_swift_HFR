@@ -139,4 +139,143 @@ struct QuoteSelectionFormatterTests {
         #expect(format(prefill, "Bonjour", bold: false) == prefill)
         #expect(format(prefill, "Bonjour", bold: true) == prefill)
     }
+
+    // MARK: - Brackets shown as text (#1242)
+
+    /// Two quoted messages, the first one with no text in common with the second unless a test says so.
+    private static func pair(_ first: String, _ second: String = "autre") -> String {
+        "[quotemsg=1,2,3]\(first)[/quotemsg]\n[quotemsg=4,5,6]\(second)[/quotemsg]\n"
+    }
+
+    @Test("[fixed] and [code=<lang>] show their brackets: a selection holding one is found", arguments: [
+        ("[fixed]\nvoir [url=https://example.org]ici[/url]\n[/fixed]", "voir [url=https://example.org]ici[/url]"),
+        ("[code=javascript]\nx [b]y[/b]\n[/code]", "x [b]y[/b]"),
+        ("[code=c]a[i] = 1;[/code]", "a[i] = 1;"),
+        ("[code]a[1] = 1;[/code]", "a[1] = 1;"),
+        ("[cpp]\nint a[10];\n[/cpp]", "int a[10];"),
+        ("[code]voir [color=red][/code]", "voir [color=red]")
+    ])
+    func shownBracketsAreFound(source: String, selection: String) {
+        let second = format(Self.pair("autre", source), selection, bold: false)
+        #expect(second == "[quotemsg=4,5,6]\(selection)[/quotemsg]\n")
+    }
+
+    @Test("A bracket that is a tag stays one: outside a block, rendered in [code] and [cpp], or in a doubtful block", arguments: [
+        ("voir [url=https://example.org]ici[/url]", "[url=https://example.org]ici"),
+        ("[code]voir [url=https://example.org]ici[/url][/code]", "[url=https://example.org]ici"),
+        ("[cpp]x [b]y[/b][/cpp]", "x [b]y"),
+        // `i` is also the italic tag: not told apart from an index.
+        ("[cpp]a[i] = 1;[/cpp]", "a[i] = 1;"),
+        ("a[1] = 1;", "a[1] = 1;"),
+        // HFR renders a `[cpp]` inside `[fixed]` as code, and `[B]` is text: neither block is read as raw.
+        ("[fixed][cpp]x [b]y[/b][/cpp][/fixed]", "x [b]y"),
+        ("[code]x [fixed]y [b]z[/b][/fixed][/code]", "y [b]z"),
+        ("[FIXED]x [b]y[/b][/FIXED]", "x [b]y"),
+        ("[fixed=x]x [b]y[/b][/fixed]", "x [b]y"),
+        ("[code=]x [b]y[/b][/code]", "x [b]y"),
+        // The block `[fixed=x]` opens is skipped whole, the one inside it included.
+        ("[fixed=x][code]a[1][/code][/fixed]", "a[1]"),
+        // What stays a tag in [code] and [cpp] (`isKnownTag`), in any letter case.
+        ("[code]x[*]y[/code]", "x[*]y"),
+        ("[code]x [I]y[/code]", "x [I]y"),
+        ("[code]x [u]y[/code]", "x [u]y"),
+        ("[code]x [strike]y[/code]", "x [strike]y"),
+        ("[code]x [email]y[/code]", "x [email]y"),
+        ("[code]x [img]y[/code]", "x [img]y"),
+        ("[code]x [quote]y[/code]", "x [quote]y"),
+        ("[code]x [quotemsg=1,1,1]y[/code]", "x [quotemsg=1,1,1]y"),
+        ("[fixed]x [b]y[/b]", "x [b]y"),
+        // Over a block's own tag: the reader does not show it (#331).
+        ("avant [fixed]dedans[/fixed]", "avant [fixed]dedans"),
+        ("[fixed]dedans[/fixed] apres", "dedans[/fixed] apres")
+    ])
+    func tagsStayTags(source: String, selection: String) {
+        let prefill = Self.pair(source)
+        #expect(format(prefill, selection, bold: false) == prefill)
+        #expect(format(prefill, selection, bold: true) == prefill)
+    }
+
+    @Test("A selection shown twice: the first block that shows it is quoted, raw or not")
+    func shownTwice() {
+        let raw = "[fixed]t[0] un[/fixed]"
+        #expect(format(Self.pair(raw, "[code]t[0] deux[/code]"), "t[0]", bold: false) == "[quotemsg=1,2,3]t[0][/quotemsg]\n")
+        #expect(format(Self.pair("[fixed]mot[/fixed]", "mot"), "mot", bold: false) == "[quotemsg=1,2,3]mot[/quotemsg]\n")
+        #expect(format(Self.pair("[fixed][b]gras[/b][/fixed]", "b"), "[b]", bold: false) == "[quotemsg=1,2,3][b][/quotemsg]\n")
+    }
+
+    @Test("Bolding: a shown bracket is bolded in [code] and [cpp]; a selection holding one is not in [fixed] or [code=<lang>]")
+    func boldAroundBrackets() {
+        #expect(
+            format("[quotemsg=1,2,3][code]a[1] = 1; a[1][/code][/quotemsg]", "a[1]", bold: true)
+                == "[quotemsg=1,2,3][code][b]a[1][/b] = 1; a[1][/code][/quotemsg]\n"
+        )
+        for block in ["[fixed]a[1][/fixed]", "[code=c]a[1][/code]"] {
+            let prefill = "[quotemsg=1,2,3]\(block)[/quotemsg]\n"
+            #expect(format(prefill, "a[1]", bold: true) == prefill)
+        }
+        // A selection with no bracket is bolded there as before, although that [b] is shown as text (legacy too).
+        #expect(
+            format("[quotemsg=1,2,3][fixed]mot[/fixed][/quotemsg]", "mot", bold: true)
+                == "[quotemsg=1,2,3][fixed][b]mot[/b][/fixed][/quotemsg]\n"
+        )
+        // The second block's occurrence can be bolded, the first one's cannot.
+        #expect(
+            format(Self.pair("[fixed]a[1][/fixed]", "[code]a[1][/code]"), "a[1]", bold: true)
+                == "[quotemsg=4,5,6][code][b]a[1][/b][/code][/quotemsg]\n"
+        )
+    }
+
+    @Test("[code] and [cpp]: bolding never cuts a colour or a spoiler tag, their text is bolded", arguments: [
+        ("[cpp][#ff0000]offre[/#ff0000][/cpp]", "ff", "[cpp][#ff0000]o[b]ff[/b]re[/#ff0000][/cpp]"),
+        ("[code][spoiler]oil[/spoiler][/code]", "oil", "[code][spoiler][b]oil[/b][/spoiler][/code]")
+    ])
+    func colourAndSpoilerStayTags(source: String, selection: String, expected: String) {
+        let prefill = "[quotemsg=1,2,3]\(source)[/quotemsg]\n"
+        #expect(format(prefill, selection, bold: true) == "[quotemsg=1,2,3]\(expected)[/quotemsg]\n")
+    }
+
+    // MARK: - Bounded work (#1242)
+
+    /// Prefills `count` repeats long, of text a member can post, each with a selection that bolds nothing in it. The two
+    /// shapes that load the forward passes are longer (16x and 8x): at 1,000 and 4,000 repeats, a pass that starts over
+    /// at each step stays under the allowance.
+    private static func shapes(_ count: Int) -> [(prefill: String, selection: String)] {
+        func one(_ text: String) -> String { "[quotemsg=1,2,3]\(text)[/quotemsg]\n" }
+        func repeated(_ text: String, _ times: Int = count) -> String { String(repeating: text, count: times) }
+        return [
+            (one(repeated("[fixed]")), "absent"),
+            (one(repeated("[code=c]")), "absent"),
+            // Many closed blocks: each opening looks for its close from where the last one did (`pairs`).
+            (one(repeated("[fixed]x[/fixed]", count * 16)), "absent"),
+            (one("[cpp]" + repeated("a[1] [b]") + "[/cpp]"), "absent"),
+            (one("x") + repeated("[quotemsg=1,2,3]"), "absent"),
+            // Found in every tag, so each occurrence is checked against the tags, from the last one reached (`visibleRange`).
+            (one(repeated("[a]", count * 8)), "a")
+        ]
+    }
+
+    @Test("One forward pass: each shape costs about 4x more at 4x the size (asserted under 6x plus half a second)")
+    func linearWork() {
+        /// This thread's CPU time, not the clock on the wall, as `HFRBBCodeWriterTests.linearWork` (#1740).
+        func cpuTime() -> Duration {
+            var now = timespec()
+            clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now)
+            return .seconds(now.tv_sec) + .nanoseconds(now.tv_nsec)
+        }
+        func time(_ prefill: String, _ selection: String) -> Duration {
+            var best = Duration.seconds(1_000)
+            for _ in 0..<2 {
+                let start = cpuTime()
+                // « gras » looks for the selection, so the whole text is read, one block or several.
+                let result = format(prefill, selection, bold: true)
+                best = min(best, cpuTime() - start)
+                #expect(result == prefill)
+            }
+            return best
+        }
+        for (small, large) in zip(Self.shapes(1_000), Self.shapes(4_000)) {
+            let smallTime = time(small.prefill, small.selection), largeTime = time(large.prefill, large.selection)
+            #expect(largeTime < smallTime * 6 + .milliseconds(500), "\(large.prefill.prefix(40))… \(smallTime) then \(largeTime)")
+        }
+    }
 }

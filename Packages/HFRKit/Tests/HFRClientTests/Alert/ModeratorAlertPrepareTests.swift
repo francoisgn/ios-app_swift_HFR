@@ -107,6 +107,16 @@ struct ModeratorAlertPrepareTests {
         let outcome = await ModeratorAlertHarness.run(page: ModeratorAlertHarness.fragment(Self.alertForm(token: "")))
         #expect(outcome.error == .notLoggedIn)
         #expect(outcome.hashChecks.isEmpty)
+        // The only sign is the form's empty token: the flow itself drops the confirmed check (#820).
+        #expect(outcome.clearedChecks == 1)
+    }
+
+    @Test("HFR's stale-session page has no form, and drops the confirmed check all the same (#820)")
+    func staleSession() async throws {
+        let page = try Capture.response("R70a-home-stale-session", url: ModeratorAlertHarness.link)
+        let outcome = await ModeratorAlertHarness.run(page: .success(page))
+        #expect(outcome.error == .formUnavailable(message: "Identifiants invalides !"))
+        #expect(outcome.clearedChecks == 1)
     }
 
     @Test("A form without the raison textarea is not the alert form")

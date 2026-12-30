@@ -26,6 +26,20 @@ struct TopicSearchFlowTests {
         return (result, await session.requests)
     }
 
+    /// #820: the search runs in the account session, so its answer tells whether the session is gone.
+    @Test("A logged-out answer drops the session's confirmed check; a match, no match or a refusal keeps it", arguments: [
+        ("W17c-mp-reply-logged-out-rejected", 1), ("R70a-home-stale-session", 1), ("R52b-transsearch-no-match", 0),
+        ("W17b-mp-reply-bad-token-rejected", 0), ("R52a", 0)
+    ])
+    func loggedOutDropsTheCheck(file: String, cleared: Int) async throws {
+        let url = try #require(URL(string: try Capture.meta("R52b").url))
+        let reply = file == "R52a" ? try Self.redirect(to: try Self.capturedLocation()) : try Capture.response(file, url: url)
+        let session = ScriptedFlagSession([.success(reply)], hashCheck: "REDACTED")
+        _ = try? await TopicSearchFlow().search(Self.query, through: session)
+        #expect(await session.requests.count == 1)
+        #expect(await session.clearedChecks == cleared)
+    }
+
     /// `R52a` as HFR answered it: 302 and its `Location`, no body.
     static func redirect(to location: String) throws -> HTTPResponse {
         let meta = try Capture.meta("R52a")

@@ -62,6 +62,19 @@ import Testing
         #expect(posting.text.components(separatedBy: "WriteAnswer.classify(").count == 2, "only the synchronous wrapper classifies")
     }
 
+    /// #820: a page read with the account's session goes through `AccountPageTransport`, which closes the confirmed-check
+    /// window on a logged-out answer. The sends that remain are the writes' (`WriteExchange`, read by `WriteAnswer.read`), the
+    /// fenced send they share, and `TopicFlagFlow.favoriteLink`, a gated write's own read whose failure drops the check.
+    @Test func everyAccountReadIsWatched() throws {
+        for file in try files(but: ["Posting/PostingSession.swift", "Flags/TopicFlagFlow.swift"]) {
+            #expect(!file.text.contains("session.send("), "\(file.name) reads a page unwatched: use AccountPageTransport")
+            #expect(
+                !file.text.contains("session.perform(") || file.name.hasSuffix("Session/AccountPageTransport.swift"),
+                "\(file.name) reads a page unwatched: use AccountPageTransport"
+            )
+        }
+    }
+
     /// `TopicFlagFlow.favoriteLink` keeps its own switch: it is a read before the write, whose failures are all `network`.
     @Test func theFencedSendIsSwitchedOnceForWrites() throws {
         for file in try files(but: ["Posting/PostingSession.swift", "Flags/TopicFlagFlow.swift"]) {

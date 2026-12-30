@@ -153,6 +153,14 @@ class Boards(unittest.TestCase):
             states = [generate.state(l)[1] for l in generate.M5 if not generate.done(l)]
         self.assertFalse(any(x.startswith("⏸️") for x in states))
 
+    def test_a_lot_closed_not_planned_is_never_offered_for_triage(self):
+        lot = sorted(generate.M5)[0]
+        n = generate.rows[lot]["issue"]
+        st = sync_state.build([issue(n, "closed") | {"state_reason": "not_planned"}], [], [])
+        self.assertEqual((st["dropped"], st["closed"]), ([n], []))
+        with mock.patch.multiple(generate, PRS={}, CLAIMED=set(), CLOSED=set(), CAPTURE={}, ON_HOLD=set(), READY=set(), DROPPED={n}):
+            self.assertEqual(generate.state(lot), ("todo", "🚫 closed, not planned"))
+
     def test_closed_m5_lot_labelled_ready_is_not_advertised_as_ready(self):
         lot = "LOT-175"
         issue = generate.rows[lot]["issue"]
@@ -196,12 +204,33 @@ class Boards(unittest.TestCase):
         self.assertNotIn(f"{lot} #{n}", outs[1])
         self.assertNotIn(f"{lot} #{n}", outs[2])
 
-    def test_unblocked_helper_knows_m5_and_skips_it_while_closed(self):
-        import subprocess, sys, pathlib
-        root = pathlib.Path(generate.__file__).parent
-        out = subprocess.run([sys.executable, str(root / "unblocked.py"), "LOT-084"], capture_output=True, text=True, cwd=root)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertNotIn("[M5]", out.stdout)
+    def test_unblocked_helper_skips_m5_only_while_closed_and_keeps_an_on_hold_m5_lot_held(self):
+        import os
+        import tempfile
+        lot, dep = next((l, generate.deps(generate.rows[l])[0]) for l in sorted(generate.M5) if len(generate.deps(generate.rows[l])) == 1)
+        n, dn = generate.rows[lot]["issue"], generate.rows[dep]["issue"]
+        root = Path(generate.__file__).parent
+        base = {"closed": [dn], "ready": [], "claimed": [], "external": [], "prs": {}, "merged_pr": {}, "capture": {}}
+        closed_lock = "import m5, runpy, sys; m5.M5_OPEN = False; sys.argv = ['x', sys.argv[1]]; runpy.run_path('unblocked.py')"
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "state.json"
+            outs = []
+            for hold, cmd in (([], ["unblocked.py"]), ([n], ["unblocked.py"]), ([], ["-c", closed_lock])):
+                f.write_text(json.dumps({**base, "on_hold": hold}))
+                r = subprocess.run([sys.executable, *cmd, dep], capture_output=True, text=True, cwd=root,
+                                   env={**os.environ, "ROADMAP_STATE": str(f)})
+                self.assertEqual(r.returncode, 0, r.stderr)
+                outs.append(r.stdout)
+        self.assertIn(f"{lot} #{n} [M5]", outs[0])
+        self.assertNotIn(f"{lot} #{n}", outs[1])  # the operator keeps it on hold: its label, not the lock
+        self.assertNotIn(f"{lot} #{n}", outs[2])
+
+    def test_m5_is_open_and_an_on_hold_m5_lot_is_still_shown_on_hold(self):
+        self.assertIs(m5.M5_OPEN, True)  # operator, 2026-12-29 (#1036)
+        lot = sorted(generate.M5)[0]
+        n = generate.rows[lot]["issue"]
+        with mock.patch.multiple(generate, PRS={}, CLAIMED=set(), CLOSED=set(), CAPTURE={}, ON_HOLD={n}, READY=set()):
+            self.assertEqual(generate.state(lot), ("todo", "⏸️ on hold (decision)"))
 
     def _closed_m5_assertions(self):
         self.assertTrue(all(m in ("M1", "M2", "M3", "M4") for m, _ in m5.FOLLOWUPS.values()))  # not lots: never M5-only
@@ -231,7 +260,10 @@ class ThisRepository(unittest.TestCase):
                 text = "".join((Path(d) / n).read_text(encoding="utf-8") for n in ("post-mvp.md", "m1-132.md"))
                 self.assertIn(f"[#{post}](https://github.com/{self.HERE}/issues/{post})", text)
                 self.assertIn(f"[#132](https://github.com/{self.HERE}/issues/132)", text)  # the MVP board, ezzz/HFRnow#166
-                self.assertIn(f"[#281](https://github.com/{self.HERE}/issues/281)", text)  # the orchestrator's state, ezzz/HFRnow#368
+                # The shared state is the open sync issue, which rotates: a search, never a closed thread (#1213).
+                self.assertIn(f"(https://github.com/{self.HERE}/issues?q=is%3Aissue+is%3Aopen+%22Sessions+sync%22)", text)
+                self.assertNotIn("#281", text)
+                self.assertNotIn("cloud/orch", text)
                 self.assertIn(f"#{lot_001}", text)
                 self.assertIn(f"https://github.com/{self.HERE}/blob/dev-swift/AGENTS.md", text)
                 self.assertIn(f"https://raw.githubusercontent.com/{self.HERE}/dev-swift/docs/assets/", text)
@@ -239,6 +271,12 @@ class ThisRepository(unittest.TestCase):
                 # An ezzz/HFRnow link left on a board is a dated citation, written as one.
                 for label in re.findall(rf"\[([^\]]*)\]\(https://github\.com/{self.OLD}/", text):
                     self.assertTrue(label.startswith(f"{self.OLD}#"), label)
+
+    def test_weekly_deck_organisation_names_the_sync_issue(self):
+        import build
+        cloud = next(text for _, title, text in build.ORCH if title == "Orchestrateur dans le cloud")
+        self.assertIn("Sessions sync", cloud)
+        self.assertNotIn("#281", cloud)
 
     def test_render_default_board_is_the_post_mvp_issue_of_this_repository(self):
         # render.py writes on import and takes the output directory after the board number: read the default in its source
@@ -719,7 +757,19 @@ class Hygiene(unittest.TestCase):
         lots = lots_from_md.parse("## M5 · UX evolutions\n\n" + HEAD + md_row("001", 1, module="App"))
         actions, reports = hygiene.analyze([issue(1, labels=["status: on-hold"])], [], lots, {}, NOW)
         self.assertEqual(actions, [])
-        self.assertTrue(any("M5 is open" in r and "LOT-001 #1" in r for r in reports))
+        kept = next(r for r in reports if "M5 is open" in r and "LOT-001 #1" in r)
+        self.assertIn("operator", kept)  # a decision holds them: the report never asks to move them
+        self.assertNotIn("moves them", kept)
+
+    def test_an_m5_lot_kept_on_hold_is_never_moved_now_that_m5_is_open(self):
+        """The lock is off (the committed `m5.M5_OPEN`): the operator's `status: on-hold` alone holds the issue."""
+        lots = lots_from_md.parse("## M5 · UX evolutions\n\n" + HEAD + md_row("001", 1) + md_row("002", 2, deps="001", module="App"))
+        pulls = [pr(10, body="Closes #1", merged_at="2026-10-30T00:00:00Z"), pr(11, body="Closes #2", state="open")]
+        for kept in (["status: on-hold"], ["status: on-hold", "status: blocked"]):
+            issues = [issue(1, "closed"), issue(2, labels=kept, body="### Blocked by\n\n#1\n")]
+            actions, reports = hygiene.analyze(issues, pulls, lots, {}, NOW)
+            self.assertEqual(actions, [], kept)
+            self.assertIn("#2: `status: on-hold` but PR #11 cites it", "\n".join(reports))
 
     def test_blocked_by_section_is_read_like_the_harness_check(self):
         b = hygiene.blockers_of
@@ -954,6 +1004,11 @@ class ClassifyBlocked(unittest.TestCase):
             rows = self.run_it([issue(1, "closed"), issue(2, labels=["status: blocked"], body="### Blocked by\n\n" + line + "\n")])
             self.assertEqual(rows[2]["outcome"], "ready", line)  # LOT-002 waits on LOT-001; generated lines and bare refs say nothing more
 
+    def test_classify_never_proposes_a_status_for_an_issue_a_decision_holds(self):
+        for held in ("status: on-hold", "status: needs-decision"):
+            rows = self.run_it([issue(1, "closed"), issue(2, labels=["status: blocked", held], body="### Blocked by\n\n#1\n")])
+            self.assertNotIn(2, rows, held)
+
     @mock.patch.object(m5, "M5_OPEN", False)
     def test_m5_items_are_on_hold_with_the_decision_and_the_plan_says_what_to_write(self):
         import classify_blocked
@@ -965,6 +1020,109 @@ class ClassifyBlocked(unittest.TestCase):
         self.assertIn("M5_OPEN", plan[0]["decision"]["sentence"])
         md = classify_blocked.markdown(list(rows.values()))
         self.assertIn("`on-hold` 1", md)
+
+
+class ClassifyKeepsEveryBlocker(unittest.TestCase):
+    """#1214: the dry-run plan keeps every unresolved blocker and writes references that stay true once pasted."""
+
+    U = "https://github.com/francoisgn/ios-app_swift_HFR/issues/1007"
+    FOOTER = "\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n"
+
+    def rows(self, *issues):
+        import classify_blocked
+        return {r["issue"]: r for r in classify_blocked.classify(list(issues), [], [], {}, {})}
+
+    def test_an_unmapped_number_under_depends_on_keeps_the_issue_blocked(self):
+        for deps in ("- #28\n", "- #255\n- #28\n"):
+            row = self.rows(issue(70, labels=["status: blocked"], body=COPY + "### Depends on\n\n" + deps), issue(220, "closed"))[70]
+            self.assertEqual((row["outcome"], row.get("blocked_by")), ("blocked", ["ezzz/HFRnow#28"]), deps)
+
+    def test_a_descriptive_link_of_an_issue_read_by_hand_is_never_dropped(self):
+        line = f"[the operator picks the signing team]({self.U})"
+        body = f"### Blocked by\n\n- {line}\n" + self.FOOTER
+        kept = line + " #1007"
+        row = self.rows(issue(74, labels=["status: blocked"], body=body), issue(1007, "closed"))[74]  # 74 is in NOTES
+        self.assertEqual(row["outcome"], "needs-decision")
+        self.assertIn(kept, row["question"])
+        self.assertNotIn("Generated by", row["question"])
+        row = self.rows(issue(74, labels=["status: blocked"], body=body), issue(1007))[74]
+        self.assertEqual((row["outcome"], row["blocked_by"]), ("blocked", ["#1007", kept]))
+
+    def test_the_question_of_an_asked_issue_keeps_the_line(self):
+        line = f"[the operator's call]({self.U}#issuecomment-1)"
+        for n in (227, 282, 449):  # ASK; 227 is in NOTES too
+            row = self.rows(issue(n, labels=["status: blocked"], body=f"### Blocked by\n\n- {line}\n" + self.FOOTER))[n]
+            self.assertEqual(row["outcome"], "needs-decision", n)
+            self.assertIn(line, row["question"], n)
+            self.assertNotIn("Generated by", row["question"], n)
+
+    def test_a_plain_line_of_an_issue_read_by_hand_is_never_dropped(self):
+        for line in ("The operator's go on the new process", "other/repo#3"):
+            body = f"### Blocked by\n\n- #220\n- {line}\n" + self.FOOTER
+            issues = [issue(271, labels=["status: blocked"], body=body), issue(220, "closed"), issue(262, "closed")]
+            row = self.rows(*issues)[271]  # 271 is in EXTRA_REFS
+            self.assertEqual(row["outcome"], "needs-decision", line)
+            self.assertIn(line, row["question"])
+            row = self.rows(issues[0], issue(220), issues[2])[271]
+            self.assertEqual((row["outcome"], row["blocked_by"]), ("blocked", ["#220", line]))
+
+    def test_a_note_that_names_a_ref_hides_no_unmapped_number_and_no_url(self):
+        for line in ("#220 (LOT-057, ezzz/HFRnow#28)", "#220 (see #12, https://example.com/decision)"):
+            body = f"### Blocked by\n\n- #220\n- {line}\n"
+            for n in (70, 271):  # 271 is read by hand
+                issues = [issue(n, labels=["status: blocked"], body=body)] + [issue(x, "closed") for x in (12, 220, 262)]
+                row = self.rows(*issues)[n]
+                self.assertEqual(row["outcome"], "needs-decision", (n, line))
+                self.assertIn(line, row["question"], (n, line))
+
+    def test_a_number_under_both_sections_is_written_once(self):
+        body = COPY + "### Blocked by\n\n- #28\n\n### Depends on\n\n- #28\n"
+        self.assertEqual(self.rows(issue(70, labels=["status: blocked"], body=body))[70]["blocked_by"], ["ezzz/HFRnow#28"])
+
+    def test_the_depends_on_of_a_lot_is_its_row_of_lots_json(self):
+        import classify_blocked
+        lots = [{"lot": "LOT-900", "issue": 70, "deps": "—", "module": "HFRClient", "diff": "easy", "sec": "x", "sub": None,
+                 "scope": "x", "star": False, "model": "x", "audit": "x", "prio": "—"}]
+        body = "### Depends on\n\n- ezzz/HFRnow#28\n\n### Blocked by\n\n- #220\n"
+        issues = [issue(70, labels=["status: blocked"], body=body), issue(220, "closed")]
+        row, = classify_blocked.classify(issues, [], lots, {}, {})
+        self.assertEqual(row["outcome"], "ready")
+
+    def test_the_table_names_each_blocker_with_its_title(self):
+        import classify_blocked
+        rows = self.rows(issue(1), issue(70, labels=["status: blocked"], body="### Blocked by\n\n- #1\n"))
+        self.assertIn(f"{issue_refs.REPO}#1 (t1)", classify_blocked.markdown(list(rows.values())))
+
+    def test_the_sweep_does_not_read_the_attribution_footer_as_a_blocker(self):
+        body = "### Blocked by\n\n- #220\n" + self.FOOTER
+        self.assertEqual(hygiene.blockers_of(body), ["#220"])
+        issues = [issue(70, labels=["status: blocked"], body=body), issue(220, "closed")]
+        actions, _ = hygiene.analyze(issues, [pr(910, body="Closes #220", merged_at="2026-10-30T00:00:00Z")], [], {}, NOW)
+        self.assertEqual([a["issue"] for a in actions if a["kind"] == "unblock"], [70])
+        self.assertIsNone(hygiene.blockers_of("### Blocked by\n" + self.FOOTER))  # a footer alone names no blocker
+
+    def test_a_copy_with_lone_carriage_returns_is_still_a_copy(self):
+        body = ("New text.\n\n" + COPY + "### Blocked by\n\n- #255\n").replace("\n", "\r")
+        self.assertTrue(issue_refs.copied(body))
+        issues = [issue(271, labels=["status: blocked"], body=body), issue(220, "closed")]
+        actions, _ = hygiene.analyze(issues, [pr(1520, body="Closes #220", merged_at="2026-10-30T00:00:00Z")], [], {}, NOW)
+        self.assertEqual([a for a in actions if a["kind"] == "unblock"], [])
+
+    def test_the_plan_and_the_table_write_qualified_references(self):
+        import classify_blocked
+        repo = issue_refs.REPO
+        rows = self.rows(issue(1), issue(70, labels=["status: blocked"], body="### Blocked by\n\n- #1 and the operator's go\n"),
+                         issue(262, labels=["status: blocked"]), issue(282, labels=["status: blocked"]))
+        plan = {p["issue"]: p for p in classify_blocked.plan(list(rows.values()))}
+        self.assertEqual(plan[70]["blocked_by"], [f"{repo}#1", f"{repo}#1 and the operator's go"])
+        self.assertIn(f"({repo}#261)", plan[262]["decision"]["sentence"])
+        self.assertIn(f"{repo}#282", plan[282]["question"])
+        md = classify_blocked.markdown(list(rows.values()))
+        for text in (md, json.dumps(plan)):
+            self.assertIsNone(re.search(r"(?<![\w/])#\d", text), text)
+        # pasted below a copy notice, the lines still name the same issues
+        pasted = COPY + "### Blocked by\n\n" + "".join(f"- {x}\n" for x in plan[70]["blocked_by"])
+        self.assertEqual(hygiene.blockers_of(pasted), ["#1", "#1 and the operator's go"])
 
 
 class ProgressSlide(unittest.TestCase):

@@ -18,20 +18,29 @@ public enum PrivateMessageListParser {
     ///   - pageURL: The URL the page was served from, as for `TopicListParser.parse`.
     /// - Throws: `.notAuthenticated` for the `.hop` message HFR serves to a logged-out request, `.maintenance` and
     ///   `.malformed` as `TopicListParser`; `.malformed` too when the page is a list of another category.
-    ///   A `.notAuthenticated` on a page after the first is not proof of a lost session (the page may be past the end after a
-    ///   deletion, never captured): callers confirm on page 1 before clearing a session.
+    ///   A page past the last one is not such a message: HFR serves an ordinary list page without rows (`R96a`), parsed as an
+    ///   empty page, so `.notAuthenticated` is a login wall on every page. It is still not proof of an expired session: callers
+    ///   re-check the session with `SessionRefreshFlow` before clearing it.
     public static func parse(_ html: String, pageURL: String) throws(ListPageFailure) -> PrivateMessageListPage {
+        try parseRows(html, pageURL: pageURL).page
+    }
+
+    /// `parse`, with the row each thread was read from, in the same order, for what the models do not keep.
+    static func parseRows(
+        _ html: String, pageURL: String
+    ) throws(ListPageFailure) -> (page: PrivateMessageListPage, rows: [ParsedTopicRow]) {
         let parsed = try TopicListParser.parseRows(html, pageURL: pageURL)
         // Whatever the URL, a message page in answer to the MP list is the login wall: an empty mailbox keeps its list body (R13c).
         if let notice = parsed.page.notice { throw .notAuthenticated(notice) }
         guard parsed.page.categoryID == .privateMessages else {
             throw .malformed("not the private messages list (category \(parsed.page.categoryID?.queryValue ?? "unknown"))")
         }
-        return PrivateMessageListPage(
+        let page = PrivateMessageListPage(
             threads: parsed.rows.map(thread(from:)),
             navigation: parsed.page.navigation,
             newMessagePath: parsed.page.newTopicPath
         )
+        return (page, parsed.rows)
     }
 
     // MARK: - Rows

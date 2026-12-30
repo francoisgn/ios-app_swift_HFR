@@ -72,13 +72,6 @@ struct ReaderMessage: Equatable, Sendable, Identifiable {
     /// Unique on a page: the continuation block repeats the previous page's last number.
     var id: String { isContinuation ? "continuation-\(numreponse)" : "t\(numreponse)" }
 
-    /// The quotes of `content`, read once when the page is built so the builder stays string work. Only a backend failure
-    /// throws; the message is then shown without quote styling rather than failing the page.
-    static func quotes(of content: MessageContent) -> [MessageQuote] {
-        guard content.html.contains("<table") else { return [] }
-        return (try? MessageQuoteAnalyzer.quotes(inContentHTML: content.html)) ?? []
-    }
-
     /// The cards of `content`, read once when the page is built. Only a backend failure throws; the message is then shown
     /// with its links alone rather than failing the page.
     static func videoCards(of content: MessageContent) -> [YouTubeVideoLink] {

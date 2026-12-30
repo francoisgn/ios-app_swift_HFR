@@ -45,7 +45,8 @@ struct LiveTopicPageSource: TopicPageSource {
             switch target.source {
             case .topic(let topic):
                 if let numreponse = target.numreponse {
-                    // `forum2.php?…&page=1&numreponse=M`: HFR redirects to the page holding M (R25); the final URL gives it.
+                    // `forum2.php?…&page=1&numreponse=M`: a public topic redirects to the page holding M (R25); `cat=prive` is
+                    // served in place at this URL (R1315c), and the parser reads the page from its pager.
                     if Task.isCancelled { throw .cancelled }
                     let request = try HFREndpoint.topicPage(topic: topic, page: 1, numreponse: numreponse)
                     return RawPage(response: try await session.send(request))
@@ -92,7 +93,7 @@ struct LiveTopicPageSource: TopicPageSource {
                     editNote: block.editNote,
                     quotedByCount: block.quotedByCount,
                     content: content,
-                    quotes: ReaderMessage.quotes(of: content),
+                    quotes: content.quotes,
                     videoCards: ReaderMessage.videoCards(of: content),
                     actions: hasActions ? actionSets[index] : MessageActions(),
                     quotedByURL: block.quotedByURL
