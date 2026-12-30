@@ -61,18 +61,56 @@ enum AboutTopicLink: CaseIterable, Hashable, Sendable {
 }
 
 // Port of SuperHFRplus/Assets/HTML/credits.html (the "Mentions légales" contact block, `:7-12`) @ 87fe0d1c. Differences: a
-// section of the About screen instead of a static page; the forum contact only, the topic opened in the reader (LOT-159,
-// operator decisions of 2026-11-24 on #249: no private contact).
-/// « Nous contacter » (LOT-159, guideline 1.2 "published contact information"): legacy's sentence and its forum contact.
-enum AboutContact {
-    /// Legacy's sentence above the contact (`credits.html:9`, accents fixed). The product name in it ("HFR+", legacy's) is the
-    /// operator's call.
-    static let notice = "HFR+ n'est pas développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toutes "
-        + "questions, soucis, bugs, tu peux nous contacter :"
-    /// Legacy's row title (`credits.html:12`).
-    static let forumTitle = "Sur le forum : Topic Unique"
-    /// The topic it opens: the app's topic, legacy's link (`credits.html:12`) in the id form of `AboutTopicLink`.
-    static let forumTopic = AboutTopicLink.superHFRPlus
+// section of the About screen instead of a static page; the sentence names this app; the contacts are HFR β's own address and
+// repository, not the topic of Super HFR+ (operator, 2026-12-29, #1128, which replaces LOT-159 D1).
+/// « Nous contacter » (LOT-159, guideline 1.2 "published contact information"): who makes the app, and the ways to reach them.
+/// Neither needs a forum account.
+enum AboutContact: CaseIterable, Hashable, Sendable {
+    case mail
+    case repository
+
+    /// Legacy's sentence above the contact (`credits.html:9`), for this app.
+    static let notice = "HFR β n'est pas développé par l'équipe du site hardware.fr, mais de manière bénévole. Pour toute "
+        + "question, souci ou bug, tu peux nous contacter :"
+
+    /// Row title. The address is in it, so it can be read on a device with no mail app.
+    var title: String {
+        switch self {
+        case .mail: "hfr@francois-g.com"
+        case .repository: "Projet sur GitHub"
+        }
+    }
+
+    /// What VoiceOver adds after the title: an address alone does not say what a tap does.
+    var hint: String {
+        switch self {
+        case .mail: "Écrit un e-mail"
+        case .repository: "Ouvre la page du projet"
+        }
+    }
+
+    /// SF Symbol of the row.
+    var symbol: String {
+        switch self {
+        case .mail: "envelope"
+        case .repository: "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    /// What the row opens.
+    var address: String {
+        switch self {
+        case .mail: "mailto:hfr@francois-g.com"
+        case .repository: "https://github.com/francoisgn/ios-app_swift_HFR"
+        }
+    }
+
+    /// What a tap on the row does: the mail app for the address, the « Navigateur par défaut » setting for the repository.
+    func action(defaultBrowser: Bool) -> WebLinkAction {
+        guard let url = URL(string: address) else { return .ignored }
+        // `openURL` hands `mailto:` to the mail app; the in-app browser cannot open it.
+        return self == .mail ? .defaultBrowser(url) : WebLinkAction(url: url, defaultBrowser: defaultBrowser)
+    }
 }
 
 // Port of HFRswift/Swift/AppSettingsView.swift (aboutSection, appVersion) @ 87fe0d1c. Differences: the topic links and their
@@ -93,11 +131,6 @@ final class AboutModel {
         renderOptions: @escaping @Sendable () -> ReaderRenderOptions = { ReaderRenderOptions() }
     ) {
         readerSlot = ReaderSlot(topicPages: topicPages, renderOptions: renderOptions)
-    }
-
-    /// « Sur le forum : Topic Unique »: opens the app's topic in the reader (LOT-159).
-    func openForumContact() {
-        selected = AboutContact.forumTopic
     }
 
     /// The reader of `link`: the same model while the link stays selected, so a rotation does not reload the page. Nil when the

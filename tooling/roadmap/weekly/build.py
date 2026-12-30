@@ -105,7 +105,7 @@ LOT_FR = {
 }
 # Slide 10, organisation (edit when it changes; describe functions, never people)
 ORCH = [
-    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; sa mémoire est une issue du dépôt (#281)."),
+    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; l'état partagé des sessions est dans l'issue « Sessions sync » du dépôt."),
     ('laptop', "Sessions Mac sans surveillance", "Captures par lots, un PR à la fois avec contrôle de fuite, et vérifications d'appareil."),
     ('archive', "Archive du miroir", "Commits miroités chaque heure, issues, PR et revues archivées chaque jour."),
     ('phone', "Piste de l'app courante", "L'iPhone Duo et les retours de bêta passent d'abord par l'app courante, puis dans Swift."),

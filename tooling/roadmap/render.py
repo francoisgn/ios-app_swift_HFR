@@ -207,7 +207,7 @@ _Snapshot {DATE}._
 
 ### Owner / session
 
-The core orchestrator is `cloud/orch`; its live state and directive are on [#281]({ISSUES}/281). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
+The core orchestrator is `cloud/beta-orch`; who does what is in the open [`[SwiftHFR] Sessions sync` issue]({ISSUES}?q=is%3Aissue+is%3Aopen+%22Sessions+sync%22). The board is rendered by `cloud/docs-steward` with `tooling/roadmap/render.py`. Mac captures and checks wait for the maintainer's Mac.
 '''
 (OUT/'m1-132.md').write_text(m1,encoding='utf-8')
 print(len(post),len(m1))

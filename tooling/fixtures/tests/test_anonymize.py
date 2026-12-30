@@ -1509,7 +1509,7 @@ class PositionTests(unittest.TestCase):
         # Operator-local list (never committed): names seen only in public prose or titles, even short ones.
         cfg = A.Config(pseudos=[REAL1], extra_pseudos=["Zed", "Oxo"])
         out = A.Anonymizer(cfg).anonymize('<a class="cCatTopic" href="/hfr/x/zed-sujet_1_1.htm">[MAJ / Zed] Oxo</a>')
-        self.assertEqual(out, '<a class="cCatTopic" href="/hfr/x/user2-sujet_1_1.htm">[MAJ / user2] user3</a>')
+        self.assertEqual(out, '<a class="cCatTopic" href="/hfr/x/user3-sujet_1_1.htm">[MAJ / user3] user4</a>')
 
     def test_name_known_from_another_file(self):
         html = '<div id="para1"><p>Salut Quintette, ta photo</p></div>'
@@ -1699,7 +1699,7 @@ class CliTests(unittest.TestCase):
             with open(dst, encoding="utf-8") as fh:
                 out = fh.read()
             self.assertIn('href="/hfr/A/B/user1-cours-2018-sujet_1_1.htm">[user1] colo en cours<', out)
-            self.assertIn('href="/hfr/A/B/user2-photos-sujet_2_1.htm">user2 photos<', out)
+            self.assertIn('href="/hfr/A/B/user3-photos-sujet_2_1.htm">user3 photos<', out)
 
 
 class PrivateFormCopyTests(unittest.TestCase):
