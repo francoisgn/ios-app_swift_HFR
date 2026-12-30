@@ -15,7 +15,8 @@ public struct TopicPageMetadata: Sendable, Hashable, CustomStringConvertible, Cu
     public var topicID: TopicID?
     /// Title of the topic, trimmed; empty when the page has none (for instance a private conversation deleted by its owner).
     public var title: String
-    /// Page the URL asks for (1 when the URL names none). Taken from the URL only, like legacy: it can exceed `maxPage`.
+    /// Page shown: the one the URL names (1 when it names none), like legacy. When the URL names a message (`numreponse=M`),
+    /// the pager's instead (see `TopicPageMetadataParser.parse(html:pageURL:)`). It can exceed `maxPage`.
     public var currentPage: Int
     /// Number of pages: the highest page number of the pager, or 1 when the page has no pager (single page topic).
     public var maxPage: Int

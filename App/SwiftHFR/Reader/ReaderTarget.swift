@@ -24,8 +24,9 @@ struct ReaderTarget: Hashable, Sendable {
     var page: Int
     /// Message number to scroll to once the page is shown (the `#t<numreponse>` anchor), nil for the top.
     var anchor: Int?
-    /// The message of a `numreponse=M` link (bookmarks, AQ, permalinks): HFR picks the page that holds it and redirects
-    /// there (`R25`), so the link's `page=` is not that page and `page` is only a placeholder (issue #106).
+    /// The message of a `numreponse=M` link (bookmarks, AQ, permalinks): HFR picks the page that holds it, so the link's
+    /// `page=` is not that page and `page` is only a placeholder (issue #106). A public topic redirects to that page (`R25`);
+    /// a private conversation is served in place, and its page is read from the pager (`R1315c`).
     var numreponse: Int?
     /// The URL HFR served the shown page of this topic at (`ReaderPage.pageURL`): another page is asked for at its canonical path
     /// rather than through `forum2.php` and its redirects (#1394; the engine checks it, `HFREndpoint.topicPage(topic:page:servedAt:)`).

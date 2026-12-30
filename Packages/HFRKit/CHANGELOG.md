@@ -54,6 +54,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   from the device every blocked pseudo, bookmark and flag the new thread lacked. `MPStorageSyncCopy.basePost` names the
   thread the base was read from; with another thread, or none recorded, the new `MPStorageMerge.rebase` moves the local
   edits: both sides' items are kept, and what was removed here stays removed (#1203, upstream).
+- `TopicPageMetadataParser` (and `TopicPageParser`): when `pageURL` names a message (`numreponse=M`), `currentPage` is the
+  pager's bold page (the highest number + 1 when none is bold, 1 without a pager), no longer the URL's: HFR serves a private conversation in place, so a link to a
+  message of a later page showed page 1 as current (#1224, upstream).
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
 - The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:

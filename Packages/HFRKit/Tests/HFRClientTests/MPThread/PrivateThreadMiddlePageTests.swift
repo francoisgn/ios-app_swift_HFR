@@ -35,8 +35,8 @@ struct PrivateThreadMiddlePageTests {
         }
     }
 
-    /// The parser takes the current page from the URL, so the body's own page is read from its pager: HFR prints the current
-    /// page in `<b>` after a link to the one before.
+    /// A « Page numéro… » URL names no message, so the parser takes the current page from it; the body's pager agrees: HFR
+    /// prints the current page in `<b>` after a link to the one before.
     @Test("Each page is the page asked for: its pager marks it current, 4 pages, the conversation's identity")
     func metadataNamesThePage() throws {
         for capture in Self.pages {
@@ -90,5 +90,14 @@ struct PrivateThreadMiddlePageTests {
         #expect(meta.status == 200)
         #expect(meta.redirects?.isEmpty ?? true)
         #expect(meta.finalURL == meta.url)
+    }
+
+    /// #736: HFR serves page 3 at a URL that still says `page=1` (`R1315c`; its body repeats `R1315b`), so the current page
+    /// is the pager's bold one.
+    @Test("R1315b's body at R1315c's page=1&numreponse URL is page 3 of 4")
+    func messageLinkShowsThePageHoldingIt() throws {
+        let url = try Capture.meta("R1315c").url
+        let page = try TopicPageMetadataParser.parse(html: Capture.page(Self.pages[1].file), pageURL: url)
+        #expect((page.currentPage, page.maxPage) == (3, 4))
     }
 }
