@@ -62,18 +62,22 @@ public actor MPStorageSync {
     /// first, then the MP list. Found, its document becomes the copy's base (unless local edits wait, which keep theirs, or
     /// the device's document came from another thread: it then waits as edits, `carryOver(_:to:)`); not found, `lastSearch`
     /// is `now`. A search that stops at its limit throws `searchLimitReached` and dates `lastSearch` too (the next start
-    /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`.
+    /// waits `searchInterval`), but stores no thread and does not count as "not found" for `create`. A document without a `0.1`
+    /// entry leaves what the device holds and `lastSync` as they are (#1219): still `.found`, and the next `sync` fails.
     public func detect(now: Date) async throws(MPStorageSyncError) -> MPStorageDetection {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performDetect(now: now) }
     }
 
     /// Reads the forum copy and writes the local edits, merged (LOT-052). See the type's rules.
+    /// - Throws: `transport(.document(.noWritableEntry))` when the thread's document has no `0.1` entry and the device holds
+    ///   one, edited or not: the device keeps what it holds, and unites it with the next document that has an entry, the same
+    ///   thread's or a new one's (#1219).
     public func sync(now: Date) async throws(MPStorageSyncError) -> MPStorageSyncOutcome {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performSync(now: now) }
     }
 
     /// Creates the storage thread (the member agreed), unless one exists, then writes the pending edits if any: a new thread
-    /// also gets the document the device held.
+    /// also gets the document the device held. Throws as `sync` does when the thread that exists has no `0.1` entry.
     public func create(now: Date) async throws(MPStorageSyncError) {
         try await serialized { sync throws(MPStorageSyncError) in try await sync.performCreate(now: now) }
     }
@@ -99,7 +103,12 @@ public actor MPStorageSync {
                 notFoundAt = now
                 return .notFound
             }
-            adopt(snapshot, into: &copy, now: now)
+            if Self.refuses(snapshot, for: copy) {
+                // The thread is there, and the next `sync` says what is wrong with it.
+                Self.distrustBase(of: &copy)
+            } else {
+                adopt(snapshot, into: &copy, now: now)
+            }
             try await persistence.save(copy)
             return .found
         } catch {
@@ -116,6 +125,7 @@ public actor MPStorageSync {
                 try await persistence.save(copy)
                 return .noThread
             }
+            guard !Self.refuses(snapshot, for: copy) else { throw .transport(.document(.noWritableEntry)) }
             var wrote = false
             Self.carryOver(&copy, to: snapshot.location.post)
             if let pendingText = copy.pending {
@@ -165,6 +175,7 @@ public actor MPStorageSync {
             }
             copy.post = snapshot.location.post
             copy.lastSearch = nil
+            guard !Self.refuses(snapshot, for: copy) else { throw .transport(.document(.noWritableEntry)) }
             adopt(snapshot, into: &copy, now: now)
             try await persistence.save(copy)
         } catch {
@@ -247,14 +258,31 @@ public actor MPStorageSync {
     /// (`MPStorageMerge.rebase`), which keeps the items of both sides. The base stays until then: it tells what was removed
     /// here, and its thread may come back. A base without a `0.1` entry holds nothing to carry, and could never be written.
     private static func carryOver(_ copy: inout MPStorageSyncCopy, to post: Int) {
-        guard copy.basePost != post, copy.pending == nil, let base = copy.base,
-              (try? decode(base))?.writableEntryIndex != nil
-        else { return }
-        copy.pending = base
+        guard copy.basePost != post, copy.pending == nil, hasWritableEntry(copy.base) else { return }
+        copy.pending = copy.base
+    }
+
+    /// Whether `text` is a document with a `0.1` entry: the only one that holds items this app shows.
+    private static func hasWritableEntry(_ text: String?) -> Bool {
+        (try? decode(text))?.writableEntryIndex != nil
+    }
+
+    /// Whether `copy` must not take the document read: it has no `0.1` entry, and the device holds one, in its base or in the
+    /// edits waiting. The device would show nothing, and a new thread could not get the items back (#1219). A device whose
+    /// copy has no entry, or that has no copy, has nothing to lose.
+    private static func refuses(_ snapshot: MPStorageSnapshot, for copy: MPStorageSyncCopy) -> Bool {
+        snapshot.document.writableEntryIndex == nil && (copy.pending != nil || hasWritableEntry(copy.base))
+    }
+
+    /// The thread lost its `0.1` entry: whoever writes one there again may never have seen the items, so the base is no
+    /// ancestor of it, and what that document lacks was not removed. Without its thread the base becomes edits at the next
+    /// sync (`carryOver`), which unites both sides, after a relaunch too (#1219). Another thread's base is not concerned.
+    private static func distrustBase(of copy: inout MPStorageSyncCopy) {
+        if copy.basePost == copy.post { copy.basePost = nil }
     }
 
     /// The forum copy read becomes the base, unless local edits wait: they were made on the stored base, which must stay
-    /// their merge base until they are written.
+    /// their merge base until they are written. Never called with a document the copy `refuses`.
     private func adopt(_ snapshot: MPStorageSnapshot, into copy: inout MPStorageSyncCopy, now: Date) {
         copy.post = snapshot.location.post
         Self.carryOver(&copy, to: snapshot.location.post)
@@ -265,10 +293,12 @@ public actor MPStorageSync {
         copy.lastSync = now
     }
 
-    /// Saves what the failed call learnt (the thread id), then gives the call's error; a failed save is reported only when
-    /// the call itself had no other error to give.
+    /// Saves what the failed call learnt (the thread id, a thread without a `0.1` entry), then gives the call's error; a failed
+    /// save is reported only when the call itself had no other error to give.
     private func failing(_ error: MPStorageSyncError, keeping copy: MPStorageSyncCopy) async -> MPStorageSyncError {
         if case .storage = error { return error }
+        var copy = copy
+        if case .transport(.document(.noWritableEntry)) = error { Self.distrustBase(of: &copy) }
         do {
             try await persistence.save(copy)
         } catch {
