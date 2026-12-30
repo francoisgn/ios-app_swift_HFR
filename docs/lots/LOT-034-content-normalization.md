@@ -131,6 +131,22 @@ Checked on the 20 LOT-003 captures (358 messages; facts in HFR-PROTOCOL §6c "LO
   `<iframe>`, `style` injections, `id`s, unknown classes, unknown elements, a comment, nested and repeated signatures, an image without `src`,
   angle brackets in `alt`/`title`, 10 000 nested elements on a background thread.
 
+**Crossed tags and time** (#317). The issue said « the output is right (it is what the browser shows) »: it was not. `R20` `para2666649`
+(served by five captures) had 29 more runs of text in bold than headless Chrome shows. The page's own tree is the reference now
+(`WholeTreeHTMLTests`: every captured message, random crossed BBCode); no other captured message changed, and this one only in its
+formatting (same text, links, images, smileys, embeds, quotes, signature). Thread CPU time of the whole render (page parse and normalizer),
+`[u][b]x[/u][/b]` lines, Linux:
+
+| Source | debug, before | debug, now | release, before | release, now |
+|---|---|---|---|---|
+| 32 KB | 1.4 s | 0.8 s | 0.09 s | 0.11 s |
+| 64 KB | 3.4 s | 1.4 s | 0.18 s | 0.21 s |
+| 128 KB | 12.2 s | 2.9 s | 0.42 s | 0.37 s |
+
+The time was in the second parse's tree builder: for each reopened `<strong>` it searches the stack of open elements, one deeper per pair
+(`reconstructFormattingElements`). **Known limit**: deeply nested blocks stay quadratic in SwiftSoup's two parses. 2 000 nested quotes
+(198 KB of HTML) take 14 s + 13 s on a debug build and 0.06 s + 0.13 s in release; the message is shown whole, only later, and no cap is set.
+
 **Pending capture** (ported from legacy code, no positive fixture; the corpus is checked negative):
 
 - `hfr-rehost.net` links and images (legacy `:163`); no capture holds the host (`reho.st` neither).
@@ -209,3 +225,8 @@ To copy into AGENTS.md §11 when the lot closes:
 - SwiftSoup's `appendChild` walks up to the owner document **recursively** (`markSourceDirty` → `ownerDocument()`): building a tree
   top-down under an attached root overflows a 512 KB stack at about 5 000 levels, while its parser and serializer are iterative. Assemble
   bottom-up (attach a subtree once complete) and keep the walk on an explicit stack.
+- SwiftSoup's `html()` is not a serialization of the tree (2.14.3, #317): it copies the page's bytes for every element whose end tag it
+  read. On crossed tags (`<span class="u"><strong>x</span></strong>`) the copy loses the `</strong>` when the parent is not copied whole
+  too, and a second parse puts what follows in bold. `WholeTreeHTML` keeps the copy when its tags nest, and writes from the tree when they
+  do not, or beyond 512 levels: the stack does not grow with the nesting. 2.15.1 handles a pair in one paragraph, but not a tag that crosses a bullet or a block, and it refuses more than 512 open
+  elements.

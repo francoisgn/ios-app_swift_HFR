@@ -62,15 +62,14 @@ public enum BBCodeRenderer {
     }
 
     /// `html` parsed where a posted message sits on the thread page and serialized back as `MessageBlockParser` does,
-    /// so the normalizer parses it a second time as it parses a posted message: the first serialization of a crossed
-    /// `<span><strong>x</span></strong>` loses a `</strong>` that the second parse reopens, and the preview must get the
-    /// reader's repair (one parse, or a string ending with an explicit `</p>`, gives another tree).
+    /// so the preview takes the reader's path whole: the tree builder repairs crossed tags at the first parse, where the thread
+    /// page has them, and `WholeTreeHTML` keeps that repair for the normalizer's parse (#317).
     static func contentHTML(for html: String) throws(ParsingError) -> String {
         let page = "<html><body><table><tr><td><div id=\"para0\">" + html
             + "<div style=\"clear: both;\"> </div></div></td></tr></table></body></html>"
         let document = try HTMLDocumentLoader.document(from: page)
         document.outputSettings().prettyPrint(pretty: false)
-        guard let content = try? document.getElementById("para0"), let contentHTML = try? content.html() else {
+        guard let content = try? document.getElementById("para0"), let contentHTML = WholeTreeHTML.inner(of: content) else {
             throw .malformedDocument
         }
         return contentHTML

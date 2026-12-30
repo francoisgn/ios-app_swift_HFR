@@ -87,6 +87,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves
   the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
   name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
+- The text after crossed tags (`[u][b]x[/u][/b]`) is no longer wrongly bold, in a message and in its preview: SwiftSoup's
+  `html()` lost the end tag of the crossed pair, and the second parse reopened it around everything that follows.
+  `MessageBlock.contentHTML` now holds such a message repaired, as a browser reads it. The time of a message made of many
+  such pairs is linear in its length (#1252, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 - `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
   the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as
