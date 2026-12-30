@@ -31,9 +31,10 @@ public struct MPStorageTransport: Sendable {
     /// The storage thread's id, searched page by page in the MP list (`MPStorage.m:692-736`); nil when the list ends
     /// without it.
     ///
-    /// A row with the storage subject is only a candidate: any member can send an MP with it (#1200 P1). The first candidate
-    /// whose first message carries the account's edit link is the thread; legacy took the first row. Each candidate costs one
-    /// GET of its first page (`R60a`).
+    /// Any member can send an MP with the storage subject (#1200 P1), and opening it marks it read: only a row that names the
+    /// storage recipient alone, or whose only message is the account's, is a candidate (#739). The first candidate whose first
+    /// message carries the account's edit link is the thread; legacy took the first row. Each candidate costs one GET of its
+    /// first page (`R60a`).
     /// - Throws: `network`, `list`, `unexpectedPage`, `searchLimitReached`, and a candidate's `threadPage`.
     public func findThread(in session: HFRSession) async throws(MPStorageTransportError) -> Int? {
         try await findThread(through: session)
@@ -81,11 +82,14 @@ public struct MPStorageTransport: Sendable {
 extension MPStorageTransport {
     func findThread(through session: any PostingSession) async throws(MPStorageTransportError) -> Int? {
         let first = try Self.endpoint { () throws(NetworkError) -> HTTPRequest in try HFREndpoint.privateMessages(page: 1) }
+        let account = await session.userKey(now: Date())
         func fetch(_ url: URL) async throws(MPStorageTransportError) -> MPStorageThreadSearch {
             let response = try await Self.get(.get(url), through: session)
             guard ForumOrigin.isForumPage(response.url) else { throw .unexpectedPage }
             do throws(ListPageFailure) {
-                return try MPStoragePageParser.findThread(in: response.decodedText().text, pageURL: response.url.absoluteString)
+                return try MPStoragePageParser.findThread(
+                    in: response.decodedText().text, pageURL: response.url.absoluteString, account: account
+                )
             } catch {
                 throw .list(error)
             }
@@ -95,7 +99,7 @@ extension MPStorageTransport {
                 _ = try await locate(post: post, through: session)
                 return true
             } catch .editLinkMissing, .notAddressed, .threadPage(.notStorageThread) {
-                // Another member's thread with the storage subject, one the account no longer belongs to, or a thread
+                // A thread whose first message is not the account's, one the account no longer belongs to, or a thread
                 // whose page title is not exactly the subject although its list row matched (`isStorageSubject` also
                 // takes a `[non lu] ` prefix). Any other failure stops the search: a page that could not be read may be
                 // the account's thread, and "not found" would let the app create a second one.

@@ -46,7 +46,7 @@ The fork is its own app, not a 1:1 port of the legacy look. Decided theme change
 
 ## Consequences
 
-- #1020 applies the identity to `project.pbxproj`, `Beta.xcconfig`, the app's bundle-id fallbacks, `scripts/release-testflight.sh`, `release.env.example`, [DELIVERY](../DELIVERY.md) and [App/README](../../App/README.md); its guard test fails on the legacy identity used as this app's own.
+- #1020 applies the identity to `project.pbxproj`, `Beta.xcconfig`, the app's bundle-id fallbacks, `scripts/release-testflight.sh`, `release.env.example`, [DELIVERY](../DELIVERY.md) and [App/README](../../App/README.md); its guard test fails on the legacy identity used as this app's own. *Note (2026-12-29, operator, [#216](https://github.com/francoisgn/ios-app_swift_HFR/issues/216)): the script and its `release.env.example` are removed; the guard test stays.*
 - The legacy app's data container and Keychain belong to `hfrplus.red.super`: under these identities the legacy import (ADR 0013) finds nothing to read; legacy data does not carry over.
 - The iCloud capability of [ADR 0013](0013-storage-tiers.md) §9 (*Key-value storage* only, entitlement `$(TeamIdentifierPrefix)$(CFBundleIdentifier)`) is enabled on both App IDs, `com.francois-g.hfrbeta` and `com.francois-g.hfr`, on team `6CG7VUW5Q9`, not on `hfrplus.red.super`. The two apps keep separate iCloud stores, as their records are separate.
 - Xcode Cloud gets one workflow per record: TestFlight from `beta` (scheme `SwiftHFR Beta`, record « HFR β ») and App Store from `master` (scheme `SwiftHFR`, record of `com.francois-g.hfr`).

@@ -1,7 +1,7 @@
 # FEAT-022 — Lifecycle of images uploaded to img3 (retention, deletion)
 
 - **Issue:** [#1747](https://github.com/ezzz/HFRnow/issues/1747) (study, M5) · **Split from:** [#1050](https://github.com/ezzz/HFRnow/issues/1050) (legacy half) · **Related:** [FEAT-019](FEAT-019.md) (local upload history), HFR-PROTOCOL §6c "LOT-056 — image hosts" and §7b **B12**
-- **Status:** study (no code). Author model: Sonnet 5.5 (cloud/i1747-sonnet). Operator go for the read-only captures: 2026-12-07 (#1747).
+- **Status:** done: options A, B and C, first behind « Uploader img3 v2 » ([ezzz/HFRnow#1754](https://github.com/ezzz/HFRnow/issues/1754)), for everyone since 2026-12-29 ([#1171](https://github.com/francoisgn/ios-app_swift_HFR/issues/1171)): see [What the app does](#what-the-app-does). The study below is kept as it was written, before the code. Author model: Sonnet 5.5 (cloud/i1747-sonnet). Operator go for the read-only captures: 2026-12-07 (#1747).
 
 ## TL;DR
 
@@ -10,6 +10,14 @@
 - 🟢 Deletion: the host's pages and docs show **no delete API**; the per-image `delete_url` deletes on a **plain cookie-less GET** (W3, `U04c`-`U04g`: 301, 301, 404, image gone). The app does not store it.
 - 🟠 The host's CGU say guest uploads are deleted after a year and registered accounts' images are kept for life. A key upload's answer has no `user` field and its public page shows no owner (W5 fallback, `U04`, `U04b`): consistent with « guest », **not proven** (W4 needs the key account's login).
 - Decision needed from the operator: [see Decisions](#decisions-for-the-operator).
+
+## What the app does
+
+- **Retention (B)**: the image panel has « Conservation », « Sans limite » at each opening, then R2's values; a limit shows a warning that the image disappears from every message that shows it.
+- **Lifetime (A)**: each row of « Images envoyées » shows what is left (« Sans limite », a bar with the time left, « Expirée »).
+- **Delete (C)**: a swipe « Supprimer de l'hébergeur » for an image whose delete link the device holds, after a confirmation; the image's 404 is the proof. The link is in the iCloud Keychain only ([ADR 0013 Amendments 8 and 9](../adr/0013-storage-tiers.md#amendment-9--2026-12-29-the-uploader-of-amendment-8-is-the-only-one-1171)). An image uploaded without a link keeps « Retirer de la liste » only.
+- **Erase**: « Effacer l'historique des uploads et ses liens », in Réglages › Rédaction and on the data-erase screen; it deletes no image on the host.
+- **No switch**: the retired `experimental.uploaderV2` is not read, whatever it holds.
 
 ## Sources and how facts are marked
 
@@ -102,4 +110,4 @@ The operator's questions are W1 (« is a retention chosen at upload? ») and, fo
 3. ~~Go for W1–W6~~: given on 2026-12-07 (#1747), captures done on 2026-12-08 (#1752).
 4. **Contact the img3 operator** about a delete endpoint or retention guarantee (a public action, only on the operator's go).
 
-The decision is recorded on #1747; no code before it.
+The decision is recorded on #1747.

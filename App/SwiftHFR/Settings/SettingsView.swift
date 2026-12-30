@@ -151,6 +151,7 @@ struct SettingsView: View {
             // #1034: the composer's own settings (no legacy counterpart: legacy's composer always opened full screen).
             ThemedSection("Rédaction") {
                 ComposerFullScreenRow(general: general)
+                UploadHistoryEraseButton()
             }
             SecuritySettingsSections()
             MaintenanceSection(model: maintenance)

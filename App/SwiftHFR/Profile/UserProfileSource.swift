@@ -2,6 +2,7 @@
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors and the legacy authors in CREDITS.md
 
 import Foundation
+import HFRClient
 import HFRNetwork
 import HFRParsing
 
@@ -40,7 +41,7 @@ struct LiveUserProfileSource: UserProfileSource {
 
     /// The source of `session`: its login is checked and its requests leave through it, one value for both.
     init(session: some ProfileSession) {
-        self.fetcher = PageFetcher(session: session)
+        self.fetcher = PageFetcher(session: session.pageTransport)
         self.loginState = { await session.profileLoginState() }
     }
 
@@ -91,9 +92,18 @@ struct ProfileLoginState: Equatable, Sendable {
 protocol ProfileSession: HTTPTransport {
     /// The session's login now.
     func profileLoginState() async -> ProfileLoginState
+    /// What the profile request is sent through: the session itself unless it says otherwise.
+    var pageTransport: any HTTPTransport { get }
+}
+
+extension ProfileSession {
+    var pageTransport: any HTTPTransport { self }
 }
 
 extension HFRSession: ProfileSession {
+    /// Watched as every page read of the account (`AccountPageTransport`, #820).
+    nonisolated var pageTransport: any HTTPTransport { AccountPageTransport(session: self) }
+
     func profileLoginState() -> ProfileLoginState {
         let now = Date()
         return ProfileLoginState(isLoggedIn: isLoggedIn(now: now), hasMemberID: holdsMemberID(now: now), generation: loginGeneration)

@@ -22,18 +22,19 @@ struct ExperimentalSettingsTests {
         #expect(!ExperimentalSettings.isOn(.denseRows, in: nil))
     }
 
-    /// « Composer moderne » left Expérimental (#1034): no option reads its key any more, and a value an earlier build stored is
-    /// ignored on read, on or off, never a crash; every other option still reads its own.
-    @Test(arguments: [false, true])
-    func aStoredModernComposerValueIsIgnored(stored: Bool) {
-        #expect(!ExperimentalFeature.allCases.map(\.setting.key).contains(SettingKey.experimentalModernComposer.key))
+    /// « Composer moderne » (#1034) and « Uploader img3 v2 » (francoisgn/ios-app_swift_HFR#1171) left Expérimental: no option reads
+    /// their keys any more, and a value an earlier build stored is ignored on read, on or off, never a crash; every other option
+    /// still reads its own.
+    @Test(arguments: [SettingKey.experimentalModernComposer, SettingKey.experimentalUploaderV2], [false, true])
+    func aStoredValueOfARetiredSwitchIsIgnored(retired: Setting<Bool>, stored: Bool) {
+        #expect(!ExperimentalFeature.allCases.map(\.setting.key).contains(retired.key))
         let store = InMemorySettingsStore()
-        store.set(stored, for: SettingKey.experimentalModernComposer)
+        store.set(stored, for: retired)
         store.set(true, for: SettingKey.experimentalDenseRows)
         let settings = ExperimentalSettings(store: store)
         #expect(settings.isOn(.denseRows))
         for feature in ExperimentalFeature.allCases where feature != .denseRows { #expect(!settings.isOn(feature), "\(feature)") }
-        #expect(store.rawValue(forKey: SettingKey.experimentalModernComposer.key) == .bool(stored), "left as it was")
+        #expect(store.rawValue(forKey: retired.key) == .bool(stored), "left as it was")
     }
 
     @Test func creatingTheModelWritesNothing() {
@@ -54,8 +55,8 @@ struct ExperimentalSettingsTests {
     /// Every option is listed once built, section by section (#905 built the last hidden one); the enum is declared in that order.
     @Test func everyOptionIsListed() {
         let listed = ExperimentalTheme.listed.flatMap(\.listedFeatures)
-        #expect(listed == [.uploaderV2, .searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
-        #expect(ExperimentalTheme.listed == [.composer, .navigation, .lists, .messages, .reader, .imageLoading])
+        #expect(listed == [.searchTab, .denseRows, .mpDarkTopic, .pageBubble, .imageLoadingChoice])
+        #expect(ExperimentalTheme.listed == [.navigation, .lists, .messages, .reader, .imageLoading])
     }
 
     @Test func everyListedOptionExplainsItself() {
@@ -72,7 +73,7 @@ struct ExperimentalPageTests {
     @Test func thePageGroupsEveryListedOptionByTheme() {
         let groups = ExperimentalPageLayout.groups()
         // The dense rows (#905) are the « Listes » section, between the tab bar and the messages (enum order).
-        #expect(groups.map(\.theme) == [.composer, .navigation, .lists, .messages, .reader, .imageLoading])
+        #expect(groups.map(\.theme) == [.navigation, .lists, .messages, .reader, .imageLoading])
         #expect(groups == ExperimentalTheme.listed.map { ExperimentalPageLayout.Group(theme: $0, features: $0.listedFeatures) })
         #expect(groups.flatMap(\.features) == ExperimentalFeature.allCases)
         #expect(groups.allSatisfy { group in group.features.allSatisfy { $0.theme == group.theme } })

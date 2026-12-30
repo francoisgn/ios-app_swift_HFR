@@ -45,7 +45,7 @@ As of 2026-12-29. This is the only list of builds: other documents and issues li
 
 ## 2. TestFlight through Xcode Cloud (set up once, by the owner)
 
-Xcode Cloud builds, signs and uploads; nothing of the signing lives in GitHub. Every build so far came this way. `scripts/release-testflight.sh` ([LOT-161](lots/LOT-161-release-pipeline.md)) is the older route, from the Mac; it has never uploaded a build, and whether it stays is not decided.
+Xcode Cloud builds, signs and uploads; nothing of the signing lives in GitHub. Every build came this way, and it is the only way: the upload script for the Mac never sent a build and was removed on 2026-12-29 ([LOT-161](lots/LOT-161-release-pipeline.md#the-mac-upload-script-removed-on-2026-12-29)).
 
 ### 2.1 Workflow « TestFlight (beta) »
 
@@ -81,6 +81,8 @@ Add them under **Environment › Environment Variables** of each workflow (« Te
 | `GIPHY_BASE_URL` | yes | `https://api.giphy.com` |
 | `GIPHY_API_KEY` | yes | the Giphy key |
 | `MODERATOR_ALERT_MAIL_ADDRESS` | no | only to override the address committed in `Shared.xcconfig` |
+
+**Never add the opt-out of the missing-keys check** (the variable `scripts/check-secrets.sh` reads) to a workflow: it is for unsigned test builds only, and no test here can see what a workflow is set to.
 
 The names are the keys of [`App/Config/Secrets.xcconfig.example`](../App/Config/Secrets.xcconfig.example): a key added there becomes a required variable (a commented `// KEY =` line, an optional one). Outside Xcode Cloud (`CI_XCODE_CLOUD` unset) the script does nothing. Tests: `scripts/tests/test_branch_model.py`.
 
@@ -154,7 +156,13 @@ The publication chain follows the [`app-publish`](https://github.com/francoisgn/
 
 **Loading them.** On the maintainer's Mac the plugin is installed from its marketplace. A cloud session does not load that marketplace: read the `SKILL.md` files in the public repository (link above). Its App Store Connect tools need the owner's API key, so they run on the Mac only.
 
-**App config.** The plugin keeps one config file per app outside the app's repository; do not add one here.
+**App config.** The plugin keeps one config file per app outside the app's repository; do not add one here. For its check of a built app (`build-check.py`, from plugin version 0.6.0), that file takes these values in `build_check`:
+
+| Field | Value here |
+|---|---|
+| `min_sdk` | `27.0`: an older SDK compiles and leaves the iOS 27 features out (`IOS27_SDK`, `App/Config/Shared.xcconfig`) |
+| `info_plist_not_empty` | `RehostBaseURL`, `RehostAPIKey`, `GiphyBaseURL`, `GiphyAPIKey` |
+| `info_plist` | `AppChannel`: `beta` for `testflight`, `appstore` for `app_store` |
 
 **Where this project differs**
 
@@ -163,4 +171,3 @@ The publication chain follows the [`app-publish`](https://github.com/francoisgn/
 | Images | rendered by the plugin's `gfx/`, not committed by default | the project's own sources and renderer, committed with the final images: the operator chose this app's art direction ([assets/appstore](assets/appstore/README.md#art-direction-language-confirmed-by-the-operator-2026-12-09)), and the README reuses the header |
 | Compliance fields | `compliance.json` and `review-notes.txt`, compared by a tool | written in [app-store/README](app-store/README.md) with their evidence; no machine-readable file yet, so they are compared by hand |
 | Demo account | a dedicated account recommended | none (operator, 2026-12-22): reading needs no account, and the review notes say what does |
-| Local upload | never | a script exists (§2), unused so far; whether it stays is not decided |

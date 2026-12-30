@@ -42,7 +42,8 @@ public struct HFRTopicLink: Sendable, Hashable {
     ///
     /// Request it with page 1 and `numreponse` (`HFREndpoint.topicPage(topic:page:numreponse:)`, R25), never by guessing.
     public var page: Int?
-    /// Message number of `numreponse=` (non-zero): the server redirects to the page that holds it (R25). Kept apart
+    /// Message number of `numreponse=` (non-zero): the server picks the page that holds it (a public topic redirects there,
+    /// `R25`; `cat=prive` is served in place at the requested URL, `R1315c`). Kept apart
     /// from `anchorPostNumber`, which is what the link's fragment says (`numreponse=8#t9` keeps both).
     public var numreponse: Int?
     /// Message number from the `#t<numreponse>` fragment, to scroll to; `nil` when the fragment names none.

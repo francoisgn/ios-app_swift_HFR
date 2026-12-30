@@ -3,7 +3,7 @@
 
 import Foundation
 import HFRModels
-import HFRParsing
+@testable import HFRParsing
 @testable import SwiftHFR
 import Testing
 
@@ -49,9 +49,12 @@ struct ReaderVideoCardsOffMainTests {
         #expect(!text.contains("YouTubeLinkDetector") && !text.contains("MessageEmbedDetector") && !text.contains("SwiftSoup"))
     }
 
-    /// Before the change each message with a YouTube link added one parse to the build.
+    /// Before the change each message with a YouTube link added one parse to the build. Counts the parses, not the time
+    /// (#1215): two wall-clock times compared failed on a loaded runner.
     @Test func cardsAddOnlyStringWorkToTheDocument() {
-        let card = ReaderMessage.videoCards(of: MessageContent(html: Self.content))
+        // The counter sees the parses the app makes: reading the cards of one message is one, so the zero below means none.
+        let (card, reading) = parses { ReaderMessage.videoCards(of: MessageContent(html: Self.content)) }
+        #expect(reading == 1)
         #expect(card.count == 1)
         var page = readerPage(page: 1)
         let template = page.messages[0]
@@ -59,21 +62,22 @@ struct ReaderVideoCardsOffMainTests {
             var message = template
             message.numreponse = 100 + index
             message.content = MessageContent(html: Self.content)
-            message.quotes = ReaderMessage.quotes(of: message.content)
+            message.quotes = [MessageQuote(author: "Auteur", citedNumreponse: 5)]
             message.videoCards = card
             return message
         }
-        func best(_ options: ReaderRenderOptions) -> Duration {
-            var best = Duration.seconds(100)
-            for _ in 0..<5 {
-                let start = ContinuousClock.now
-                _ = TopicHTMLBuilder.document(for: page, token: 1, options: options)
-                best = min(best, ContinuousClock.now - start)
-            }
-            return best
+        let (document, building) = parses {
+            TopicHTMLBuilder.document(for: page, token: 1, options: ReaderRenderOptions(embedsVideos: true))
         }
-        let without = best(ReaderRenderOptions(embedsVideos: false))
-        let with = best(ReaderRenderOptions(embedsVideos: true))
-        #expect(with < without * 1.5 + .milliseconds(1), "with cards \(with), without \(without)")
+        #expect(building == 0, "the build parsed \(building) times")
+        // The build did write the cards, one per message.
+        #expect(document.components(separatedBy: "class=\"video-card\"").count == page.messages.count + 1)
+    }
+
+    /// What `work` gives, and the parses of a page or a fragment it made on this task.
+    private func parses<T>(_ work: () -> T) -> (T, Int) {
+        let counter = HTMLDocumentLoader.ParseCounter()
+        let result = HTMLDocumentLoader.$parseCounter.withValue(counter) { work() }
+        return (result, counter.count)
     }
 }

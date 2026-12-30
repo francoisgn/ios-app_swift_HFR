@@ -69,7 +69,7 @@ class WiringTests(unittest.TestCase):
         self.assertEqual(sorted(hits), [".github/workflows/ci.yml", ".github/workflows/compile-check.yml",
                                         ".github/workflows/ios26-smoke.yml", ".github/workflows/nightly-ios26.yml",
                                         ".github/workflows/nightly-ios27.yml",
-                                        "scripts/mac-ci.sh", "scripts/release-testflight.sh"])
+                                        "scripts/mac-ci.sh"])
         ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
         compile_check = (WORKFLOWS / "compile-check.yml").read_text(encoding="utf-8")
         smoke = (WORKFLOWS / "ios26-smoke.yml").read_text(encoding="utf-8")
@@ -77,11 +77,6 @@ class WiringTests(unittest.TestCase):
             commands = re.findall(r"xcodebuild (?:build|build-for-testing)[^\n]*(?:\n\s+-[^\n]*)*", text)
             self.assertEqual(len([c for c in commands if "ALLOW_MISSING_SECRETS=YES" in c]), expected)
             self.assertEqual(text.count("ALLOW_MISSING_SECRETS"), expected)
-
-    def test_release_script_never_passes_the_opt_out(self):
-        text = (ROOT / "scripts/release-testflight.sh").read_text(encoding="utf-8")
-        # The only mention is the unset that keeps an exported opt-out out of the archive.
-        self.assertEqual(re.findall(r"^.*ALLOW_MISSING_SECRETS.*$", text, re.M), ["unset ALLOW_MISSING_SECRETS"])
 
     def test_mac_ci_passes_the_opt_out_exactly_as_ci_does(self):
         text = (ROOT / "scripts/mac-ci.sh").read_text(encoding="utf-8")

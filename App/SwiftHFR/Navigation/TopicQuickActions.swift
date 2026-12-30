@@ -4,6 +4,7 @@
 
 import Foundation
 import HFRModels
+import HFRNetwork
 import Synchronization
 
 /// A topic page to open from a row's menu, and where on it.
@@ -30,7 +31,9 @@ enum TopicQuickActions {
     /// "Dernière page", at its top (legacy `aURLOfLastPage ?? aURL`): the row's last-page link, page taken from the link.
     static func lastPage(of topic: TopicSummary) -> TopicOpening? {
         if let target = read(topic.lastPagePath, of: topic, fallbackTopic: topic.topicID), target.numreponse == nil {
-            return TopicOpening(target: target.atPage(target.page))
+            var last = target.atPage(target.page)
+            last.servedPage = HFREndpoint.servedPage(of: topic)
+            return TopicOpening(target: last)
         }
         return page(topic.pageCount, of: topic)
     }
@@ -69,10 +72,14 @@ enum TopicQuickActions {
         min(max(topic.currentPage ?? 1, 1), topic.pageCount)
     }
 
-    /// "Page numéro…": `number` at its top; nil outside the topic's pages (legacy ignores it).
+    /// "Page numéro…": `number` at its top; nil outside the topic's pages (legacy ignores it). A row carrying its canonical path
+    /// asks for the page there (#865), as "Première page" and "Dernière page" do.
     static func page(_ number: Int, of topic: TopicSummary) -> TopicOpening? {
         guard pages(of: topic).contains(number) else { return nil }
-        if let topicID = topic.topicID { return TopicOpening(target: ReaderTarget(source: .topic(topicID), page: number)) }
+        if let topicID = topic.topicID {
+            let served = HFREndpoint.servedPage(of: topic)
+            return TopicOpening(target: ReaderTarget(source: .topic(topicID), page: number, servedPage: served))
+        }
         guard let target = read(topic.firstPagePath ?? topic.path, of: topic) else { return nil }
         return TopicOpening(target: target.atPage(number))
     }
