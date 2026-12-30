@@ -60,6 +60,11 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   whole prefill no longer stays; in `[code]` and `[cpp]`, the usual inline, link, colour, spoiler and quote tags stay
   tags. Quote blocks are read in one pass, so unclosed openings in a message no longer freeze the caller (#1262,
   upstream).
+- The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
+  `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
+  is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves
+  the other rows out of `candidates`. A direct caller passes the account's `md_user`, or nil on purpose: only the rows that
+  name `recipient` (new, `MultiMP` by default) are then candidates. `MPStorageTransport` keeps its API (#1256, upstream).
 - `MPStorageMerge` without a base keeps the items the app cannot read from both sides (#1203, upstream).
 - `MPStorageSync`: a storage document without a `0.1` entry no longer replaces a device copy that has one, which emptied
   the device while `sync` answered `.synced`. `sync` and `create` now throw `transport(.document(.noWritableEntry))`, as

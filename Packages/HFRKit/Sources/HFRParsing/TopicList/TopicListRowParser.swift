@@ -38,7 +38,7 @@ enum TopicListRowParser {
             topicID: topicID(links: rowLinks.compactMap(\.self), titlePath: path, pageCategory: pageCategory),
             title: title(in: titleCell, link: titleLinks[0], isSearchResult: snippet != nil),
             path: path,
-            repliesCount: cell("sujetCase7").flatMap { HFRText.firstInteger(in: $0.rawText) } ?? 0,
+            repliesCount: repliesCount(in: cell("sujetCase7")) ?? 0,
             pageCount: lastPageLink.flatMap { HFRText.firstInteger(in: $0.rawText) } ?? 1,
             lastPagePath: lastPageLink.flatMap(linkPath),
             lastPost: lastPost,
@@ -54,7 +54,16 @@ enum TopicListRowParser {
         )
     }
 
+    /// The row's reply count, nil when the row gives none: the summary then says 0, as for a topic without a reply.
+    static func repliesCount(of row: Element) -> Int? {
+        repliesCount(in: cellIndex(of: row)["sujetCase7"])
+    }
+
     // MARK: - Cells
+
+    private static func repliesCount(in cell: Element?) -> Int? {
+        cell.flatMap { HFRText.firstInteger(in: $0.rawText) }
+    }
 
     /// Title as HFR prints it, trimmed: the whole title cell (`[non lu]` marker of MP rows included, `:320-321`), or
     /// the title link alone on search results, whose cell also holds the matching message (`:309-320`).
