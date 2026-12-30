@@ -13,18 +13,22 @@ struct AboutModelTests {
         AboutModel(topicPages: FakeTopicPages())
     }
 
-    // LOT-159 (operator 2026-11-24): « Sur le forum : Topic Unique » opens the app's topic (legacy `credits.html:12` @ 87fe0d1c,
-    // `sujet_1711`) in the reader, through the router as any topic link.
-    @Test func theForumContactOpensTheAppsTopicInTheReader() throws {
-        let model = model()
-        model.openForumContact()
-        let link = try #require(model.selected)
-        let reader = try #require(model.reader(for: link))
-        guard case .topic(let topic) = reader.requested.source else {
-            Issue.record("the contact does not open a topic")
-            return
-        }
-        #expect(topic == TopicID(category: .forum(25), topic: 1711))
+    // LOT-159, #1128 (operator, 2026-12-29): HFR β's own address and repository, never another app's name or topic.
+    @Test func theContactsAreTheAppsOwn() {
+        #expect(AboutContact.allCases.map(\.address) == ["mailto:hfr@francois-g.com", "https://github.com/francoisgn/ios-app_swift_HFR"])
+        #expect(AboutContact.allCases.map(\.title) == ["hfr@francois-g.com", "Projet sur GitHub"])
+        #expect(AboutContact.notice.hasPrefix("HFR β "))
+        #expect(!AboutContact.notice.contains("HFR+"))
+    }
+
+    /// The in-app browser cannot open a `mailto:`: the address goes to the system whatever the browser setting.
+    @Test(arguments: [false, true])
+    func theAddressOpensTheMailAppAndTheRepositoryFollowsTheBrowserSetting(defaultBrowser: Bool) throws {
+        let mail = try #require(URL(string: AboutContact.mail.address))
+        let repository = try #require(URL(string: AboutContact.repository.address))
+        #expect(AboutContact.mail.action(defaultBrowser: defaultBrowser) == .defaultBrowser(mail))
+        let expected: WebLinkAction = defaultBrowser ? .defaultBrowser(repository) : .inAppBrowser(repository)
+        #expect(AboutContact.repository.action(defaultBrowser: defaultBrowser) == expected)
     }
 
     @Test func versionShowsShortVersionAndBuild() {

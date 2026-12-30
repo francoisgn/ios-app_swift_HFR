@@ -92,7 +92,7 @@ struct LiveTopicPageSource: TopicPageSource {
                     editNote: block.editNote,
                     quotedByCount: block.quotedByCount,
                     content: content,
-                    quotes: ReaderMessage.quotes(of: content),
+                    quotes: content.quotes,
                     videoCards: ReaderMessage.videoCards(of: content),
                     actions: hasActions ? actionSets[index] : MessageActions(),
                     quotedByURL: block.quotedByURL

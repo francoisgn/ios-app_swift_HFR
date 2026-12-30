@@ -20,7 +20,7 @@ STEP_NAMES = {'Audit': 'Audit initial', 'M1': 'M1 · MVP', 'M2': 'M2 · Lecture 
 # Priority order of the buckets: a lot counts in exactly the first one that fits.
 BUCKETS = ['done', 'progress', 'hold', 'blocked', 'human', 'mac', 'low', 'ready']
 BUCKET_COLORS = {'done': '#14b8a6', 'progress': '#7dd3fc', 'hold': '#94a3b8', 'blocked': '#dc5a4a', 'human': '#f59e0b', 'mac': '#8b5cf6', 'low': '#cbd2dc', 'ready': '#4f7cff'}
-BUCKET_NAMES = {'done': 'fait', 'progress': 'en cours (réclamé ou PR ouverte)', 'hold': 'en attente d\'une décision (M5 non ouvert, choix de l\'opérateur)',
+BUCKET_NAMES = {'done': 'fait', 'progress': 'en cours (réclamé ou PR ouverte)', 'hold': 'en attente d\'une décision (choix de l\'opérateur)',
                 'blocked': 'bloqué (autres lots)', 'human': 'décision humaine requise', 'mac': 'macOS / Xcode requis (capture ou Mac seul)',
                 'low': 'basse priorité / hors parité', 'ready': 'prêt'}
 LOT = re.compile(r'\bLOT-(\d{3})\b')
@@ -59,7 +59,7 @@ def bucket(lot, labels):
     capture = n in G.CAPTURE
     if 'status: blocked' in labels and G.miss0(r) and not capture:  # waits on a lot of the plan that is not done
         return 'blocked'
-    # a triage, or a block with no lot left to wait for (gate sentence, M5 not open, a decision, a key or a setting) needs a human
+    # a triage, or a block with no lot left to wait for (gate sentence, a decision, a key or a setting) needs a human
     if 'status: needs-triage' in labels or 'status: needs-decision' in labels or ('status: blocked' in labels and not capture):
         return 'human'
     # only the Mac can do it: a capture, or a `host: mac` lot the cloud may not code (the cloud codes the App lots of M2, 2026-11-05)
