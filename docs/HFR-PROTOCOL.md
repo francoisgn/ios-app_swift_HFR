@@ -539,7 +539,7 @@ Source: [LOT-084](lots/LOT-084-reply-composer.md), `ReplyEntryTests` through `Li
 ### LOT-126 — MP list screen
 
 [LOT-126](lots/LOT-126-mp-list.md). No new forum fact: the screen reads the rows `PrivateMessageListParser` already verifies (§6c LOT-023). One thing it relies on, asserted on `R13u1` by `LivePrivateMessageSourceTests` (every row parses to an openable target, `ReaderTarget(opening:) != nil`; the 457-page thread opens the reader on page 457, `theCapturedLongThreadOpensOnItsLastPage`): every MP row's title link is `/forum2.php?config=hfr.inc&cat=prive&post=<id>&page=1&…`, a topic link of category `prive`, and its `sujetCase9` latest-message link names the thread's last page (`…&page=457&…#bas` on the 457-page thread of `R13u1`; `sujetCase5` has no flag link). The reader opens the latter, as legacy does (`HFRMPViewController.m:255`).
-- **Pending capture**: whether fetching a later page of an MP thread marks it read on HFR (a first page does: `R1203a` → `R1203c`, §6c LOT-038); a thread of another member and a group thread opened in the reader (`RA1`-`RA5` exist, all of the owner's own account or threads); the list logged out (#121).
+- **Pending capture**: whether fetching a later page of an MP thread marks it read on HFR (a first page does: `R1203a` → `R1203c`, §6c LOT-038); a thread of another member and a group thread opened in the reader (`RA1`-`RA5` exist, all of the owner's own account or threads).
 
 ### #714 — `profilebdd.php` redirect
 

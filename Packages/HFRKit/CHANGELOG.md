@@ -50,6 +50,8 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
 - Tests only: the favourites differential test compares the `defaut`-theme list R73b (26 poll rows) instead of parking
   it; the one difference from legacy, whose favourites parser finds a poll only on the `images_forum/1` icon, is asserted
   (LOT-024 D11). The parser's comment names both legacy rules. No behaviour change (#1243, upstream).
+- Tests only: the private message list past its last page (`R96a`) and after a delete (`R95j`) is checked to be an empty
+  page, not a failure; the `PrivateMessageListParser` doc no longer calls that page uncaptured (#1245, upstream).
 
 ### Fixed
 
