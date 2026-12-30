@@ -17,11 +17,12 @@ public enum MessageQuoteAnalyzer {
     /// Quotes of a content fragment in document order, an outer quote before the quotes it contains.
     /// - Throws: `malformedDocument` when the HTML backend cannot read the fragment.
     public static func quotes(inContentHTML html: String) throws(ParsingError) -> [MessageQuote] {
-        guard let body = (try? SwiftSoup.parseBodyFragment(html))?.body() else { throw .malformedDocument }
+        let body = try HTMLDocumentLoader.body(ofFragment: html)
         return quotes(in: body)
     }
 
-    /// Same from the content element of an `ExtractedMessageBlock`; the tree is read, never mutated.
+    /// Same from the content element of an `ExtractedMessageBlock` or the root of the normalizer's output tree (#803); the tree
+    /// is read, never mutated.
     static func quotes(in content: Element) -> [MessageQuote] {
         var found: [Found] = []
         // Iterative walk: SwiftSoup's own recursive helpers (`select`, `parents`) overflow the stack on deeply nested markup.

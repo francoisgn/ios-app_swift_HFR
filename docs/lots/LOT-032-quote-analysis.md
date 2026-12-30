@@ -24,7 +24,7 @@ Legacy repository <https://github.com/ezzz/HFRnow> at `2440d79`.
 | Type | Members | Rules |
 |---|---|---|
 | `MessageQuoteAnalyzer` (public) | `quotes(inContentHTML: String) throws(ParsingError) -> [MessageQuote]` | Input: `MessageBlock.contentHTML` (raw) **or** `MessageContent.html` (LOT-034): both keep the quote classes, `a.Topic` and its link. Only a backend failure throws (`malformedDocument`); a message without quote gives `[]` |
-| `MessageQuoteAnalyzer` (internal) | `quotes(in: Element) -> [MessageQuote]` | Same from `ExtractedMessageBlock.content`, for the `TopicPage` orchestration; the tree is read, never mutated |
+| `MessageQuoteAnalyzer` (internal) | `quotes(in: Element) -> [MessageQuote]` | Same from `ExtractedMessageBlock.content` or the normalizer's output tree, which fills `MessageContent.quotes` (#803); the tree is read, never mutated |
 
 The output is `MessageQuote` (LOT-011, unchanged): `author: String?`, `depth: Int`, `citedNumreponse: Int?`.
 

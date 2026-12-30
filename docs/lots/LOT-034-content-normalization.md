@@ -78,7 +78,7 @@ copied into an allow-listed element with allow-listed attributes, unwrapped (its
 8. Spoilers and code: `table.spoiler` (with `div.Topic.masque`), `table.code`, `table.fixed`, `ol.olcode`, `li`, `span[style=color]`
    keep their structure and classes; the spoiler's `onclick`/`style` and the code header's `font-family` go with the attribute rules.
 9. Quotes: `table.citation`, `table.oldcitation`, `table.quote`, `div.container`, `tr.none`, `b.s1`, `a.Topic` are kept as served.
-10. `embeds` is filled by LOT-035's `MessageEmbedDetector` from the normalized `html`.
+10. `embeds` is filled by LOT-035's `MessageEmbedDetector` and `quotes` by LOT-032's `MessageQuoteAnalyzer`, both read on the output tree before it is written: a message is parsed once (#803).
 11. The walk is iterative and the tree is assembled bottom-up (an element joins its parent once its children are copied): nesting depth
     is bounded by memory, not by the stack. Checked at 10 000 nested elements on a cooperative-pool thread (512 KB stack), where a
     recursive copy, or SwiftSoup's own `appendChild` on an attached deep node, overflows at about 5 000.

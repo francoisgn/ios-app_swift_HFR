@@ -7,11 +7,11 @@ import FoundationNetworking
 #endif
 
 /// `HTTPTransport` backed by `URLSession`. Never retries (POSTs must not be replayed) and does not touch TLS validation.
+///
+/// Every request goes through the one `session`, so a write can leave on the connection (or resume the TLS session) of the read
+/// before it (#811). `RedirectPolicy.doNotFollow` is a delegate of the request's own task, never another session.
 public final class URLSessionTransport: HTTPTransport {
     private let session: URLSession
-    /// Same configuration (so same cookie storage) with a delegate that refuses redirects: a per-task delegate is
-    /// ignored by swift-corelibs-foundation, so `RedirectPolicy.doNotFollow` needs a session-level one.
-    private let noFollowSession: URLSession
 
     /// Whether `session` was handed over to this transport, which then invalidates it when released (#1398).
     let ownsSession: Bool
@@ -34,11 +34,9 @@ public final class URLSessionTransport: HTTPTransport {
     private init(session: URLSession, owned: Bool) {
         self.session = session
         ownsSession = owned
-        self.noFollowSession = URLSession(configuration: session.configuration, delegate: NoRedirectDelegate(), delegateQueue: nil)
     }
 
     deinit {
-        noFollowSession.finishTasksAndInvalidate()
         // A session the transport created itself had no other owner: left valid, it and its delegate were never freed.
         if ownsSession { session.finishTasksAndInvalidate() }
     }
@@ -60,9 +58,8 @@ public final class URLSessionTransport: HTTPTransport {
         }
         let urlRequest = Self.makeURLRequest(request)
         do {
-            let chosen = request.redirectPolicy == .doNotFollow ? noFollowSession : session
-            let exchange: @Sendable () async throws -> HTTPResponse = {
-                try await Self.exchange(request, urlRequest, on: chosen)
+            let exchange: @Sendable () async throws -> HTTPResponse = { [session] in
+                try await Self.exchange(request, urlRequest, on: session)
             }
             guard let total = request.totalTimeout else { return try await exchange() }
             return try await withDeadline(seconds: total, exchange)
@@ -110,7 +107,7 @@ public final class URLSessionTransport: HTTPTransport {
         guard data.count <= limit else { throw NetworkError.invalidResponse }
         return (data, response)
         #else
-        let (bytes, response) = try await session.bytes(for: urlRequest)
+        let (bytes, response) = try await session.bytes(for: urlRequest, delegate: follows ? nil : NoRedirectDelegate())
         guard response.expectedContentLength <= Int64(limit) else {
             bytes.task.cancel()
             throw NetworkError.invalidResponse
@@ -166,7 +163,7 @@ public final class URLSessionTransport: HTTPTransport {
             return first
         }
         #else
-        return try await session.data(for: urlRequest)
+        return try await session.data(for: urlRequest, delegate: follows ? nil : NoRedirectDelegate())
         #endif
     }
 
@@ -201,7 +198,14 @@ public final class URLSessionTransport: HTTPTransport {
     }
 }
 
+#if !canImport(FoundationNetworking)
 /// Task delegate that refuses every redirect so the 3xx answer is delivered as is.
+///
+/// Passed with the one task it is for. Apple calls the task delegate's method instead of the session delegate's when both
+/// implement it (WWDC21 session 10095; `NSURLSession.h`, `NSURLSessionTask.delegate`: only « methods not implemented on this
+/// delegate » go to the session delegate), so an account session's host policy cannot follow what this refuses. Not supported
+/// by a background session, which follows every redirect. swift-corelibs-foundation ignores a task delegate: there
+/// `IdleWatchDelegate` refuses.
 private final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession,
@@ -213,3 +217,4 @@ private final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate, Sendab
         completionHandler(nil)
     }
 }
+#endif

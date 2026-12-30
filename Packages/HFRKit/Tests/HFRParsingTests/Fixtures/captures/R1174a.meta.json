@@ -1,0 +1,19 @@
+{
+  "id": "R1174a",
+  "account": "user1",
+  "method": "GET",
+  "url_template": "/hfr/<forum>/<slug>-sujet_<post>_<page>.htm",
+  "url": "https://forum.hardware.fr/hfr/apple/own-topic-subject-sujet_9900101_3.htm",
+  "final_url": "https://forum.hardware.fr/hfr/apple/own-topic-subject-sujet_9900101_3.htm",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "date": "Sat, 01 Jan 2000 00:00:00 GMT",
+  "redirects": [],
+  "set_cookie_names": [
+    "md_user",
+    "md_passs"
+  ],
+  "note": "own message, not the first post, on a topic without a sub-category",
+  "file": "R1174a-own-message-no-subcat.html",
+  "private": false
+}

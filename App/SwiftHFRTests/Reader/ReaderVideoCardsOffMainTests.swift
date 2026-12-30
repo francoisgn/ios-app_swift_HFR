@@ -59,7 +59,7 @@ struct ReaderVideoCardsOffMainTests {
             var message = template
             message.numreponse = 100 + index
             message.content = MessageContent(html: Self.content)
-            message.quotes = ReaderMessage.quotes(of: message.content)
+            message.quotes = [MessageQuote(author: "Auteur", citedNumreponse: 5)]
             message.videoCards = card
             return message
         }
