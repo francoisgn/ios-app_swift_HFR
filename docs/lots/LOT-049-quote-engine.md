@@ -53,6 +53,11 @@ Code in `Sources/HFRClient/Quote/`, tests in `Tests/HFRClientTests/Quote/`.
 - The answer link served without the prefill (`R47b` standing for a composer whose cookie HFR did not use): `noQuote`, selection kept.
 - Another topic's token with `R47c`'s form: another conversation number, the same number in a forum category, another forum topic: `otherTopic`, nothing unselected.
 - A quote of a post that itself quotes (`R41b`): in that capture HFR's prefill holds only that post's own text; whether HFR ever nests `[quotemsg]` is not captured, and the formatter looks for the selection in each block's text as served.
+- A message made of nested quotes (`R1739d`, `R1739e`, #955): HFR drops the nested quotes and serves `[/quotemsg]` and
+  `[/citation]` that close nothing, with several openings of the one message. The flow returns and posts that as served,
+  as legacy did; an excerpt is narrowed to one balanced block when a block holds it, else the prefill stays whole.
+  Known gap (#1242): an excerpt that shows brackets (a line of a `[fixed]` or `[code]` block) is not found, while legacy
+  narrowed it.
 - A member's own bracketed text (e.g. `[1]`) is treated as a tag: an occurrence of the selection inside it is skipped, so a
   later occurrence outside any tag is bolded instead, and with none the prefill is unchanged.
 - Selecting a digit or an author number that only a tag holds (`900002` in `R47c`'s tags) bolds nothing (legacy matched the tag).
@@ -60,13 +65,14 @@ Code in `Sources/HFRClient/Quote/`, tests in `Tests/HFRClientTests/Quote/`.
 
 ## Fixtures
 
-Captures only, nothing new: composers `R41a`, `R41b`, `R42`, `R47a`, `R47c`, answer `W14`; `R40a`, `R40b`, `R43a`, `R45a`, `R45b`, `R47b` as other composers; `W14x`, `W15`, `W17b`, `W17c`, `W20a` as other answers. Oracles: LOT-004 `contentForm` and `contentFormRaw` of `R41a`, `R41b`, `R42`, `R47a`, `R47c`. The formatter's multi-block cases use `R47c`'s prefill, checked against its oracle; its other inputs are prefill strings, not page states.
+Captures only, nothing new: composers `R41a`, `R41b`, `R42`, `R47a`, `R47c`, `R1739d`, `R1739e`, answer `W14`; `R40a`, `R40b`, `R43a`, `R45a`, `R45b`, `R47b` as other composers; `W14x`, `W15`, `W17b`, `W17c`, `W20a` as other answers. Oracles: LOT-004 `contentForm` and `contentFormRaw` of `R41a`, `R41b`, `R42`, `R47a`, `R47c`. The formatter's multi-block cases use `R47c`'s prefill, checked against its oracle; its other inputs are prefill strings, not page states.
 
 ## Tests
 
 - `QuoteCaptureTests` (differential): for `R41a`, `R41b`, `R47a` (quote link) and `R42`, `R47c` (answer link with the topic's two blocks selected), the prefill equals the oracle's `contentForm` and its `contentFormRaw` once line breaks are `\n`; one GET of the captured URL; the multi-quote GET carried exactly the topic's cookie (`quoteshardwarefr-13-28563=|2666649|2666682`). `W14`: the `R47c` composer posted as served gives the captured body (browser semantics), the conversation's selection is gone and another topic's stays.
 - `QuoteFlowTests`: `noQuoteLink`, `emptySelection` (no request), `noQuote` on five other composers, `noQuote` for a multi-quote without prefill (selection kept), `otherTopic` for three other topics, LOT-048 errors; after the reply: later selections stay and an unselected message is not selected again, the selection kept on `W17b`, `W20a`, `W14x`, `W17c`, `W15`, a timeout and HTTP 500, kept on a local refusal, untouched by a single quote whose message is selected; on a real `HFRSession` (no request): the topic's cookie is one the jar sends to the answer link, `unselect` removes only the given messages and deletes the cookie once empty, another topic's cookie stays.
 - `QuoteSelectionFormatterTests`: legacy's three cases; empty and untrimmed selections; case; selection not found (one block narrowed anyway, bold unchanged, several blocks unchanged); a selection over two blocks; a selection over two lines of `R47c`'s first block; tags never searched; tags inside the text never searched (`innerTagsAreNotSearched`: a link's label bolded, not its attribute); tags kept as served (upper case, large numbers); surroundings kept when bolding; first occurrence only; prefills without a well-formed block.
+- `QuoteUnbalancedPrefillTests` (#955), on `R1739d` and `R1739e`: the prefill and the posted text as served (tags counted, line breaks aside); one quoted message whatever the number of openings, unselected once posted; the formatter's narrowing, bolding and not-found cases; the known gap #1242.
 
 Shown to fail with the behaviour removed (each mutation caught): no unselect after success, unselect before posting, the whole selection cleared, messages no longer quoted in the posted text unselected, an answer link accepted as a quote link, toggles without re-reading, a single quote unselecting its message, no empty-selection check, no topic check, topic check on `post` only and on `cat` only, no shape check, an empty prefill accepted, a missing quote link replaced by a URL; formatter: tags searched, tags rebuilt, selection not trimmed, case-sensitive matching, several blocks bolded in place, one block narrowed only when found, no final `\n`, every occurrence bolded, greedy blocks, bold-not-found narrowing.
 
