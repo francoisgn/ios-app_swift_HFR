@@ -22,17 +22,25 @@ public enum PrivateMessageListParser {
     ///   empty page, so `.notAuthenticated` is a login wall on every page. It is still not proof of an expired session: callers
     ///   re-check the session with `SessionRefreshFlow` before clearing it.
     public static func parse(_ html: String, pageURL: String) throws(ListPageFailure) -> PrivateMessageListPage {
+        try parseRows(html, pageURL: pageURL).page
+    }
+
+    /// `parse`, with the row each thread was read from, in the same order, for what the models do not keep.
+    static func parseRows(
+        _ html: String, pageURL: String
+    ) throws(ListPageFailure) -> (page: PrivateMessageListPage, rows: [ParsedTopicRow]) {
         let parsed = try TopicListParser.parseRows(html, pageURL: pageURL)
         // Whatever the URL, a message page in answer to the MP list is the login wall: an empty mailbox keeps its list body (R13c).
         if let notice = parsed.page.notice { throw .notAuthenticated(notice) }
         guard parsed.page.categoryID == .privateMessages else {
             throw .malformed("not the private messages list (category \(parsed.page.categoryID?.queryValue ?? "unknown"))")
         }
-        return PrivateMessageListPage(
+        let page = PrivateMessageListPage(
             threads: parsed.rows.map(thread(from:)),
             navigation: parsed.page.navigation,
             newMessagePath: parsed.page.newTopicPath
         )
+        return (page, parsed.rows)
     }
 
     // MARK: - Rows

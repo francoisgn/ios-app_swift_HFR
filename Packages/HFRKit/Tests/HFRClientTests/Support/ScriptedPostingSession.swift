@@ -99,7 +99,8 @@ enum PostingCapture {
         "R136": "R136-mp-reply-composer-group-owner-after-refusal", "R137": "R137-mp-reply-composer-group-owner-after-empty-newdest",
         "R138": "R138-mp-reply-composer-group-member-no-roster", "R139": "R139-mp-reply-composer-group-owner-after-member-newdest",
         "R440a": "R440a-mpstorage-edit-form-other-account", "R440b": "R440b-mpstorage-edit-form-deleted-owner",
-        "R440c": "R440c-mpstorage-edit-form-deleted-other-account"
+        "R440c": "R440c-mpstorage-edit-form-deleted-other-account", "R1174b": "R1174b-edit-form-no-subcat",
+        "R1739d": "R1739d-quote-form-nested-quotes-message", "R1739e": "R1739e-quote-form-quotes-in-quotes-message"
     ]
 
     /// The write answers, by capture id.

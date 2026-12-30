@@ -4,12 +4,13 @@
 import Foundation
 import HFRModels
 import HFRNetwork
+import HFRParsing
 import Testing
 @testable import HFRClient
 
 /// #1174: the edit form behind the rewritten edit link of a topic without a sub-category, and the check that a form is the one of
-/// the message to write to. The page is written from the decoded shape of the Mac capture (#1174), it is **not** a capture: the
-/// differential test on the real fixtures is owed.
+/// the message to write to. The page is written from the decoded shape of the Mac capture (#1174), so that its values can be changed;
+/// `sameFieldsAsTheCapture` holds it to the captured form (`R1174b`).
 @Suite("Edit form of the message to write to")
 struct RewrittenEditFormTests {
     private static let topic = TopicID(category: .forum(10), topic: 9_900_003)
@@ -119,9 +120,33 @@ struct RewrittenEditFormTests {
         #expect(await Self.load(Self.page(["numreponse": ""])).error == .formMismatch(expected: .edit, actual: .reply))
     }
 
-    @Test("The captured forms, public (R62a, R63b) and private (R43b), are accepted for their own message", arguments: [
+    @Test("R1174b: the form behind the edit link of R1174a sends the same hidden fields as the page written here, in the same order")
+    func sameFieldsAsTheCapture() async throws {
+        // The form is the capture of the link the page shows, fragment aside: `R1174b` alone would not tell that the two go together.
+        let links = try MessageActionsParser.actions(in: Capture.page("R1174a-own-message-no-subcat")).compactMap(\.editURL)
+        let link = try #require(links.first)
+        let captured = try PostingCapture.pageURL("R1174b").absoluteString
+        #expect(links.map(\.absoluteString) == [captured + "#formulaire"])
+        let session = ScriptedPostingSession([try PostingCapture.form("R1174b"), try PostingCapture.answer("W31")])
+        let flow = PostingFlow()
+        let topic = TopicID(category: .forum(25), topic: 9_900_101)
+        let form = try await flow.loadEditForm(at: link, of: 9_919_000_002, in: topic, through: session)
+        #expect(form.canDelete && !form.deletesWholeTopic)
+        _ = try await flow.edit("Nouveau", with: form)
+        #expect(await session.requests.first?.url == link)
+        let request = try #require(await session.requests.last)
+        #expect(request.url.absoluteString == "https://forum.hardware.fr/bdd.php?config=hfr.inc")
+        let body = request.body.flatMap { String(bytes: $0, encoding: .utf8) }
+        #expect(PostingHarness.pairs(of: body ?? "").prefix(Self.hidden.count).map(\.name) == Self.hidden.map(\.0))
+        #expect(value("subcat", in: body) == ["0"])
+        #expect(value("numreponse", in: body) == ["9919000002"])
+        #expect(value("delete", in: body).isEmpty)
+    }
+
+    @Test("The captured forms, public (R62a, R63b, R1174b) and private (R43b), are accepted for their own message", arguments: [
         ("R62a", TopicID(category: .forum(13), topic: 6510), 75_493_617),
         ("R63b", TopicID(category: .forum(6), topic: 9_900_001), 9_910_000_001),
+        ("R1174b", TopicID(category: .forum(25), topic: 9_900_101), 9_919_000_002),
         ("R43b", TopicID(category: .privateMessages, topic: 3_207_033), 1_980_875_030)
     ])
     func acceptsTheCapturedForms(name: String, topic: TopicID, post: Int) async throws {
