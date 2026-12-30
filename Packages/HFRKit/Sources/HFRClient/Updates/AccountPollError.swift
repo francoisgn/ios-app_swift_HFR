@@ -4,8 +4,9 @@
 import HFRModels
 import HFRNetwork
 
-/// Why a read-only poll of an account's page gave no answer: the private messages poll (`MPUnreadPoll`, the home page) and
-/// the flagged topics poll (`FlaggedTopicsPoll`, the flags page) share it (#1550).
+/// Why a read-only poll of an account's page gave no answer: the private messages poll (`MPUnreadPoll`, the home page), the
+/// flagged topics poll (`FlaggedTopicsPoll`, the flags page) and the posts per page read (`PostsPerPageFlow`, #500) share
+/// it (#1550).
 public enum AccountPollError: Error, Sendable, Equatable {
     /// The page could not be fetched (offline, timeout, HTTP 4xx/5xx, cancellation).
     case network(NetworkError)

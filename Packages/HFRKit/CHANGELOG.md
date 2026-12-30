@@ -22,6 +22,9 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   once: its quotes and its embeds are read on the normalizer's output tree, not by parsing `MessageContent.html` again. An
   app that calls `MessageQuoteAnalyzer` on that HTML can read this field instead; a content it builds itself has none
   unless it passes them. A content encoded before the field decodes with no quotes (#1235, upstream).
+- `PostsPerPageFlow` and `ProfileEditPageParser.postsPerPage(_:)`: the account's posts per page (`topicpp`, profile
+  page 3), for the page counts of `RESTFlagBucketClient`; nil when unknown, then `PostsPerPageFlow.whenUnknown` (40).
+  `EditProfilePage` gains `display`, which an exhaustive `switch` must handle (#500, upstream).
 - `MPStorageMerge.rebase(_:from:onto:stamp:)`: moves local edits to a document that does not come from the one they were
   made on, another storage thread's (#1203, upstream).
 - `MPStorageItem.saysNothingNew(since:)`: whether an item met in another document is covered by its removal here. A
