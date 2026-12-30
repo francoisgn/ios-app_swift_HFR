@@ -4,6 +4,7 @@
 import Foundation
 import HFRModels
 import HFRNetwork
+import HFRParsing
 import Testing
 @testable import HFRClient
 
@@ -119,14 +120,20 @@ struct RewrittenEditFormTests {
         #expect(await Self.load(Self.page(["numreponse": ""])).error == .formMismatch(expected: .edit, actual: .reply))
     }
 
-    @Test("R1174b: the captured form sends the same hidden fields as the page written here, in the same order")
+    @Test("R1174b: the form behind the edit link of R1174a sends the same hidden fields as the page written here, in the same order")
     func sameFieldsAsTheCapture() async throws {
+        // The form is the capture of the link the page shows, fragment aside: `R1174b` alone would not tell that the two go together.
+        let links = try MessageActionsParser.actions(in: Capture.page("R1174a-own-message-no-subcat")).compactMap(\.editURL)
+        let link = try #require(links.first)
+        let captured = try PostingCapture.pageURL("R1174b").absoluteString
+        #expect(links.map(\.absoluteString) == [captured + "#formulaire"])
         let session = ScriptedPostingSession([try PostingCapture.form("R1174b"), try PostingCapture.answer("W31")])
         let flow = PostingFlow()
         let topic = TopicID(category: .forum(25), topic: 9_900_101)
-        let form = try await flow.loadEditForm(at: Self.link, of: 9_919_000_002, in: topic, through: session)
+        let form = try await flow.loadEditForm(at: link, of: 9_919_000_002, in: topic, through: session)
         #expect(form.canDelete && !form.deletesWholeTopic)
         _ = try await flow.edit("Nouveau", with: form)
+        #expect(await session.requests.first?.url == link)
         let request = try #require(await session.requests.last)
         #expect(request.url.absoluteString == "https://forum.hardware.fr/bdd.php?config=hfr.inc")
         let body = request.body.flatMap { String(bytes: $0, encoding: .utf8) }
