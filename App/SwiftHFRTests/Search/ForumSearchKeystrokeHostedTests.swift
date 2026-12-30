@@ -25,7 +25,7 @@ struct ForumSearchKeystrokeHostedTests {
         let root = NavigationStack {
             ForumSearchView(model: model, forums: forums, reader: DuoComposerHost.readerServices(), composer: nil)
         }
-        .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+        .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
         .environment(AccountsModel.preview())
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)

@@ -69,7 +69,7 @@ struct MessageReaderColumn: View {
                 .onChange(of: readerModel.page.map { $0.currentPage >= $0.maxPage } ?? false, initial: true) { _, onLastPage in
                     if onLastPage, let page = readerModel.page { model.markOpened(thread, page: page.currentPage, of: page.maxPage) }
                 }
-                // Each page shown moves the group's flag, as legacy after every load (#1727); with the experimental « dark topic »
+                // Each page shown moves the group's flag, as legacy after every load (#1727); with the option « dark topic »
                 // option on, the app's own position too (#858).
                 .onChange(of: MPReachedMessage(reader: readerModel, of: thread), initial: true) { _, reached in
                     if let reached { model.noteReached(reached, in: thread) }

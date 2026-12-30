@@ -18,7 +18,7 @@ struct MenuRowStyleSourceTests {
     @Test func plusRowsUseTheSharedHeightAndChevron() throws {
         let plus = try Self.text("Root/PlusView.swift")
         #expect(plus.contains(".padding(.vertical, "))
-        #expect(plus.contains("ListLook.current(experimental)"))
+        #expect(plus.contains("ListLook.current(features)"))
         #expect(!plus.contains("@Environment(\\.listLook)"))
         #expect(plus.contains("if !entry.isDestructive { MenuRowChevron() }"))
         #expect(!plus.contains("chevron.forward"))

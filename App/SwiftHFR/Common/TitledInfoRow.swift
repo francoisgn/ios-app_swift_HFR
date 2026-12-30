@@ -16,7 +16,7 @@ struct RowInfo: Equatable {
     var leadingRole = LeadingRole.meta
     /// The right side (« last poster - date »); nil draws none.
     var trailing: String?
-    /// EXPERIMENTAL(denseRows, #905): when set, one dense line replaces the two sides: `dense` is its text, nil draws no line.
+    /// #905: when set, one dense line replaces the two sides: `dense` is its text, nil draws no line.
     var isDense = false
     var dense: String?
 }
@@ -98,7 +98,7 @@ struct TitledInfoRow<Lead: View, Badge: View>: View {
     /// its date to the ellipsis and « 452 / 452 » wrapped).
     @ViewBuilder private var infoLine: some View {
         if info.isDense {
-            // EXPERIMENTAL(denseRows, #905, #973): one dense line replaces the two sides.
+            // #905, #973: one dense line replaces the two sides.
             if let dense = info.dense {
                 Text(dense).scaledFont(.caption).foregroundStyle(.secondary).denseInfoLine(isAccessibilitySize: isAccessibilitySize)
             }

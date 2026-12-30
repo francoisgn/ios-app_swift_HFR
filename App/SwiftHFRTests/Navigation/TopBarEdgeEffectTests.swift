@@ -49,7 +49,7 @@ struct TopBarEdgeEffectTests {
         )
         let root = RootTabsView(model: model, environment: AppEnvironment.make(session: HFRSession(), accountName: nil))
             .environment(makeModel(store: InMemoryCredentialStore()))
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
             .appTypography(.standard, density: .regular)
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
@@ -120,7 +120,7 @@ struct TopBarEdgeEffectTests {
         )
         let root = ThemedNavigationStack { SettingsView(store: InMemorySettingsStore(), notifications: notifications) }
             .environment(GeneralSettingsModel(store: InMemorySettingsStore()))
-            .environment(ExperimentalSettings(store: InMemorySettingsStore()))
+            .environment(OptionalFeatureSettings(store: InMemorySettingsStore()))
             .environment(ThemeSettingsModel(store: InMemorySettingsStore()))
             .environment(SeasonalThemeModel(store: InMemorySettingsStore()))
             .environment(AccountsModel.preview())

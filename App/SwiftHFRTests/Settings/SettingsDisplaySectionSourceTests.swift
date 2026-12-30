@@ -28,13 +28,18 @@ struct SettingsDisplaySectionSourceTests {
         let display = try Self.section("Affichage", in: text)
         for row in [
             "SettingsDestination.theme.title", "TextSizeRow(general: general)", "\"Mode compact\"",
-            "\"Réduire la tab bar au scroll\"", "SettingsDestination.icon.title"
+            "OptionalFeatureRow(feature: .denseRows)", "\"Réduire la tab bar au scroll\"", "OptionalFeatureRow(feature: .searchTab)",
+            "SettingsDestination.icon.title"
         ] {
             #expect(display.contains(row), "« Affichage » lacks \(row)")
         }
-        // The order the issue names: Thème, Taille du texte, Mode compact, Réduire la tab bar, Icône.
-        let positions = try ["SettingsDestination.theme.title", "TextSizeRow", "\"Mode compact\"", "\"Réduire la tab bar au scroll\"",
-                             "SettingsDestination.icon.title"].map { try #require(display.range(of: $0)).lowerBound }
+        // The order the issue names: Thème, Taille du texte, Mode compact, Réduire la tab bar, Icône; each option after the row it
+        // goes with (francoisgn/ios-app_swift_HFR#1226).
+        let order = [
+            "SettingsDestination.theme.title", "TextSizeRow", "\"Mode compact\"", ".denseRows", "\"Réduire la tab bar au scroll\"",
+            ".searchTab", "SettingsDestination.icon.title"
+        ]
+        let positions = try order.map { try #require(display.range(of: $0)).lowerBound }
         #expect(positions == positions.sorted(), "the rows of « Affichage » are in the issue's order")
         let general = try Self.section("Général", in: text)
         #expect(general.contains("DefaultBrowserRow"), "the other rows of « Général » stay")
@@ -49,5 +54,23 @@ struct SettingsDisplaySectionSourceTests {
         let filterStart = try #require(text.range(of: "ThemedSection(\"Filtrer les posts\")")).lowerBound
         #expect(generalStart < displayStart && displayStart < filterStart, "« Affichage » comes right after « Général »")
         #expect(!text.contains("ThemedSection(\"Thème\")"), "the « Thème » section is gone: its row is in « Affichage »")
+    }
+
+    /// francoisgn/ios-app_swift_HFR#1226: Réglages has no « Expérimental » row; the page bubble and « Images » are in « Sujets »,
+    /// « Images » right before « Vidéos », and the dark topic is in « Stockage MP ».
+    @Test func theOptionsAreInTheSectionTheyGoWith() throws {
+        let text = try Self.source()
+        #expect(!text.contains("Expérimental"))
+        let topics = try Self.section("Sujets", in: text)
+        let images = try #require(topics.range(of: "ImageLoadingRow(topics: topics)"), "« Sujets » lacks « Images »")
+        let videos = try #require(topics.range(of: "Picker(\"Vidéos\""))
+        #expect(images.upperBound <= videos.lowerBound)
+        #expect(!topics[images.upperBound..<videos.lowerBound].contains("Toggle("), "« Images » is next to « Vidéos »")
+        #expect(topics.contains("OptionalFeatureRow(feature: .pageBubble)"))
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "SwiftHFR/MPStorage/MPStorageSettingsSection.swift")
+        let storage = try String(contentsOf: url, encoding: .utf8)
+        #expect(try Self.section("Stockage MP", in: storage).contains("OptionalFeatureRow(feature: .mpDarkTopic)"))
     }
 }

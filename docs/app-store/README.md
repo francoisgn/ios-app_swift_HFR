@@ -104,7 +104,9 @@ New private message notifications (account) are local: the app checks the forum 
 To update in App Store Connect and in the block above, with the first build that has #1171 (operator's call): the iCloud Keychain line,
 which says « optional, off by default » of the only use it names. Proposed: « iCloud Keychain: keeps the links that delete the images the
 user uploaded. Optional, off by default: copies the forum session, never the password, to the user's other devices. » The public
-privacy policy has the same point: it calls the uploader an option of « Réglages › Expérimental », off by default.
+privacy policy has the same point: it calls the uploader an option of « Réglages › Expérimental », off by default, and says that images
+can wait for Wi-Fi or a tap under « Réglages › Expérimental › « Chargement des images » ». The page is gone (#1226): the erase of the upload
+history is in « Réglages › Rédaction », the images choice in « Réglages › Sujets › « Images » ».
 
 Name (operator, 2026-12-23, #1103): the notes say that « β » is part of it. The icon family named « Beta » stays, in the app and in the
 screenshots.
@@ -250,7 +252,7 @@ INTERFACE
 - Thèmes : Swift (quatre teintes), OG clair, OG gris, Rétro 5250, et les thèmes de saison.
 - Icônes de l'app, taille du texte, mode compact.
 - Colonnes sur iPad et sur grand écran.
-- Plus › Réglages › Expérimental : options à l'essai, à activer et à commenter.
+- Plus › Réglages : options à activer et à commenter (Lignes denses, Recherche dans la barre, Images, Pastille de page, MP multiples → dark topic).
 
 LIMITES CONNUES
 - HFR β est une app à part : les réglages, comptes et brouillons d'une autre app HFR ne sont pas repris.

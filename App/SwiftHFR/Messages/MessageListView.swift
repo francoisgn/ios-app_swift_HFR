@@ -37,7 +37,7 @@ struct MessageListView: View {
         let actions = updatedRowActions()
         let now = max(loader.loadedAt, labelsNow)
         let rows = loader.value == nil ? [] : model.visibleThreads.enumerated().map { index, thread in
-            // EXPERIMENTAL(mpDarkTopic, #858): `showsUnread` replaces `isUnread` (a group left before its last page).
+            // #858: `showsUnread` replaces `isUnread` (a group left before its last page).
             MessageListRow(
                 thread: thread, isUnread: model.showsUnread(thread), flagLabel: model.flagLabel(for: thread),
                 isSelected: model.selected == thread, isAlternate: index.isMultiple(of: 2) == false, now: now, model: model,

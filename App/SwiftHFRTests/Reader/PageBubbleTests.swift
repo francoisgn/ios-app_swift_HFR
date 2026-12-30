@@ -5,32 +5,31 @@ import HFRStorage
 @testable import SwiftHFR
 import Testing
 
-/// The « N / M » page bubble of Réglages › Expérimental › « Pastille de page » (#1690): off by default, listed under « Lecteur »,
-/// its switch read through `ExperimentalSettings`. What the bar does with it is in `ReaderBottomBarTests`.
+/// The « N / M » page bubble of Réglages › Sujets › « Pastille de page » (#1690): off by default but on the Duo,
+/// its switch read through `OptionalFeatureSettings`. What the bar does with it is in `ReaderBottomBarTests`.
 @MainActor
 struct PageBubbleTests {
-    @Test func theOptionIsOffByDefaultAndListedUnderTheReader() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        #expect(ExperimentalFeature.pageBubble.theme == .reader)
-        #expect(ExperimentalFeature.pageBubble.issue == 1690)
+    @Test func theOptionIsOffByDefault() {
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
+        #expect(OptionalFeature.pageBubble.issue == 1690)
         #expect(!PageBubbleOption.isOn(settings, on: .other))
         #expect(!PageBubbleOption.isOn(nil, on: .other), "previews and hosted tests without the environment get the default: no bubble")
     }
 
     @Test func switchingItOnBringsTheBubbleBackAndKeepsItsKey() {
         let store = InMemorySettingsStore()
-        let settings = ExperimentalSettings(store: store)
+        let settings = OptionalFeatureSettings(store: store)
         settings.set(.pageBubble, isOn: true)
         #expect(PageBubbleOption.isOn(settings, on: .other))
         #expect(store.rawValue(forKey: "experimental.pageBubble") == .bool(true))
-        #expect(PageBubbleOption.isOn(ExperimentalSettings(store: store), on: .other))
+        #expect(PageBubbleOption.isOn(OptionalFeatureSettings(store: store), on: .other))
         settings.set(.pageBubble, isOn: false)
         #expect(!PageBubbleOption.isOn(settings, on: .other))
     }
 
     /// The option reaches the bar's state through the one factory: off, no bubble anywhere; on, today's bubble at the end of the page.
     @Test func theSwitchDecidesWhatTheBarHolds() {
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
         func end() -> ReaderBottomBar.State {
             ReaderBottomBar.state(
                 currentPage: 2, maxPage: 5, atPageEnd: true, voiceOver: false, pageBubble: PageBubbleOption.isOn(settings, on: .other)
@@ -42,8 +41,8 @@ struct PageBubbleTests {
     }
 
     @Test func theSwitchIsLabelledAndExplainedWithItsOffPath() {
-        #expect(ExperimentalFeature.pageBubble.title == "Pastille de page")
-        #expect(ExperimentalFeature.pageBubble.explanation == PageBubbleOption.explanation)
+        #expect(OptionalFeature.pageBubble.title == "Pastille de page")
+        #expect(OptionalFeature.pageBubble.explanation == PageBubbleOption.explanation)
         #expect(PageBubbleOption.explanation.contains("Désactivé"))
         #expect(PageBubbleOption.explanation.contains("« … »"), "the page choice stays reachable without the bubble")
     }

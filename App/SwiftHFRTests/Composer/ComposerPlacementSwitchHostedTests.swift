@@ -23,7 +23,7 @@ struct ComposerPlacementSwitchHostedTests {
         let store = InMemorySettingsStore()
         if stored != .absent { store.set(stored == .storedOn, for: SettingKey.experimentalModernComposer) }
         let state = SwitchState(ComposerFixture.model(poster: ScriptedPoster([])))
-        let host = UIHostingController(rootView: SwitchHost(state: state).environment(ExperimentalSettings(store: store)))
+        let host = UIHostingController(rootView: SwitchHost(state: state).environment(OptionalFeatureSettings(store: store)))
         let scene = try #require(UIApplication.shared.connectedScenes.first { $0 is UIWindowScene } as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)

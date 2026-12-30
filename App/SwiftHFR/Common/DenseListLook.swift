@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// EXPERIMENTAL(denseRows, #1107): the dense look of every list (`ListLook.dense`), the edge-to-edge look of a plain list: no card,
+/// #1107: the dense look of every list (`ListLook.dense`), the edge-to-edge look of a plain list: no card,
 /// the rows on the plain list's background (or the theme's) from one side to the other, a highlighted row a pill 4 pt from the
 /// edge (`RowTint.edgeGap`). The rows keep the density's insets (`ListDensity.rowInsets`).
 enum DenseListLook {
@@ -28,7 +28,7 @@ enum DenseListLook {
     static let categoryLineSpacing: CGFloat = 1
 }
 
-/// EXPERIMENTAL(denseRows, #1107): the large-title row in the dense look: no band behind it, the title on the list's background.
+/// #1107: the large-title row in the dense look: no band behind it, the title on the list's background.
 /// The classic look keeps the system's card behind the title, or « Doux »'s warm one in light (#1221). Under a gallery theme the row is
 /// clear in both looks (#1125): the title is drawn on the screen's `background`, the only pair its contrast rule checks, never
 /// on the card or on `surface` that `listLookRows()` paints the other rows.
@@ -45,10 +45,10 @@ private struct DenseTitleRow: ViewModifier {
 }
 
 extension View {
-    /// EXPERIMENTAL(denseRows, #1107): the large-title row of a main screen follows the list look (`ScreenLargeTitle`).
+    /// #1107: the large-title row of a main screen follows the list look (`ScreenLargeTitle`).
     func listLookTitleRow() -> some View { modifier(DenseTitleRow()) }
 
-    /// EXPERIMENTAL(denseRows, #1107): a category row's vertical insets in the dense look; the classic look keeps the system's.
+    /// #1107: a category row's vertical insets in the dense look; the classic look keeps the system's.
     func denseCategoryRowInsets(_ look: ListLook) -> some View {
         listRowInsets(.vertical, look == .dense ? DenseListLook.categoryRowVerticalInset : nil)
     }

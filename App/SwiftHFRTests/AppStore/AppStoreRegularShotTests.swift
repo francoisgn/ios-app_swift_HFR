@@ -52,13 +52,12 @@ struct AppStoreRegularShotTests {
         try AppStoreRig.shoot(window, name: "ipad-02", scale: 2)
     }
 
-    /// ipad-03: Réglages › Expérimental.
-    @Test func ipad03Experimental() async throws {
+    /// ipad-03: Réglages (its « Expérimental » page, shot before, is gone: francoisgn/ios-app_swift_HFR#1226).
+    @Test func ipad03Settings() async throws {
         let rig = try AppStoreRig(initial: .plus(.settings))
         let window = try rig.window(.pad)
         defer { window.isHidden = true }
-        try await rig.tapRow("Expérimental", in: window)
-        try await rig.waitForTitle("Expérimental", in: window)
+        try await rig.waitForTitle("Réglages", in: window)
         try AppStoreRig.shoot(window, name: "ipad-03", scale: 2)
     }
 }

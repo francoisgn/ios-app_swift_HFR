@@ -8,14 +8,14 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// #1128 (operator feedback of 2026-11-29): on Réglages › Expérimental the description of « MP multiples → dark topic » ran under
-/// its switch. Every option row, with its description shown, keeps that description clear of the switch. Measured on the pixels
-/// of the hosted page (a SwiftUI `Text` has no view to read a frame from): the page is drawn in red, so the title and the description
-/// (red, lighter) are the only red-dominant ink; the switch is gray and white. Red ink inside the switch's frame is the description
-/// intruding on it.
+/// #1128 (operator feedback of 2026-11-29): the description of « MP multiples → dark topic » ran under its switch. Every option
+/// row, with its description shown, keeps that description clear of the switch. Measured on the pixels of a hosted section (a
+/// SwiftUI `Text` has no view to read a frame from): the section is drawn in red, so the title and the description (red, lighter)
+/// are the only red-dominant ink; the switch is gray and white. Red ink inside the switch's frame is the description intruding on
+/// it.
 @MainActor
 @Suite(.serialized)
-struct ExperimentalRowLayoutRenderedTests {
+struct OptionalFeatureRowLayoutRenderedTests {
     /// What the pixels of a row show.
     struct Measure {
         /// The switch's frame in the window, in points.
@@ -34,18 +34,18 @@ struct ExperimentalRowLayoutRenderedTests {
         return nil
     }
 
-    /// Hosts the real page for `feature` in a window `width` wide, draws it in red at `size` and reads the red ink around the
+    /// Hosts the row of `feature` in a section, in a window `width` wide, draws it in red at `size` and reads the red ink around the
     /// switch; `explained` starts the row with its description shown or hidden.
     private func measure(
-        _ feature: ExperimentalFeature, size: DynamicTypeSize, width: CGFloat, dark: Bool, explained: Bool = true
+        _ feature: OptionalFeature, size: DynamicTypeSize, width: CGFloat, dark: Bool, explained: Bool = true
     ) async throws -> Measure {
         let scene = try #require(UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.frame = CGRect(x: 0, y: 0, width: width, height: 900)
-        let settings = ExperimentalSettings(store: InMemorySettingsStore())
-        let groups = [ExperimentalPageLayout.Group(theme: feature.theme, features: [feature])]
-        let form = NavigationStack { ExperimentalPageView(groups: groups, settings: settings, showsExplanations: explained) }
+        let settings = OptionalFeatureSettings(store: InMemorySettingsStore())
+        let form = Form { ThemedSection("Section") { OptionalFeatureRow(feature: feature, isExplained: explained) } }
+            .environment(settings)
             .foregroundStyle(.red)
             .environment(\.dynamicTypeSize, size)
         window.rootViewController = UIHostingController(rootView: form)
@@ -99,8 +99,8 @@ struct ExperimentalRowLayoutRenderedTests {
     /// An iPhone 18 Pro, and the width of the operator's device screenshot of 2026-11-29 (about 703 pt).
     private static let widths: [CGFloat] = [402, 700]
 
-    @Test(arguments: ExperimentalFeature.allCases)
-    func theDescriptionNeverRunsUnderTheSwitch(feature: ExperimentalFeature) async throws {
+    @Test(arguments: OptionalFeature.allCases)
+    func theDescriptionNeverRunsUnderTheSwitch(feature: OptionalFeature) async throws {
         for size in Self.sizes {
             for width in Self.widths {
                 for dark in [false, true] {

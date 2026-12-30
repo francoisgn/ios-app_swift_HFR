@@ -83,7 +83,7 @@ The routine runs it on Monday and Thursday at 05:30 Europe/Paris (ezzz/HFRnow#89
    date; a table of the set-aside ones with a short French reason read from the closing comments (`counts.closing_reason`: remplacé
    par #N, pas une régression, non reproduit, limite du système, fallback « décision de l'opérateur »), and the open ones.
 
-9. **Fonctionnalités expérimentales**: one card per option of `ExperimentalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
+9. **Fonctionnalités en option**: one card per option of `OptionalFeature.swift` (`build.EXPERIMENTAL`, a test compares it with
    the enum; issue numbers are read from the enum), one French line each, and a capture from the Mac capture mode (ezzz/HFRnow#1826) read from
    `tooling/roadmap/weekly/assets/<option key>.png|jpg` (e.g. `searchTab.png`; anonymized fixtures only;
    a crop zoomed on the feature is fine, drawn whole and unframed). While a capture is missing the card draws a labelled screen plan (« plan d'écran · capture à venir »), so the routine never breaks.

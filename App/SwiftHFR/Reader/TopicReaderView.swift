@@ -71,7 +71,7 @@ struct TopicReaderView: View {
     @Environment(\.barsInSideColumn) private var barsInSideColumn
     @Environment(\.phoneDisplayKind) private var displayKind
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(ExperimentalSettings.self) private var experimental: ExperimentalSettings?
+    @Environment(OptionalFeatureSettings.self) private var features: OptionalFeatureSettings?
 
     var body: some View {
         ZStack {
@@ -323,8 +323,8 @@ extension TopicReaderView {
         ReaderPageButtons(
             model: model, atPageEnd: atPageEnd, voiceOver: voiceOver, askPage: { askingPage = true }, replyButton: replyButton,
             refresh: refresh, placement: bottomPlacement,
-            // EXPERIMENTAL(pageBubble, #1690, #1831): on by default on the iPhone Duo
-            pageBubble: PageBubbleOption.isOn(experimental, on: displayKind)
+            // #1690, #1831: on by default on the iPhone Duo
+            pageBubble: PageBubbleOption.isOn(features, on: displayKind)
         )
     }
 

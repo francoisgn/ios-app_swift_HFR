@@ -6,7 +6,7 @@ import SwiftUI
 
 // Port of HFRswift/Swift/AppSettingsView.swift (mpStorageSection) @ 87fe0d1c. Differences: the current account's state in
 // words, the creation question asked here when switching on (GAP-181, ADR 0013 §7), "Dernier accès" persisted. The single
-// `mpstorage_active` switch is legacy's; « MP multiples → dark topic » is its own option in Réglages › Expérimental (#1014).
+// `mpstorage_active` switch is legacy's; « MP multiples → dark topic » is an option of its own (#1014), last in the section.
 /// The "Stockage MP" section of Réglages (LOT-130). `model` is the current account's; nil when logged out.
 struct MPStorageSettingsSection: View {
     let model: MPStorageSyncModel?
@@ -18,6 +18,8 @@ struct MPStorageSettingsSection: View {
             } else {
                 Text("Connecte-toi pour utiliser le stockage MP.").foregroundStyle(.secondary)
             }
+            // Whatever the storage's state and logged out too: the option works without the storage (#858).
+            OptionalFeatureRow(feature: .mpDarkTopic)
         }
     }
 }

@@ -20,7 +20,7 @@ final class AppStoreRig {
     }
 
     let theme: ThemeSettingsModel
-    let experimental = ExperimentalSettings(store: InMemorySettingsStore())
+    let features = OptionalFeatureSettings(store: InMemorySettingsStore())
     let general = GeneralSettingsModel(store: InMemorySettingsStore(), rotationChanged: {})
     let seasonal = SeasonalThemeModel(store: InMemorySettingsStore())
     let accounts = AccountsModel.preview()
@@ -96,7 +96,7 @@ final class AppStoreRig {
             .environment(general)
             .environment(appLock)
             .environment(seasonal)
-            .environment(experimental)
+            .environment(features)
             .appTypography(general.textScale, density: general.listDensity)
             .appTheme(theme, seasonal: nil)
     }

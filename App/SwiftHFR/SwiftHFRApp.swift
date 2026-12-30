@@ -33,9 +33,9 @@ struct SwiftHFRApp: App {
     @State private var appLock: AppLockModel
     /// The "Revenir à l'icône précédente ?" question once a seasonal icon's dates are over (#730).
     @State private var iconSeason = AppIconSeasonModel(store: UserDefaultsSettingsStore())
-    /// The Réglages › Expérimental switches (#903), read by the screens whose modern path they gate. Created in `init`, after the
+    /// The switches of `OptionalFeature` (#903), read by the screens whose option they gate. Created in `init`, after the
     /// launch migration: a property initialiser would read `experimental.mpDarkTopic` before the migration writes it (#1014).
-    @State private var experimental: ExperimentalSettings
+    @State private var features: OptionalFeatureSettings
     /// What runs once for the whole app, not once per window (LOT-146).
     @State private var lifecycle: AppLifecycle
     /// Which window presents what the shared models raise (the icon question, the import summary), one window each (LOT-146).
@@ -58,7 +58,7 @@ struct SwiftHFRApp: App {
         ))
         let theme = ThemeSettingsModel(store: UserDefaultsSettingsStore())
         _theme = State(initialValue: theme)
-        _experimental = State(initialValue: ExperimentalSettings(store: UserDefaultsSettingsStore()))
+        _features = State(initialValue: OptionalFeatureSettings(store: UserDefaultsSettingsStore()))
         let legacyImport = Self.legacyImportModel()
         let seasonal = SeasonalThemeModel(store: UserDefaultsSettingsStore())
         let appLock = Self.appLockModel()
@@ -118,7 +118,7 @@ struct SwiftHFRApp: App {
                 .environment(general)
                 .environment(appLock)
                 .environment(seasonal)
-                .environment(experimental)
+                .environment(features)
                 .environment(\.avatarRefresh, avatarRefresh)
                 .environment(\.sharedPrivateMessageCounts, messageCounts)
                 .environment(\.sceneClaims, sceneClaims)
