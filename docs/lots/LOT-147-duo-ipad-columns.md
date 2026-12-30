@@ -2,7 +2,7 @@
 
 - **Module:** App
 - **Difficulty / model:** difficult (Fable → Opus)
-- **Issue:** [#237](https://github.com/ezzz/HFRnow/issues/237) · implements the legacy part of FEAT-016 (#160, proposed by Bybifok); the FEAT-016 additions moved to M5 on 2026-11-19 ([below](#feat-016-additions-moved-to-m5-operator-2026-11-19-on-237)), and #160 closes with that M5 work
+- **Issue:** [#237](https://github.com/ezzz/HFRnow/issues/237) · implements the legacy part of FEAT-016 ([#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126), proposed by Bybifok); the FEAT-016 additions moved to M5 on 2026-11-19 ([below](#feat-016-additions-moved-to-m5-operator-2026-11-19-on-237)), and #126 closes with that M5 work
 - **Milestone:** M4, the legacy part: the legacy Duo layout as a backport of legacy evolution (operator, 2026-11-09, [#655](https://github.com/ezzz/HFRnow/issues/655)). The FEAT-016 additions legacy lacks went to M4 on 2026-11-09 (on [#237](https://github.com/ezzz/HFRnow/issues/237)) and back to M5, on hold, on 2026-11-19 (operator, on #237; [below](#feat-016-additions-moved-to-m5-operator-2026-11-19-on-237)); ready since the operator's decision of 2026-12-25 ([#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126))
 - **Depends on:** LOT-082 (#100, done), LOT-170 (#296, done: the iPad split root this lot widens). No longer LOT-145 (#235, M5): the handoff is an in-memory store, not per-scene state restoration (`FoldHandoffStore.swift:11-88` @ `2fe43da3`)
 
