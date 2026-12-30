@@ -2,6 +2,7 @@
 // Copyright © 2026 github.com/francoisgn and the SwiftHFR contributors
 
 import Foundation
+import HFRClient
 import HFRNetwork
 import HFRStorage
 
@@ -190,8 +191,11 @@ struct AppEnvironment {
                 return
             }
             #endif
+            // Every page read with the account's cookies is watched: one that says the session is gone makes the next write
+            // check it again (#820).
+            let pages = AccountPageTransport(session: session)
             self.init(
-                session: session, fetcher: PageFetcher(session: session), pages: session, images: ReaderImageFetcher.sharedTransport,
+                session: session, fetcher: PageFetcher(session: pages), pages: pages, images: ReaderImageFetcher.sharedTransport,
                 isCapture: false
             )
         }

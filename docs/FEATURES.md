@@ -34,14 +34,14 @@ Every feature and lot follows these; a proposal that breaks one needs the operat
 - FEAT-013: LOT-097 (M3), LOT-152 (M5), LOT-184 (M5)
 - FEAT-014: LOT-109 (M2), shipped with the HD gallery (#472); LOT-176 (M5) has nothing left
 - FEAT-015: LOT-090 (M3), LOT-145 (M5), LOT-172 (M3)
-- FEAT-016: LOT-147 (M4: the iPhone Duo layout legacy has at `2fe43da3`, #655); the additions (the cover-screen tab bar kept while reading, the three-mode sidebar picker) in M5, on hold (operator 2026-11-19, #237; the tab rail is declined, not a HIG pattern), carried by #160
+- FEAT-016: LOT-147 (M4: the iPhone Duo layout legacy has at `2fe43da3`, #655); the additions (the cover-screen tab bar kept while reading, the three-mode sidebar picker) in M5, on hold from 2026-11-19 (operator, #237; the tab rail is declined, not a HIG pattern) to 2026-12-25, ready since ([#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126))
 - FEAT-017: LOT-148 (M5)
 - FEAT-018: LOT-154 (M5)
 - FEAT-019: LOT-103 (M2)
 - FEAT-020: LOT-095 (M3), LOT-138 (M5)
 - FEAT-021: LOT-149 (M5), LOT-150 (M5)
-- FEAT-022: study (#1747, M5); no lot until the operator decides
-- FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, on hold while M5 is not open)
+- FEAT-022: ezzz/HFRnow#1754 (M5), for everyone since francoisgn/ios-app_swift_HFR#1171
+- FEAT-023, FEAT-024, FEAT-025: M5, no lot yet (#1082, #1083, #1084, `status: on-hold`; M5 is open since 2026-12-29, #1036)
 
 ## Proposed by Bybifok (2026-10-26)
 
@@ -64,13 +64,13 @@ Source: Bybifok's proposal message, PRs [ezzz/HFRnow#3–#6](https://github.com/
 | FEAT-013 | **Preview before send** (BBCode rendering as HFR's; "exact" per the operator's choice O-1) | LOT-097 (BBCode renderer), LOT-152, LOT-184 | [ADR 0014](adr/0014-bbcode-preview-renderer.md) (accepted): local renderer in HFRParsing through the LOT-034 normalizer, measured against HFR's own rendering; O-1 = (b) decided 2026-11-02 on #189: local preview (LOT-097, LOT-152) plus on-demand `/apercu.php` (LOT-184, M5) | 4 | medium | proposed | [#157](https://github.com/ezzz/HFRnow/issues/157) |
 | FEAT-014 | **HD gallery** with swipe between images | 034, 056 | — | 4 | medium | done | [#158](https://github.com/ezzz/HFRnow/issues/158) |
 | FEAT-015 | **State restoration**: forum, topic, page, position on return, fold, multi-window | **new** reading-position store | — | 4–5 | medium | in progress ([spec](features/FEAT-015.md)) | [#159](https://github.com/ezzz/HFRnow/issues/159) |
-| FEAT-016 | **iPhone Duo / iPad columns**: two columns unfolded, tabs in a rail folded, sidebar pinned or on demand | LOT-147 (legacy part, M4); the additions: M5, carried by #160 | decided on #237 (2026-11-19): tab rail declined (not a HIG pattern), the cover-screen tab bar kept while reading (toggle, off) and the sidebar picker (Automatique / Épinglée / À la demande) in M5, on hold; starting point in the LOT-147 spec appendix | 4–5 | high | spec | [#160](https://github.com/ezzz/HFRnow/issues/160) |
+| FEAT-016 | **iPhone Duo / iPad columns**: two columns unfolded, tabs in a rail folded, sidebar pinned or on demand | LOT-147 (legacy part, M4); the additions: M5, [#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126) | decided on #237 (2026-11-19): tab rail declined (not a HIG pattern), the cover-screen tab bar kept while reading (toggle, off) and the sidebar picker (Automatique / Épinglée / À la demande) in M5, on hold until 2026-12-25, ready since ([#126](https://github.com/francoisgn/ios-app_swift_HFR/issues/126)); starting point in the LOT-147 spec appendix | 4–5 | high | spec | [#160](https://github.com/ezzz/HFRnow/issues/160) |
 | FEAT-017 | **Continuous scrolling** (option, off by default, haptic per page) | 045, 030–034 | 🔴 Flag semantics: an authenticated GET moves the flag; prefetch without session then reload — two requests per page | 5 | low | proposed | [#161](https://github.com/ezzz/HFRnow/issues/161) |
 | FEAT-018 | **"On t'a cité"** in Home and in the FEAT-005 notification | capture of `quote_only=1` first ([#126](https://github.com/ezzz/HFRnow/issues/126)) | Unverified: no server signal known (HFR-PROTOCOL §7b B11); stays `proposed` until the capture settles feasibility | 5+ | low | proposed | [#162](https://github.com/ezzz/HFRnow/issues/162) |
 | FEAT-019 | **Upload history** on reho.st (local removal; server-side delete not evidenced) | 056, 071 | No delete API evidenced for guest uploads: local removal only, [spec](features/FEAT-019.md) | 4+ | low | done | [#163](https://github.com/ezzz/HFRnow/issues/163) |
 | FEAT-020 | **Opening HFR links in the app** (share, clipboard; universal links deferred) | 020 | Q-1 (update of `hfrplus.red.super`) is moot since [ADR 0017](adr/0017-app-identity-and-direction.md): HFR β ships under its own App ID. The site's AASA (`R97a`, captured 2026-11-02, rechecked 2026-12-20) names only `QMG83DG7YP.hfrplus.red.super`, and HFR β has no `associated-domains` entitlement: no universal links or shared web credentials for HFR β. Asking the admin to add its App ID is deferred (operator, 2026-12-20, [#1099](https://github.com/francoisgn/ios-app_swift_HFR/pull/1099)): small gain; which app a link opens when both are installed and named for the same paths is not verified; the site's public AASA would name HFR β's App ID next to the forum's own; reconsider at an App Store release. Share and clipboard are not affected | 4 | high | proposed | [#164](https://github.com/ezzz/HFRnow/issues/164) |
 | FEAT-021 | **iPad keyboard shortcuts** (J, K, Q, R, ⌘F) and **Spotlight** for read topics (from ultra-hfr) | — | — | 5 | low | proposed | [#165](https://github.com/ezzz/HFRnow/issues/165) |
-| FEAT-022 | **Lifecycle of uploaded images on img3** (study): retention shown or chosen at upload (`expiration`), deletion through `delete_url`, « gérer sur le site » | 056, 071, 103 | 🟠 `expiration` honoured? `delete_url` behaviour for a plain client? shared key's uploads kept for life? (write captures W1–W6) | 5 | low | spec ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747) |
+| FEAT-022 | **Lifecycle of uploaded images on img3**: retention chosen at upload (`expiration`), lifetime left, deletion through `delete_url` (kept in the iCloud Keychain) | 056, 071, 103 | Answered by the write captures W1–W6 | 5 | low | done ([spec](features/FEAT-022-img3-image-lifecycle.md)) | [#1747](https://github.com/ezzz/HFRnow/issues/1747), [#1171](https://github.com/francoisgn/ios-app_swift_HFR/issues/1171) |
 
 ## From HFR+ feature requests (2026-12-17)
 

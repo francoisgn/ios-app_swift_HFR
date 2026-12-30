@@ -70,6 +70,9 @@ struct HFRLinkRouteCorpusTests {
         // The rewritten reply link of a logged-in topic page (`R298b`, `/hfr/<forum>/repondre-<n>-<n>.htm#formulaire`): the reply
         // composer, a `message.php` page kind the router does not own.
         if url.path.wholeMatch(of: #/\/hfr\/[\w-]+\/repondre-[0-9]+-[0-9]+\.htm/#) != nil { return true }
+        // The rewritten edit link of an own message (`R1174a`, `/hfr/<forum>/editer-<post>-<numreponse>-<page>.htm#formulaire`):
+        // the edit form, a `message.php` page kind the router does not own.
+        if url.path.wholeMatch(of: #/\/hfr\/[\w-]+\/editer-[0-9]+-[0-9]+-[0-9]+\.htm/#) != nil { return true }
         // The citation header HFR writes for a `[quotemsg=…]` whose ids name no message (`R443j`, the preview of
         // `[quotemsg=1,1,1]`): `forum2.php?…&cat=0&post=0…`, no topic, so the router leaves it external (`post` must be positive).
         if url.path == "/forum2.php", link.contains("&cat=0&"), link.contains("&post=0&") { return true }

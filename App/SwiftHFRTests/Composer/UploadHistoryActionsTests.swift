@@ -8,7 +8,7 @@ import HFRModels
 import Testing
 import UIKit
 
-/// #1869: the history's swipe buttons say what they do, and, under Uploader v2, a thumbnail opens its image.
+/// #1869: the history's swipe buttons say what they do, and a thumbnail opens its image.
 @MainActor
 struct UploadHistoryActionsTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)

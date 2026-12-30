@@ -3,11 +3,10 @@
 The fork has one app identity in every configuration (ADR 0018, #1019): bundle id com.francois-g.hfrbeta,
 team 6CG7VUW5Q9, display name « HFR β ». The Beta configuration takes its values from App/Config/Beta.xcconfig: a
 target-level setting in project.pbxproj would silently win over the xcconfig, so these tests read the project file itself.
-They also check the release script's argument rules that run before any build.
+They also hold the channel each configuration names, which nothing re-reads in the archive Xcode Cloud uploads (#1109).
 """
 import plistlib
 import re
-import subprocess
 import unittest
 from pathlib import Path
 
@@ -15,7 +14,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 PROJECT = ROOT / "App/SwiftHFR.xcodeproj/project.pbxproj"
 SCHEMES = ROOT / "App/SwiftHFR.xcodeproj/xcshareddata/xcschemes"
 BETA_XCCONFIG = ROOT / "App/Config/Beta.xcconfig"
-SCRIPT = ROOT / "scripts/release-testflight.sh"
 CONFIG_DIR = ROOT / "App/Config"
 APP_TARGET_LIST = "Build configuration list for PBXNativeTarget \"SwiftHFR\""
 PROJECT_LIST = "Build configuration list for PBXProject \"SwiftHFR\""
@@ -77,8 +75,8 @@ class BetaConfigurationTests(unittest.TestCase):
 
     def test_nothing_carries_the_legacy_identity_as_this_app_s_own(self):
         # The legacy app's id and team may be named where they stand for the legacy app (legacy import, oracle tooling,
-        # dated docs, fixtures), never in this app's build settings, its own-id fallbacks or its release script.
-        files = [PROJECT, SCRIPT, ROOT / "scripts/release.env.example", *sorted(CONFIG_DIR.glob("*.xcconfig*")),
+        # dated docs, fixtures), never in this app's build settings or its own-id fallbacks.
+        files = [PROJECT, *sorted(CONFIG_DIR.glob("*.xcconfig*")),
                  *sorted((ROOT / "App/SwiftHFR").rglob("*.swift"))]
         for path in files:
             text = path.read_text(encoding="utf-8")
@@ -120,6 +118,17 @@ class BetaConfigurationTests(unittest.TestCase):
         info = plistlib.loads((CONFIG_DIR / "Info-Keys.plist").read_bytes())
         self.assertEqual(info.get("AppChannel"), "$(APP_CHANNEL)")
 
+    def test_the_secrets_file_cannot_change_the_channel(self):
+        # The last assignment wins in an xcconfig: every APP_CHANNEL line comes after the include that brings the untracked
+        # Secrets.xcconfig in, or a line there would make a store build announce another channel to the forum (#1109).
+        for name, include in (("Shared.xcconfig", '#include? "Secrets.xcconfig"'), ("Beta.xcconfig", '#include "Shared.xcconfig"')):
+            lines = (CONFIG_DIR / name).read_text(encoding="utf-8").splitlines()
+            channel = [number for number, line in enumerate(lines) if line.lstrip().startswith("APP_CHANNEL")]
+            self.assertTrue(channel, name)
+            self.assertGreater(min(channel), lines.index(include), name)
+        # Xcode Cloud writes the keys this example names, optional ones included (ci_post_clone.sh): the channel is not one.
+        self.assertNotIn("APP_CHANNEL", (CONFIG_DIR / "Secrets.xcconfig.example").read_text(encoding="utf-8"))
+
     def test_beta_build_settings_otherwise_match_release(self):
         app = configurations(self.project, APP_TARGET_LIST)
         # The primary icon is the same as Release's since #1076, so it is compared here too.
@@ -138,33 +147,6 @@ class BetaConfigurationTests(unittest.TestCase):
         default = (SCHEMES / "SwiftHFR.xcscheme").read_text(encoding="utf-8")
         self.assertRegex(default, r"<ArchiveAction\s+buildConfiguration = \"Release\"")
 
-
-class ReleaseScriptBetaArgumentsTests(unittest.TestCase):
-    def run_script(self, *args: str) -> subprocess.CompletedProcess:
-        # An invalid signing style stops the script right after its settings are read, before any git or xcodebuild call.
-        env = {"PATH": "/usr/bin:/bin", "NO_COLOR": "1", "HOME": "/nonexistent", "HFR_SIGNING_STYLE": "invalid"}
-        return subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, check=False, env=env)
-
-    def test_beta_build_must_be_an_integer(self):
-        result = self.run_script("--beta", "--version", "5.0", "--build", "1.2", "--dry-run")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("--build must be a positive integer with --beta", result.stderr)
-
-    def test_store_build_is_still_required_without_beta(self):
-        result = self.run_script("--version", "5.0", "--dry-run")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("--build is required", result.stderr)
-
-    def test_no_run_has_a_legacy_floor(self):
-        # The fork's record « HFR β » is a new app, not an in-place update of the legacy app (#1019): any version goes.
-        store = self.run_script("--version", "1.0", "--build", "1", "--dry-run")
-        self.assertNotIn("legacy floor", store.stdout + store.stderr)
-        self.assertIn(f"Store {APP_ID}, version 1.0 (1)", store.stdout)
-        self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", store.stderr)
-        beta = self.run_script("--beta", "--version", "1.0", "--dry-run")
-        self.assertNotIn("legacy floor", beta.stdout + beta.stderr)
-        self.assertIn(f"Beta {APP_ID}, version 1.0", beta.stdout)
-        self.assertIn("HFR_SIGNING_STYLE must be manual or automatic", beta.stderr)
 
 if __name__ == "__main__":
     unittest.main()

@@ -56,7 +56,8 @@ Re-check trigger: reassess the label (and this section) when any of these lands:
 LOT-098), analytics or crash reporting, or a server run by the project. A PR that adds one updates the manifest in the same change.
 
 Password: sent only to `forum.hardware.fr` over HTTPS to log in, never stored and never sent elsewhere (R1). The Keychain holds the
-session it opens (the forum's cookies, `CredentialStore.swift`).
+session it opens (the forum's cookies, `CredentialStore.swift`) and, in the user's own iCloud Keychain, the delete links of the images they
+uploaded (ADR 0013 Amendments 8 and 9): the project cannot read them, so the label does not change.
 
 ## Edge cases
 - Images from third-party hosts in messages (T6) load with the page by default, or on Wi-Fi only or on tap when Réglages › Expérimental ›

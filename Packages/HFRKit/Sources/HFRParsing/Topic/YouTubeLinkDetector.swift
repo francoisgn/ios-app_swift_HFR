@@ -80,7 +80,7 @@ public enum YouTubeLinkDetector {
     public static func cards(inNormalizedHTML html: String) throws(ParsingError) -> [YouTubeVideoLink] {
         // Most messages have no YouTube link at all: skip the second parse.
         guard html.contains("cLink"), html.localizedStandardContains("youtu") else { return [] }
-        guard let body = (try? SwiftSoup.parseBodyFragment(html))?.body() else { throw .malformedDocument }
+        let body = try HTMLDocumentLoader.body(ofFragment: html)
         let links = (try? body.select("a.cLink").array()) ?? []
         return links.compactMap { link in
             guard link.children().isEmpty, link.childNodeSize() > 0, !hasTableAncestor(link), let href = try? link.attr("href"),

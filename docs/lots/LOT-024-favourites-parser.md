@@ -82,6 +82,7 @@ Each is asserted by the differential tests against the oracle or independent evi
 | D8 | `catID`/`postID` from hidden inputs `valuecat`/`topic` | `topicID` from row links (`cat=`, `post=`) | same values on every capture; no dependence on the logged-in checkbox cell |
 | D9 | links copied as is | forum paths only | LESSONS 37, 43 |
 | D10 | relative date label | none | LOT-022 D12 |
+| D11 | `isPoll` only on the `images_forum/1/sondage.gif` icon (`Favorite.m:70`, exact URL) | any `sondage.gif`, whatever the theme folder | a `sondage.gif` marks a poll in every theme folder: R73b (`defaut`, 26 poll rows) is the case legacy misses (#284; LOT-002 RC2.3) |
 
 ## Learnings
 To copy into AGENTS.md §11 when the lot closes:

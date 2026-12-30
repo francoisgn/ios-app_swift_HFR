@@ -32,7 +32,7 @@ struct OfflinePageSource: TopicPageSource {
         guard let saved else { throw .notSaved }
         if Task.isCancelled { throw .cancelled }
         guard let request = try? HFREndpoint.topicPage(topic: topic, page: saved.page) else { throw .unreadable }
-        // The page number comes from the URL, as for a page served by HFR (`TopicPageMetadataParser`).
+        // The URL names the saved page and no message, so the page number comes from it (`TopicPageMetadataParser`).
         return try LiveTopicPageSource.parse(saved.html, pageURL: request.url, normalizer: normalizer)
     }
 }

@@ -52,7 +52,7 @@ struct AccountDeletionView: View {
                     .disabled(deletion.isErasing)
                 }
                 result
-                // EXPERIMENTAL(uploaderV2, #1754): the upload history follows the Apple ID, not an account: its own erase.
+                // The upload history follows the Apple ID, not an account: its own erase (#1754).
                 UploadHistoryEraseButton()
             } footer: {
                 Group {

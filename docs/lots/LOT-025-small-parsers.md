@@ -31,7 +31,10 @@ All functions are pure, `throws(ParsingError)`, go through `HTMLDocumentLoader` 
 - **`ProfileEditPageParser.parse(_:) -> ProfileEditPage`** (`R55-p1`, `p3`, `p5`): `hashCheck` = first non-empty value of
   `input[name=hash_check]` (empty on all = `invalidValue`, none = `missingElement`); `avatarURL` = first `<img src>` in the `profilCase3` cell
   of the `tr.profil` whose `profilCase2` label starts with "Avatar", through `HFRURL.absolute`, else nil. Page 1 and 3 need no extra
-  fields: they hold the same token, and the posts-per-page setting `topicpp` is LOT-044's.
+  field: they hold the same token.
+- **`ProfileEditPageParser.postsPerPage(_:) -> Int?`** (`R55-p3`, #500): the posts-per-page setting `input[name=topicpp]` of page 3,
+  one or two digits of at least 1, else nil (empty is served as 40, HFR-PROTOCOL §6c "Posts per page"). A page without a token
+  throws as `parse`, one without the input `missingElement`.
 - **`SmileySearchParser.parse(_:) -> [ForumSmiley]`** (`R53a-c`): every `<img>` whose `alt` is a smiley code (`[:…]`) and an `https`/`http` `src`, in served
   order, duplicates kept. The text "aucune réponse" without a smiley gives `[]`; neither gives `missingElement` (an error page must not look like "no match").
 - **`SmileyWikiDetailParser.parse(_:) -> SmileyWikiDetail`** (`R54`): `code` = `input[name=smiley0]`, `keywords` = `input[name=keywords0]` split on

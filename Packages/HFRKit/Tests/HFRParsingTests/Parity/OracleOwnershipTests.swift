@@ -31,11 +31,11 @@ struct OracleOwnershipTests {
             .union(["LOT-002/R50a"])
     )
 
-    /// `FavoritesDifferentialTests`: compared cases, the pending `R73b` (#384), and `R12`, `R70b` (legacy raised).
+    /// `FavoritesDifferentialTests`: compared cases (`R73b` included, #284), and `R12`, `R70b` (legacy raised).
     static let favouritesOwner = Owner(
         name: "FavoritesDifferentialTests",
         folders: ["LOT-002", "M2-writes"], kinds: ["favorites"],
-        cases: Set((FavoritesDifferentialTests.cases + FavoritesDifferentialTests.pendingCases + ["R12", "R70b"]).map {
+        cases: Set((FavoritesDifferentialTests.cases + ["R12", "R70b"]).map {
             "\(FavoritesOracle.folders[$0] ?? "LOT-002")/\($0)"
         })
     )

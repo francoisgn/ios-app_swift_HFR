@@ -3,6 +3,7 @@
 
 import Foundation
 import HFRModels
+import HFRNetwork
 @testable import SwiftHFR
 import Testing
 
@@ -119,13 +120,28 @@ struct ReaderTargetTests {
         var row = TopicSummary(topicID: readerTopic, title: "Pizza", path: "/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm")
         row.flagPath = flagLink.replacing("page=1&", with: "page=7&")
         let target = try #require(ReaderTarget(opening: row))
-        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 7, anchor: 2666649))
+        let served = HFREndpoint.servedPage(of: row)
+        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 7, anchor: 2666649, servedPage: served))
     }
 
     @Test func anUnflaggedRowOpensItsOwnLink() throws {
         let row = TopicSummary(topicID: readerTopic, title: "Pizza", path: "/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm")
         let target = try #require(ReaderTarget(opening: row))
-        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 1))
+        let served = HFREndpoint.servedPage(of: row)
+        #expect(served?.absoluteString == "https://forum.hardware.fr" + row.path)
+        #expect(target == ReaderTarget(source: .topic(readerTopic), page: 1, servedPage: served))
+    }
+
+    @Test(arguments: [
+        "/hfr/Discussions/Cuisine/pizza-maison-sujet_28564_1.htm",
+        "https://example.org/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm",
+        "http://forum.hardware.fr/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm",
+        "/forum2.php?config=hfr.inc&cat=13&post=28563&page=1",
+        "/hfr/Discussions/Cuisine/pizza-maison-sujet_28563_1.htm?numreponse=42"
+    ])
+    func aRowWithoutItsOwnCanonicalPathHasNoServedPage(_ path: String) {
+        let row = TopicSummary(topicID: readerTopic, title: "Pizza", path: path)
+        #expect(ReaderTarget(opening: row)?.servedPage == nil)
     }
 
     @Test func aRowWithAnUnreadableLinkFallsBackToItsTopic() throws {

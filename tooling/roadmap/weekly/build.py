@@ -46,7 +46,7 @@ MS_GOALS = {  # docs/ROADMAP.md, Milestones table
     'M2': "Toutes les fonctions de lecture et de réponse de l'app courante.",
     'M3': "Tous les lots du moteur HFRKit hors M1, parité vérifiée.",
     'M4': "La parité validée avec l'app courante, puis l'App Store.",
-    'M5': "Ce que la parité n'exige pas, jamais abandonné : après M4.",
+    'M5': "Ce que la parité n'exige pas, jamais abandonné : ouvert le 29/12/2026.",
 }
 MS_ICON = {'M1': 'rocket', 'M2': 'book', 'M3': 'gear', 'M4': 'flag', 'M5': 'sparkle'}
 
@@ -105,7 +105,7 @@ LOT_FR = {
 }
 # Slide 10, organisation (edit when it changes; describe functions, never people)
 ORCH = [
-    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; sa mémoire est une issue du dépôt (#281)."),
+    ('cloud', "Orchestrateur dans le cloud", "Une session persistante pilote la file ; l'état partagé des sessions est dans l'issue « Sessions sync » du dépôt."),
     ('laptop', "Sessions Mac sans surveillance", "Captures par lots, un PR à la fois avec contrôle de fuite, et vérifications d'appareil."),
     ('archive', "Archive du miroir", "Commits miroités chaque heure, issues, PR et revues archivées chaque jour."),
     ('phone', "Piste de l'app courante", "L'iPhone Duo et les retours de bêta passent d'abord par l'app courante, puis dans Swift."),
@@ -279,7 +279,6 @@ def gather(since, issues, pulls_all):
                   for k, v in groups.items()},
         'master_prs': [(p['number'], C.clean_title(p['title'])) for p in sorted(master_prs, key=lambda x: -x['number'])],
         'gap': gap, 'gap_classes': gap_classes, 'changelog': chg,
-        'thumb_tap_done': any(i['number'] == 995 and i['state'] == 'closed' for i in issues),
         'parity': parity_work(issues, pulls_all), 'feedback': feedback_data(issues, end),
         'ms': per_ms, 'days': dict(sorted(days.items())), 'progress': progress.data(pulls, issues),
         **gather_892(issues, end),
@@ -789,7 +788,7 @@ def slide_m5(D):
         band = (f'<div class="card band"><div><b class="n">{len(O["open"])}</b></div><div class="k"><b>Issues hors jalon, ouvertes</b><br>{kinds}</div>'
                 f'<ul>{li}</ul></div>')
     inner = f'<div class="m5"><div class="cats">{tiles}</div>{rad}</div>{band}'
-    return page(6, "<b>M5</b> en détail", f"Les évolutions après M4, par catégorie : {M['done']} {faites(M['done'])} sur {M['total']}.", inner)
+    return page(6, "<b>M5</b> en détail", f"Les évolutions, par catégorie : {M['done']} {faites(M['done'])} sur {M['total']}.", inner)
 
 
 KIND_FR = {'captures': 'captures', 'bug': 'bugs', 'feature': 'fonctions', 'chore': 'tâches', 'docs': 'docs', 'security': 'sécurité', 'lot': 'lots', 'autre': 'autres'}
@@ -879,7 +878,6 @@ SWIFT_DIR = ROOT / 'App' / 'SwiftHFR'
 # One line each (French) and the drawn plan of each Réglages › Expérimental option; the keys are the cases of
 # `ExperimentalFeature` (a test compares the two lists), the issues are read from the enum.
 EXPERIMENTAL = [
-    ('uploaderV2', 'Uploader img3 v2', "Durée de chaque envoi, suppression chez l'hébergeur (si l'appareil a le lien), miniature à ouvrir en grand{soon}.", 'uploader'),
     ('searchTab', 'Recherche dans la barre', "Un cinquième onglet Recherche, à gauche de Plus.", 'tabs'),
     ('denseRows', 'Lignes denses', "Sujets et MP sur des lignes serrées : point, drapeau, dernier posteur, une seule ligne d'infos.", 'dense'),
     ('mpDarkTopic', 'MP multiples comme un sujet', "La position de lecture est gardée et la liste montre la page en cours.", 'mp'),
@@ -889,7 +887,7 @@ EXPERIMENTAL = [
 
 
 # The enum's numbers that are ezzz/HFRnow ones (App/ is left as it is); a case added or renumbered since holds this repository's
-OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'imageLoadingChoice': 902, 'pageBubble': 1690, 'uploaderV2': 1754}
+OLD_ENUM_ISSUES = {'searchTab': 896, 'mpDarkTopic': 1014, 'denseRows': 905, 'imageLoadingChoice': 902, 'pageBubble': 1690}
 
 
 def experimental_cases():
@@ -909,12 +907,7 @@ def plan_shapes(kind):
     """Shapes (150 x 300 phone) of a screen plan: no text, original drawing, paper and orange of the App Store cards (ezzz/HFRnow#1381)."""
     g, o, ink = '#d9d3c5', '#f2691c', '#16130f'
     out = [box(55, 8, 40, 10, ink, 6)]
-    if kind == 'uploader':
-        for k, c in enumerate(('#cfd8ff', '#ffd9c2', '#d4f0e6', '#ece3ff')):
-            x, y = 12 + 66 * (k % 2), 36 + 82 * (k // 2)
-            out += [box(x, y, 60, 60, c, 10), box(x, y + 66, 34, 10, o, 5), box(x + 44, y + 66, 14, 10, g, 5)]
-        out += [box(40, 214, 70, 6, g), box(24, 232, 102, 34, o, 17)]
-    elif kind == 'tabs':
+    if kind == 'tabs':
         out += [box(14, 34 + 30 * k, 122, 20, '#fff', 8) for k in range(6)]
         out += [box(8, 262, 134, 30, '#fff', 15, 'box-shadow:0 2px 8px rgba(0,0,0,.2)')]
         out += [box(20 + 24 * k, 270, 14, 14, o if k == 3 else g, 7) for k in range(5)]
@@ -954,7 +947,6 @@ def slide_experimental(D):
     issues = dict(experimental_cases())
     cards = ''
     for k, (key, title, line, kind) in enumerate(EXPERIMENTAL):
-        line = line.replace('{soon}', '' if D.get('thumb_tap_done') else ' : bientôt')  # the tap on a history thumbnail is ezzz/HFRnow#1869
         cap = D.get('captures', {}).get(key)
         inner = f'<img src="{cap}" alt="">' if cap else plan_shapes(kind)
         tag = 'capture' if cap else "plan d'écran · capture à venir"

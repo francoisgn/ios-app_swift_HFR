@@ -32,6 +32,52 @@ struct ProfileEditPageParserTests {
         #expect(html.contains("<input type=\"text\" name=\"topicpp\""))
     }
 
+    // MARK: - Posts per page (#500)
+
+    /// `R55-p3` with `topicpp` set to `value`. No capture holds a set value: only the attribute of the captured input changes.
+    private static func page3(topicpp value: String) throws -> String {
+        let html = try Fixture.capture("R55-p3-profile-edit-page3")
+        let captured = "name=\"topicpp\" value=\"\""
+        #expect(html.contains(captured))
+        return html.replacingOccurrences(of: captured, with: "name=\"topicpp\" value=\"\(value)\"")
+    }
+
+    @Test("R55-p3: an empty topicpp is unknown, not a number")
+    func emptyPostsPerPage() throws {
+        #expect(try ProfileEditPageParser.postsPerPage(Fixture.capture("R55-p3-profile-edit-page3")) == nil)
+    }
+
+    @Test("A topicpp of one or two digits is read", arguments: [("1", 1), ("20", 20), ("40", 40), ("99", 99)])
+    func setPostsPerPage(value: String, expected: Int) throws {
+        #expect(try ProfileEditPageParser.postsPerPage(Self.page3(topicpp: value)) == expected)
+    }
+
+    @Test(
+        "A topicpp the form cannot hold, or no page size, is unknown",
+        arguments: ["0", "00", "-5", "+5", " 20", "2O", "vingt", "100", "٢٠"]
+    )
+    func unreadablePostsPerPage(value: String) throws {
+        #expect(try ProfileEditPageParser.postsPerPage(Self.page3(topicpp: value)) == nil)
+    }
+
+    @Test("Another page of the form has no topicpp: an error, not unknown", arguments: [
+        "R55-p1-profile-edit-page1", "R55-p5-profile-edit-page5"
+    ])
+    func otherPagesHaveNoPostsPerPage(capture: String) throws {
+        let html = try Fixture.capture(capture)
+        #expect(throws: ParsingError.missingElement("input name=topicpp")) {
+            try ProfileEditPageParser.postsPerPage(html)
+        }
+    }
+
+    @Test("A page without a token (logged out) says nothing of the account's setting")
+    func loggedOutHasNoPostsPerPage() throws {
+        let html = try Self.page3(topicpp: "20").replacingOccurrences(of: "value=\"REDACTED\"", with: "value=\"\"")
+        #expect(throws: ParsingError.invalidValue(field: "hash_check")) {
+            try ProfileEditPageParser.postsPerPage(html)
+        }
+    }
+
     @Test("R55-p5u1 (account with an avatar): the real avatar, not the icons or smileys that follow")
     func capturedAvatar() throws {
         let html = try Fixture.capture("R55-p5u1-profile-edit-page5-avatar")

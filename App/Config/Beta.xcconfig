@@ -5,8 +5,8 @@
 // and the App Store (branch `master`) publish that same record, so the values below equal the project's Debug and
 // Release ones; they stay here because the target's Beta configuration takes them from this file.
 // The target's Beta configuration sets neither PRODUCT_BUNDLE_IDENTIFIER nor INFOPLIST_KEY_CFBundleDisplayName, so these
-// values apply (a target setting would win over this file). CURRENT_PROJECT_VERSION and MARKETING_VERSION come from
-// scripts/release-testflight.sh --beta as build-time overrides.
+// values apply (a target setting would win over this file). MARKETING_VERSION comes from the project file and the
+// build number from Xcode Cloud (docs/DELIVERY.md).
 #include "Shared.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = com.francois-g.hfrbeta

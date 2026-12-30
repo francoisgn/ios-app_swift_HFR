@@ -101,6 +101,11 @@ NOTIFICATIONS
 New private message notifications (account) are local: the app checks the forum in the background. There is no push server.
 ```
 
+To update in App Store Connect and in the block above, with the first build that has #1171 (operator's call): the iCloud Keychain line,
+which says « optional, off by default » of the only use it names. Proposed: « iCloud Keychain: keeps the links that delete the images the
+user uploaded. Optional, off by default: copies the forum session, never the password, to the user's other devices. » The public
+privacy policy has the same point: it calls the uploader an option of « Réglages › Expérimental », off by default.
+
 Name (operator, 2026-12-23, #1103): the notes say that « β » is part of it. The icon family named « Beta » stays, in the app and in the
 screenshots.
 
@@ -127,7 +132,9 @@ identifier, and nothing before the first-use notice is accepted (`GifPickerModel
 an HTML parser, is its only dependency. The other destinations (the forum, the image host, Alertes Qualitay) are services the
 user chooses to send to: reasoning in [LOT-160](../lots/LOT-160-privacy-manifest.md). The privacy manifest declares the same data
 type (`PrivacyInfo.xcprivacy`, #1119). « Synchro des comptes dans iCloud », off by default, uses the user's own iCloud Keychain, which the
-project cannot read; the app uses no other iCloud storage.
+project cannot read. The delete links of uploaded images are kept there too, for everyone since #1171 (ADR 0013 Amendment 9): not
+collected either, and what the image host receives gains only the chosen duration, so the answers above do not change. The app uses
+no other iCloud storage.
 
 ## Age rating
 
