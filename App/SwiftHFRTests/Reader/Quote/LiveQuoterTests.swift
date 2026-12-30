@@ -84,4 +84,13 @@ struct LiveQuoterTests {
         let text = "[quotemsg=100,13,900001]a[/quotemsg]\n[quotemsg=7,13,5]b[/quotemsg] [quotemsg=100,1,1]c[/quotemsg]"
         #expect(LiveQuoter.quotedNumbers(in: text) == [100, 7])
     }
+
+    @Test(arguments: [("R1739d-quote-form-nested-quotes-message", 2_489_338), ("R1739e-quote-form-quotes-in-quotes-message", 2_494_690)])
+    func anUnbalancedPrefillWithSeveralOpeningsReleasesItsOneMessage(capture: String, number: Int) async throws {
+        let prefill = try QuoteDraftMergerUnbalancedTests.prefill(capture)
+        #expect(LiveQuoter.quotedNumbers(in: prefill) == [number])
+        let (quoter, _) = await quoter(selected: [number, 100])
+        await quoter.release(QuoteRelease(token: token(number), numbers: [number]), postedText: prefill)
+        #expect(await quoter.selectedNumbers(for: token(number)) == [100])
+    }
 }
