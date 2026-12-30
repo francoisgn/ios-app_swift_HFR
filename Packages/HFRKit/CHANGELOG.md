@@ -72,6 +72,10 @@ one. Theme, Settings and HFRStorage are local to each app and never appear here.
   message of a later page showed page 1 as current (#1224, upstream).
 - `MPStorageMerge.rebase`: a conversation's read position not moved on this device no longer goes back to an earlier one
   held by the other thread; the further one is kept (#1217, upstream).
+- `QuoteSelectionFormatter`: an excerpt that shows brackets (a line of a `[fixed]` or code block) is found, so the
+  whole prefill no longer stays; in `[code]` and `[cpp]`, the usual inline, link, colour, spoiler and quote tags stay
+  tags. Quote blocks are read in one pass, so unclosed openings in a message no longer freeze the caller (#1262,
+  upstream).
 - The MPStorage search no longer opens another member's message that has the storage subject, which marked it read:
   `MPStorageTransport` fetches only a row that names the storage recipient as its sole interlocutor, or whose only message
   is the account's own. Source break: `MPStoragePageParser.findThread` takes `account`, with no default value, and leaves

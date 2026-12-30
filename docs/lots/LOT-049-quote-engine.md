@@ -45,6 +45,17 @@ Code in `Sources/HFRClient/Quote/`, tests in `Tests/HFRClientTests/Quote/`.
 - **One block**: without `bold`, its text becomes the selection (not looked for: the selection is read on the rendered message, whose text is not the BBCode); with `bold`, the first case-insensitive occurrence outside any `[…]` tag of the text is wrapped in `[b]…[/b]` as it is written, the rest of the prefill kept, a final `\n` added if missing; no occurrence leaves the prefill unchanged.
 - **Several blocks** (multi-quote): the first block whose **text** holds the selection (case-insensitive) is returned alone, narrowed or bolded, followed by `\n`; when none does (a selection over two messages), the prefill is unchanged.
 - The selection is looked for in the blocks' text, never in their tags, and the tags are kept as served.
+- Blocks and raw blocks are each read in one forward pass, linear whatever the message holds (ADR 0014, "Bounded work").
+- A bracket the reader shows as text is not a tag (#1242), inside a block opened and closed within the quoted message:
+  - `[fixed]` and `[code=<lang>]` show every bracket (`R1739a`). With bolding they all stay tags, since the `[b]` it
+    adds would be shown as text: a selection holding a bracket is not bolded. One holding none still is, as before and
+    as legacy did, although its `[b]` is shown as text there.
+  - In `[code]` and `[cpp]`, `[*]`, the colours (`[#ff0000]`, 3 or 6 hex digits) and the `b`, `i`, `u`, `strike`, `url`,
+    `email`, `img`, `quote`, `quotemsg` and `spoiler` tags stay tags; any other bracket is text (`a[1]`). An index written
+    like one of them (`a[i]`, `a[b]`) is therefore not found. This is a cautious choice: `[url]` in `[cpp]` (`R1739a`) and `[b]` in `[code]` (`R443j`) are captured as
+    rendered, the others are not, and `BBCodeRenderer` renders only `[b]` in `[code]` and shows it as text in `[cpp]`.
+  - A block that holds the opening tag of `[fixed]`, `[cpp]` or `[code]` is not read this way: HFR may render it another
+    way (`R443n`). Nor is an upper-case block tag (`[B]` is text, `R443n`).
 
 ## Edge cases
 
@@ -56,9 +67,8 @@ Code in `Sources/HFRClient/Quote/`, tests in `Tests/HFRClientTests/Quote/`.
 - A message made of nested quotes (`R1739d`, `R1739e`, #955): HFR drops the nested quotes and serves `[/quotemsg]` and
   `[/citation]` that close nothing, with several openings of the one message. The flow returns and posts that as served,
   as legacy did; an excerpt is narrowed to one balanced block when a block holds it, else the prefill stays whole.
-  Known gap (#1242): an excerpt that shows brackets (a line of a `[fixed]` or `[code]` block) is not found, while legacy
-  narrowed it.
-- A member's own bracketed text (e.g. `[1]`) is treated as a tag: an occurrence of the selection inside it is skipped, so a
+  A line of a `[fixed]` block that shows brackets is found (#1242), so `R1739e` is narrowed as legacy narrowed it.
+- Outside `[fixed]` and code blocks, a member's own bracketed text (e.g. `[1]`) is treated as a tag: an occurrence of the selection inside it is skipped, so a
   later occurrence outside any tag is bolded instead, and with none the prefill is unchanged.
 - Selecting a digit or an author number that only a tag holds (`900002` in `R47c`'s tags) bolds nothing (legacy matched the tag).
 - Large message numbers stay as served (legacy ObjC rebuilt the tag with `%d`).
@@ -71,8 +81,8 @@ Captures only, nothing new: composers `R41a`, `R41b`, `R42`, `R47a`, `R47c`, `R1
 
 - `QuoteCaptureTests` (differential): for `R41a`, `R41b`, `R47a` (quote link) and `R42`, `R47c` (answer link with the topic's two blocks selected), the prefill equals the oracle's `contentForm` and its `contentFormRaw` once line breaks are `\n`; one GET of the captured URL; the multi-quote GET carried exactly the topic's cookie (`quoteshardwarefr-13-28563=|2666649|2666682`). `W14`: the `R47c` composer posted as served gives the captured body (browser semantics), the conversation's selection is gone and another topic's stays.
 - `QuoteFlowTests`: `noQuoteLink`, `emptySelection` (no request), `noQuote` on five other composers, `noQuote` for a multi-quote without prefill (selection kept), `otherTopic` for three other topics, LOT-048 errors; after the reply: later selections stay and an unselected message is not selected again, the selection kept on `W17b`, `W20a`, `W14x`, `W17c`, `W15`, a timeout and HTTP 500, kept on a local refusal, untouched by a single quote whose message is selected; on a real `HFRSession` (no request): the topic's cookie is one the jar sends to the answer link, `unselect` removes only the given messages and deletes the cookie once empty, another topic's cookie stays.
-- `QuoteSelectionFormatterTests`: legacy's three cases; empty and untrimmed selections; case; selection not found (one block narrowed anyway, bold unchanged, several blocks unchanged); a selection over two blocks; a selection over two lines of `R47c`'s first block; tags never searched; tags inside the text never searched (`innerTagsAreNotSearched`: a link's label bolded, not its attribute); tags kept as served (upper case, large numbers); surroundings kept when bolding; first occurrence only; prefills without a well-formed block.
-- `QuoteUnbalancedPrefillTests` (#955), on `R1739d` and `R1739e`: the prefill and the posted text as served (tags counted, line breaks aside); one quoted message whatever the number of openings, unselected once posted; the formatter's narrowing, bolding and not-found cases; the known gap #1242.
+- `QuoteSelectionFormatterTests`: legacy's three cases; empty and untrimmed selections; case; selection not found (one block narrowed anyway, bold unchanged, several blocks unchanged); a selection over two blocks; a selection over two lines of `R47c`'s first block; tags never searched; tags inside the text never searched (`innerTagsAreNotSearched`: a link's label bolded, not its attribute); tags kept as served (upper case, large numbers); surroundings kept when bolding; first occurrence only; prefills without a well-formed block; brackets shown as text in raw and code blocks, brackets that stay tags, a selection shown twice, bolding around brackets, linear work on long member text (#1242).
+- `QuoteUnbalancedPrefillTests` (#955), on `R1739d` and `R1739e`: the prefill and the posted text as served (tags counted, line breaks aside); one quoted message whatever the number of openings, unselected once posted; the formatter's narrowing, bolding and not-found cases; the `[fixed]` line that shows brackets (#1242).
 
 Shown to fail with the behaviour removed (each mutation caught): no unselect after success, unselect before posting, the whole selection cleared, messages no longer quoted in the posted text unselected, an answer link accepted as a quote link, toggles without re-reading, a single quote unselecting its message, no empty-selection check, no topic check, topic check on `post` only and on `cat` only, no shape check, an empty prefill accepted, a missing quote link replaced by a URL; formatter: tags searched, tags rebuilt, selection not trimmed, case-sensitive matching, several blocks bolded in place, one block narrowed only when found, no final `\n`, every occurrence bolded, greedy blocks, bold-not-found narrowing.
 
@@ -94,7 +104,7 @@ Shown to fail with the behaviour removed (each mutation caught): no unselect aft
 ## Intentional differences from legacy
 
 1. **The posted messages are unselected** once HFR confirmed the reply (legacy left the cookie for its hour, and the next composer quoted them again). Only those: later selections and other topics stay; on any error nothing changes. [CHANGELOG-LEGACY](../CHANGELOG-LEGACY.md) row 70.
-2. **Selection looked for in the quoted text only, tags kept as served** (legacy Swift searched and rebuilt the tags, ObjC through `int`; a selection matching a tag could bold inside it, the `[quotemsg]` tags or a tag in the text such as `[url=…]`). Row 71.
+2. **Selection looked for in the quoted text only, brackets shown as text included (#1242), tags kept as served** (legacy Swift searched and rebuilt the tags, ObjC through `int`; a selection matching a tag could bold inside it, the `[quotemsg]` tags or a tag in the text such as `[url=…]`). Row 71.
 3. **Line breaks**: the prefill keeps LOT-036's `\n`, as legacy did (`ReplyService.swift:788-790`); HFR serves CRLF inside the quoted text and bare LF after the blocks (oracle `contentFormRaw`), and the flow posts CRLF line breaks as a browser does (LOT-048's normalisation): the posted body equals `W14`'s once `W14`'s bare LF after each `[/quotemsg]` are CRLF and the legacy `signature=0&smiley=0&emaill=0` of its unchecked boxes are dropped (browser semantics, `PostingHarness.browserBody`). The issue asked for CRLF kept as served: the differential test compares both oracle fields, and the selection formatter needs `\n` to match a selection over several lines.
 4. **The selected account's session** loads the composer and posts the reply (legacy Swift used the main account's cookies, `AccountSessionService.swift:77-105`): LOT-048's decision Q-8.
 
